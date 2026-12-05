@@ -1,0 +1,213 @@
+package com.skillingdryness;
+
+import com.skillingdryness.data.SourceDefinition;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import lombok.Value;
+
+/**
+ * What the side panel shows: source → item → activity. Built on the client thread from a snapshot, rendered on
+ * the Swing thread, and kept free of Swing so it can be unit tested.
+ */
+final class PanelModel
+{
+	private PanelModel()
+	{
+	}
+
+	@Value
+	static class ActivityNode
+	{
+		String label;
+		ActivityProgress progress;
+		boolean kills;
+	}
+
+	@Value
+	static class ItemNode
+	{
+		String id;
+		String name;
+		ItemProgress progress;
+		boolean kills;
+		/** Already in the collection log (only shown when "hide items you have" is off). */
+		boolean owned;
+		/** Only filled when there are 2 or more activities; with one, the item line says it all. */
+		List<ActivityNode> activities;
+	}
+
+	@Value
+	static class SourceNode
+	{
+		String id;
+		String name;
+		List<ItemNode> items;
+		double highestChance;
+	}
+
+	/** Top level, like the collection log's tabs: Bosses, Clues, Minigames, ... */
+	@Value
+	static class GroupNode
+	{
+		String id;
+		String name;
+		List<SourceNode> sources;
+		double highestChance;
+
+		int itemCount()
+		{
+			return sources.stream().mapToInt(s -> s.getItems().size()).sum();
+		}
+	}
+
+	/** Category in sources.json -> group name, in the collection log's tab order. */
+	private static final String[][] GROUPS = {
+		{"Boss", "Bosses"}, {"Clue", "Clues"}, {"Minigame", "Minigames"}, {"Skilling", "Skilling"},
+		{"Slayer", "Slayer"}, {"Sailing", "Sailing"}, {"Other", "Other"},
+	};
+
+	/** Item whose icon represents a group. */
+	static String groupIcon(String group)
+	{
+		switch (group)
+		{
+			case "Bosses":
+				return "Hellpuppy";
+			case "Clues":
+				return "Reward casket (master)";
+			case "Minigames":
+				return "Tiny tempor";
+			case "Skilling":
+				return "Rock golem";
+			case "Slayer":
+				return "Slayer helmet";
+			case "Sailing":
+				return "Soup";
+			default:
+				return "Coins";
+		}
+	}
+
+	static String groupName(String category)
+	{
+		for (String[] g : GROUPS)
+		{
+			if (g[0].equalsIgnoreCase(category))
+			{
+				return g[1];
+			}
+		}
+		return "Other";
+	}
+
+	/**
+	 * Groups sources by category. The group with the current source comes first, then the driest; sources inside
+	 * keep the order from {@link #build}.
+	 */
+	static List<GroupNode> group(DrynessTracker tracker, List<SourceNode> sources, String currentSource)
+	{
+		Map<String, String> categoryOf = new java.util.HashMap<>();
+		for (SourceDefinition s : tracker.getSources())
+		{
+			categoryOf.put(s.id, groupName(s.category));
+		}
+		Map<String, List<SourceNode>> byGroup = new java.util.LinkedHashMap<>();
+		for (String[] g : GROUPS)
+		{
+			byGroup.put(g[1], new ArrayList<>());
+		}
+		for (SourceNode source : sources)
+		{
+			byGroup.get(categoryOf.getOrDefault(source.getId(), "Other")).add(source);
+		}
+		List<GroupNode> result = new ArrayList<>();
+		String currentGroup = currentSource == null ? null : categoryOf.get(currentSource);
+		for (Map.Entry<String, List<SourceNode>> e : byGroup.entrySet())
+		{
+			if (!e.getValue().isEmpty())
+			{
+				double highest = e.getValue().stream().mapToDouble(SourceNode::getHighestChance).max().orElse(0);
+				result.add(new GroupNode("group:" + e.getKey(), e.getKey(), e.getValue(), highest));
+			}
+		}
+		result.sort(Comparator
+			.comparing((GroupNode g) -> !g.getName().equals(currentGroup))
+			.thenComparing(g -> -g.getHighestChance()));
+		return result;
+	}
+
+	static List<SourceNode> build(DrynessTracker tracker, Map<String, ItemProgress> progress, Set<String> owned,
+		boolean showUnrolled, boolean hideOwned)
+	{
+		return build(tracker, progress, owned, showUnrolled, hideOwned, tracker.getLastSourceId(),
+			tracker.getLastActivity());
+	}
+
+	/**
+	 * @param currentSource   id of the source rolled most recently, shown first (may be null)
+	 * @param currentActivity label of the activity rolled most recently, shown first within its item (may be null)
+	 */
+	static List<SourceNode> build(DrynessTracker tracker, Map<String, ItemProgress> progress, Set<String> owned,
+		boolean showUnrolled, boolean hideOwned, String currentSource, String currentActivity)
+	{
+		List<SourceNode> result = new ArrayList<>();
+		for (SourceDefinition source : tracker.getSources())
+		{
+			List<ItemNode> items = new ArrayList<>();
+			double highest = 0;
+			for (String item : tracker.itemsOf(source))
+			{
+				ItemProgress p = progress.get(item);
+				if (hideOwned && owned.contains(item))
+				{
+					continue;
+				}
+				if (!showUnrolled && (p == null || p.lifetimeRolls == 0))
+				{
+					continue;
+				}
+				List<ActivityNode> activities = new ArrayList<>();
+				boolean allKills = p != null && p.rolls > 0;
+				if (p != null)
+				{
+					for (Map.Entry<String, ActivityProgress> e : p.breakdownForDisplay().entrySet())
+					{
+						boolean kills = tracker.isKillActivity(e.getKey());
+						allKills &= kills;
+						activities.add(new ActivityNode(e.getKey(), e.getValue(), kills));
+					}
+					activities.sort(Comparator
+						.comparing((ActivityNode a) -> !a.getLabel().equals(currentActivity))
+						.thenComparing(a -> -a.getProgress().chanceToHaveByNow()));
+					highest = Math.max(highest, p.chanceToHaveByNow());
+				}
+				items.add(new ItemNode(nodeId(source, item), item, p, allKills, owned.contains(item),
+					activities.size() >= 2 ? activities : Collections.emptyList()));
+			}
+			if (!items.isEmpty())
+			{
+				items.sort(Comparator.comparing((ItemNode i) -> -chance(i.getProgress())));
+				result.add(new SourceNode(source.id, source.name, items, highest));
+			}
+		}
+		// Current activity first, then driest first. The sort is stable, so ties keep the data order.
+		result.sort(Comparator
+			.comparing((SourceNode n) -> !n.getId().equals(currentSource))
+			.thenComparing(n -> -n.getHighestChance()));
+		return result;
+	}
+
+	private static double chance(ItemProgress p)
+	{
+		return p == null ? 0 : p.chanceToHaveByNow();
+	}
+
+	static String nodeId(SourceDefinition source, String item)
+	{
+		return source.id + "/" + item;
+	}
+}

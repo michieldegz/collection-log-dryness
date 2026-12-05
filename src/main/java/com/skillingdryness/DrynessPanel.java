@@ -1,0 +1,484 @@
+package com.skillingdryness;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JMenuItem;
+import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
+import javax.swing.SwingConstants;
+import javax.swing.border.EmptyBorder;
+import net.runelite.client.ui.ColorScheme;
+import net.runelite.client.ui.FontManager;
+import net.runelite.client.ui.PluginPanel;
+
+/**
+ * Collapsible tree: group (Bosses, Clues, ...) → source → item → activity, with item icons. Everything is laid out
+ * for the sidebar's fixed width; text that doesn't fit wraps onto the next line instead of being cut off.
+ */
+class DrynessPanel extends PluginPanel
+{
+	interface Actions
+	{
+		void setExpanded(String id, boolean expanded);
+
+		void expandAll();
+
+		void collapseAll();
+
+		void reset(String item);
+
+		/** Opens the "add earlier rolls" dialog; activity may be null. */
+		void addEarlierRolls(String item, String activity);
+
+		void removeEarlierRolls(String item, String activity);
+
+		void importCounts();
+
+		/** Marks an item as in (or not in) the collection log by hand. */
+		void setOwned(String item, boolean owned);
+	}
+
+	/** Puts the icon of an item on a label, scaled to the given size (loads asynchronously). */
+	interface IconSource
+	{
+		void apply(String item, int width, int height, JLabel target);
+	}
+
+	private static final String ARROW_COLLAPSED = "▸ ";
+	private static final String ARROW_EXPANDED = "▾ ";
+
+	private static final int OUTER_BORDER = 6;
+	/** Width available to rows: the sidebar's fixed width minus the panel's own border. */
+	private static final int CONTENT_WIDTH = PluginPanel.PANEL_WIDTH - 2 * OUTER_BORDER;
+	/** Right-hand column of headers that holds the driest %, so it never ends up under the title. */
+	private static final int PERCENT_COLUMN = 50;
+
+	private static final int HEADER_ICON = 20;
+	private static final int ITEM_ICON_W = 30;
+	private static final int ITEM_ICON_H = 27;
+
+	private static final int SOURCE_INDENT = 4;
+	private static final int ITEM_INDENT = 8;
+	private static final int ACTIVITY_INDENT = ITEM_INDENT + ITEM_ICON_W + 4;
+
+	private final JPanel list = new JPanel();
+	private final Actions actions;
+	private final IconSource icons;
+
+	DrynessPanel(Actions actions, IconSource icons)
+	{
+		this.actions = actions;
+		this.icons = icons;
+		setLayout(new BorderLayout());
+		setBorder(new EmptyBorder(OUTER_BORDER, OUTER_BORDER, OUTER_BORDER, OUTER_BORDER));
+
+		JPanel top = new JPanel(new BorderLayout(0, 6));
+		top.add(wrapped("Rolls since your last drop. <b>x</b> is how many times the drop rate you've done; "
+			+ "<b>%</b> is the share of players who'd have it by now. Right-click an item for more.",
+			Color.LIGHT_GRAY, null, CONTENT_WIDTH), BorderLayout.NORTH);
+
+		JPanel buttons = new JPanel(new GridLayout(1, 3, 4, 0));
+		buttons.add(button("Expand", "Expand everything", actions::expandAll));
+		buttons.add(button("Collapse", "Collapse everything", actions::collapseAll));
+		buttons.add(button("Import…", "Import earlier kill counts from the Loot Tracker and your collection log",
+			actions::importCounts));
+		top.add(buttons, BorderLayout.SOUTH);
+		top.setBorder(new EmptyBorder(0, 0, 8, 0));
+		add(top, BorderLayout.NORTH);
+
+		list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
+		add(list, BorderLayout.CENTER);
+	}
+
+	private static JButton button(String text, String tooltip, Runnable action)
+	{
+		JButton b = new JButton(text);
+		b.setFont(FontManager.getRunescapeSmallFont());
+		b.setFocusable(false);
+		b.setToolTipText(tooltip);
+		b.setMargin(new Insets(2, 2, 2, 2));
+		b.addActionListener(e -> action.run());
+		return b;
+	}
+
+	void render(List<PanelModel.GroupNode> groups, Set<String> expanded)
+	{
+		list.removeAll();
+		for (PanelModel.GroupNode group : groups)
+		{
+			list.add(groupBox(group, expanded));
+		}
+		if (groups.isEmpty())
+		{
+			list.add(wrapped("Nothing tracked yet. Go skill, kill, open some caskets, or use Import… to bring in "
+				+ "counts you already have.", Color.LIGHT_GRAY, null, CONTENT_WIDTH));
+		}
+		list.revalidate();
+		list.repaint();
+	}
+
+	// ---- levels -------------------------------------------------------------------------------------------------
+
+	private JPanel groupBox(PanelModel.GroupNode group, Set<String> expanded)
+	{
+		boolean open = expanded.contains(group.getId());
+		JPanel box = column();
+		box.setBorder(new EmptyBorder(0, 0, 6, 0));
+
+		JPanel header = header(0, PanelModel.groupIcon(group.getName()),
+			(open ? ARROW_EXPANDED : ARROW_COLLAPSED) + group.getName(), ColorScheme.BRAND_ORANGE,
+			count(group.itemCount()), group.getHighestChance());
+		header.setOpaque(true);
+		header.setBackground(ColorScheme.DARKER_GRAY_HOVER_COLOR);
+		header.setBorder(new EmptyBorder(4, 4, 4, 4));
+		clickable(header, () -> actions.setExpanded(group.getId(), !open));
+		box.add(header);
+
+		if (open)
+		{
+			for (PanelModel.SourceNode source : group.getSources())
+			{
+				box.add(sourceBox(source, expanded));
+			}
+		}
+		return box;
+	}
+
+	private JPanel sourceBox(PanelModel.SourceNode source, Set<String> expanded)
+	{
+		boolean open = expanded.contains(source.getId());
+		JPanel box = column();
+		box.setOpaque(true);
+		box.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		box.setBorder(BorderFactory.createCompoundBorder(
+			BorderFactory.createMatteBorder(2, 0, 0, 0, ColorScheme.DARK_GRAY_COLOR),
+			new EmptyBorder(3, 0, 3, 4)));
+
+		String icon = source.getItems().isEmpty() ? null : source.getItems().get(0).getName();
+		JPanel header = header(SOURCE_INDENT, icon, (open ? ARROW_EXPANDED : ARROW_COLLAPSED) + source.getName(),
+			Color.WHITE, count(source.getItems().size()), source.getHighestChance());
+		clickable(header, () -> actions.setExpanded(source.getId(), !open));
+		box.add(header);
+
+		if (open)
+		{
+			for (PanelModel.ItemNode item : source.getItems())
+			{
+				box.add(itemBox(item, expanded));
+			}
+		}
+		return box;
+	}
+
+	private JPanel itemBox(PanelModel.ItemNode item, Set<String> expanded)
+	{
+		ItemProgress p = item.getProgress();
+		boolean expandable = !item.getActivities().isEmpty();
+		boolean open = expandable && expanded.contains(item.getId());
+		JPanel box = column();
+		box.setBorder(new EmptyBorder(4, 0, 0, 0));
+
+		boolean got = p != null && p.obtained > 0;
+		List<Line> lines = new ArrayList<>();
+		lines.add(new Line((expandable ? (open ? ARROW_EXPANDED : ARROW_COLLAPSED) : "") + item.getName()
+			+ (got ? " (" + p.obtained + "x)" : "") + (item.isOwned() ? " ✓" : ""),
+			got || item.isOwned() ? ColorScheme.PROGRESS_COMPLETE_COLOR : Color.LIGHT_GRAY, null));
+		if (p == null || p.rolls == 0)
+		{
+			lines.add(new Line(p == null ? "No rolls yet" : "No rolls since your last drop", Color.GRAY, null));
+		}
+		else
+		{
+			lines.add(new Line(Format.count(p.rolls, item.isKills() ? "kill" : "roll") + " · avg "
+				+ Format.oneInRounded(p.averageOneIn()), Color.WHITE, null));
+			lines.add(new Line(Format.rate(p.expected) + " rate · " + Format.percent(p.chanceToHaveByNow())
+				+ " would have it", colorFor(p.chanceToHaveByNow()), null));
+		}
+		JPanel row = row(ITEM_INDENT, item.getName(), ITEM_ICON_W, ITEM_ICON_H, 0, lines);
+		box.add(row);
+
+		row.setToolTipText(tooltip(p, expandable));
+		JPopupMenu menu = itemMenu(item.getName(), null, p);
+		menu.addSeparator();
+		JMenuItem own = new JMenuItem(item.isOwned() ? "Mark as not in my collection log"
+			: "Mark as in my collection log (hide)");
+		own.addActionListener(e -> actions.setOwned(item.getName(), !item.isOwned()));
+		menu.add(own);
+		row.setComponentPopupMenu(menu);
+		inherit(row);
+		if (expandable)
+		{
+			clickable(row, () -> actions.setExpanded(item.getId(), !open));
+		}
+
+		if (open)
+		{
+			for (PanelModel.ActivityNode activity : item.getActivities())
+			{
+				box.add(activityRow(item.getName(), activity, p));
+			}
+		}
+		return box;
+	}
+
+	private JPanel activityRow(String item, PanelModel.ActivityNode activity, ItemProgress itemProgress)
+	{
+		ActivityProgress a = activity.getProgress();
+		String count = Format.count(a.rolls, activity.isKills() ? "kill" : "roll")
+			+ (a.importedRolls > 0 ? " (" + Format.rolls(a.importedRolls) + " earlier)" : "");
+		String chance = a.expected > 0 ? " · " + Format.oneIn(a.averageOneIn()) : "";
+		List<Line> lines = new ArrayList<>();
+		lines.add(new Line(activity.getLabel(), Color.LIGHT_GRAY, null));
+		lines.add(new Line(count + chance + " · " + Format.percent(a.chanceToHaveByNow()),
+			colorFor(a.chanceToHaveByNow()), null));
+		JPanel row = row(ACTIVITY_INDENT, null, 0, 0, 0, lines);
+		row.setBorder(BorderFactory.createCompoundBorder(row.getBorder(), new EmptyBorder(1, 0, 1, 0)));
+		if (!ItemProgress.NO_BREAKDOWN.equals(activity.getLabel()))
+		{
+			row.setComponentPopupMenu(itemMenu(item, activity.getLabel(), itemProgress));
+			inherit(row);
+		}
+		return row;
+	}
+
+	// ---- building blocks ----------------------------------------------------------------------------------------
+
+	/** One line of text for a row; rows wrap it to their width. */
+	private static final class Line
+	{
+		final String text;
+		final Color color;
+		final Font font;
+
+		Line(String text, Color color, Font font)
+		{
+			this.text = text;
+			this.color = color;
+			this.font = font;
+		}
+	}
+
+	private static String count(int items)
+	{
+		return items + (items == 1 ? " item" : " items");
+	}
+
+	/**
+	 * A group or source header: icon, title (wraps if long) with the item count below it, and the driest % in a
+	 * fixed column on the right of the first line.
+	 */
+	private JPanel header(int indent, String iconItem, String title, Color titleColor, String subtitle, double driest)
+	{
+		List<Line> lines = new ArrayList<>();
+		lines.add(new Line(title, titleColor, FontManager.getRunescapeBoldFont()));
+		lines.add(new Line(subtitle + " · driest", Color.GRAY, null));
+		JPanel row = row(indent, iconItem, HEADER_ICON, HEADER_ICON, PERCENT_COLUMN, lines);
+
+		JLabel percent = new JLabel(Format.percent(driest));
+		percent.setFont(FontManager.getRunescapeBoldFont());
+		percent.setForeground(colorFor(driest));
+		percent.setHorizontalAlignment(SwingConstants.RIGHT);
+		percent.setVerticalAlignment(SwingConstants.TOP);
+		percent.setPreferredSize(new Dimension(PERCENT_COLUMN, percent.getPreferredSize().height));
+		row.add(percent, BorderLayout.EAST);
+		return row;
+	}
+
+	/**
+	 * A row: indent, optional icon on the left, then text lines that wrap within the width that is left (after an
+	 * optional right-hand column of {@code rightColumn} pixels).
+	 */
+	private JPanel row(int indent, String iconItem, int iconW, int iconH, int rightColumn, List<Line> lines)
+	{
+		JPanel row = new JPanel(new BorderLayout(4, 0));
+		row.setOpaque(false);
+		row.setBorder(new EmptyBorder(0, indent, 0, 0));
+		row.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+		int textWidth = CONTENT_WIDTH - indent - 8 - (iconW > 0 ? iconW + 4 : 0) - (rightColumn > 0 ? rightColumn + 4 : 0);
+		if (iconW > 0)
+		{
+			JLabel icon = new JLabel();
+			icon.setHorizontalAlignment(SwingConstants.CENTER);
+			icon.setVerticalAlignment(SwingConstants.TOP);
+			icon.setPreferredSize(new Dimension(iconW, iconH));
+			if (iconItem != null)
+			{
+				icons.apply(iconItem, iconW, iconH, icon);
+			}
+			row.add(icon, BorderLayout.WEST);
+		}
+
+		JPanel text = column();
+		for (Line line : lines)
+		{
+			text.add(wrapped(escape(line.text), line.color, line.font, textWidth));
+		}
+		row.add(text, BorderLayout.CENTER);
+		return row;
+	}
+
+	/**
+	 * Swing's HTML renderer treats CSS widths as points (1/72 inch) on a 96 dpi screen, so "100px" comes out about
+	 * 133 pixels wide. Convert so text wraps at the real width.
+	 */
+	private static final double CSS_PER_PIXEL = 72.0 / 96.0;
+
+	/** A label whose text wraps onto further lines at the given width in pixels. */
+	private static JLabel wrapped(String html, Color color, Font font, int width)
+	{
+		int css = (int) Math.floor(width * CSS_PER_PIXEL);
+		JLabel l = new JLabel("<html><div style='width:" + css + "px'>" + html + "</div></html>");
+		l.setFont(font != null ? font : FontManager.getRunescapeSmallFont());
+		l.setForeground(color);
+		l.setAlignmentX(Component.LEFT_ALIGNMENT);
+		return l;
+	}
+
+	private static String escape(String s)
+	{
+		return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+	}
+
+	private static JPanel column()
+	{
+		JPanel p = new JPanel();
+		p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+		p.setOpaque(false);
+		p.setAlignmentX(Component.LEFT_ALIGNMENT);
+		return p;
+	}
+
+	private JPopupMenu itemMenu(String item, String activity, ItemProgress p)
+	{
+		JPopupMenu menu = new JPopupMenu();
+		JMenuItem add = new JMenuItem("Add earlier rolls…");
+		add.addActionListener(e -> actions.addEarlierRolls(item, activity));
+		menu.add(add);
+
+		if (p != null)
+		{
+			for (Map.Entry<String, ActivityProgress> e : p.breakdown().entrySet())
+			{
+				if (e.getValue().importedRolls > 0 && (activity == null || activity.equals(e.getKey())))
+				{
+					String label = e.getKey();
+					JMenuItem remove = new JMenuItem("Remove earlier rolls: " + label);
+					remove.addActionListener(ev -> actions.removeEarlierRolls(item, label));
+					menu.add(remove);
+				}
+			}
+		}
+
+		if (activity == null)
+		{
+			menu.addSeparator();
+			JMenuItem reset = new JMenuItem("Reset " + item);
+			reset.addActionListener(e -> actions.reset(item));
+			menu.add(reset);
+		}
+		return menu;
+	}
+
+	private static String tooltip(ItemProgress p, boolean expandable)
+	{
+		StringBuilder tip = new StringBuilder("<html>");
+		if (expandable)
+		{
+			tip.append("Click to show where your rolls came from.<br>The %s per source don't add up: the total is "
+				+ "1 − (1 − a)(1 − b)…");
+		}
+		if (p != null && !p.history.isEmpty())
+		{
+			if (expandable)
+			{
+				tip.append("<br><br>");
+			}
+			tip.append("Previous drops after:");
+			for (Long rolls : p.history)
+			{
+				tip.append("<br>").append(Format.count(rolls, "roll"));
+			}
+		}
+		return tip.length() > "<html>".length() ? tip.append("</html>").toString() : null;
+	}
+
+	/** Children use the row's tooltip and right-click menu. */
+	private static void inherit(JComponent c)
+	{
+		for (Component child : c.getComponents())
+		{
+			if (child instanceof JComponent)
+			{
+				JComponent jc = (JComponent) child;
+				jc.setInheritsPopupMenu(true);
+				if (c.getToolTipText() != null)
+				{
+					jc.setToolTipText(c.getToolTipText());
+				}
+				inherit(jc);
+			}
+		}
+	}
+
+	/** Left-click anywhere on the component (including its labels) runs the action. */
+	private static void clickable(JComponent c, Runnable onClick)
+	{
+		MouseAdapter listener = new MouseAdapter()
+		{
+			@Override
+			public void mouseClicked(MouseEvent e)
+			{
+				if (e.getButton() == MouseEvent.BUTTON1)
+				{
+					onClick.run();
+				}
+			}
+		};
+		addRecursively(c, listener);
+	}
+
+	private static void addRecursively(Component c, MouseAdapter listener)
+	{
+		c.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		c.addMouseListener(listener);
+		if (c instanceof Container)
+		{
+			for (Component child : ((Container) c).getComponents())
+			{
+				addRecursively(child, listener);
+			}
+		}
+	}
+
+	static Color colorFor(double chance)
+	{
+		if (chance >= 0.9)
+		{
+			return ColorScheme.PROGRESS_ERROR_COLOR;
+		}
+		if (chance >= Format.DROP_RATE_CHANCE)
+		{
+			return ColorScheme.PROGRESS_INPROGRESS_COLOR;
+		}
+		return Color.WHITE;
+	}
+}

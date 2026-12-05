@@ -1,0 +1,558 @@
+package com.skillingdryness;
+
+import com.google.gson.Gson;
+import com.skillingdryness.data.SourceDefinitions;
+import java.util.List;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import org.junit.Test;
+
+public class DrynessTrackerTest
+{
+	private static final String JSON = "{\"sources\":[{\"id\":\"fishing\",\"name\":\"Fishing\",\"items\":[\"Heron\",\"Big shark\"],"
+		+ "\"triggers\":[{\"pattern\":\"^You catch a shark\",\"rolls\":{\"Heron\":{\"base\":82243,\"skill\":\"FISHING\"},"
+		+ "\"Big shark\":{\"oneIn\":5000}}},"
+		+ "{\"npc\":\"Greater abyssal demon\",\"rolls\":{\"Big shark\":{\"oneIn\":200}}},"
+		+ "{\"loot\":\"Spoils of war\",\"rolls\":{\"Big shark\":{\"oneIn\":400}}},"
+		+ "{\"pattern\":\"You open (\\\\d+) crates\",\"rollsGroup\":1,\"rolls\":{\"Big shark\":{\"oneIn\":100}}}]}]}";
+
+	private static DrynessTracker.Levels level(int lvl, boolean max)
+	{
+		return new DrynessTracker.Levels()
+		{
+			@Override
+			public int level(String skill)
+			{
+				return lvl;
+			}
+
+			@Override
+			public boolean hasMaxExperience(String skill)
+			{
+				return max;
+			}
+		};
+	}
+
+	private static DrynessTracker tracker()
+	{
+		return new DrynessTracker(new Gson().fromJson(JSON, SourceDefinitions.class));
+	}
+
+	@Test
+	public void petRateUsesLevelFormula()
+	{
+		DrynessTracker t = tracker();
+		t.handleMessage("You catch a shark.", 1, level(99, false));
+		assertEquals(1.0 / (82243 - 99 * 25), t.progressFor("Heron").expected, 1e-12);
+		assertEquals(1.0 / 5000, t.progressFor("Big shark").expected, 1e-12);
+	}
+
+	@Test
+	public void levelIsCappedAt99AndMaxXpGives15x()
+	{
+		DrynessTracker t = tracker();
+		t.handleMessage("You catch a shark.", 1, level(126, true));
+		assertEquals(15.0 / (82243 - 99 * 25), t.progressFor("Heron").expected, 1e-12);
+	}
+
+	@Test
+	public void dryness()
+	{
+		DrynessTracker t = tracker();
+		for (int i = 0; i < 5000; i++)
+		{
+			t.handleMessage("You catch a shark!", i, level(99, false));
+		}
+		ItemProgress shark = t.progressFor("Big shark");
+		assertEquals(5000, shark.rolls);
+		assertEquals(1.0, shark.expected, 1e-9);
+		// 1 - (1 - 1/5000)^5000 ~= 63.2%
+		assertEquals(1 - Math.pow(1 - 1.0 / 5000, 5000), shark.chanceToHaveByNow(), 1e-9);
+	}
+
+	@Test
+	public void rollsGroupCountsMultipleRolls()
+	{
+		DrynessTracker t = tracker();
+		List<?> rolled = t.handleMessage("You open 3 crates", 1, level(1, false));
+		assertEquals(1, rolled.size());
+		assertEquals(3, t.progressFor("Big shark").rolls);
+	}
+
+	@Test
+	public void obtainingResetsStreakAndDedupes()
+	{
+		DrynessTracker t = tracker();
+		t.handleMessage("You catch a shark.", 10, level(99, false));
+		ItemProgress before = t.recordObtained("big shark", 11, 10);
+		assertNotNull(before);
+		assertEquals(1, before.rolls);
+		assertNull("second signal for the same drop is ignored", t.recordObtained("Big shark", 12, 10));
+		ItemProgress shark = t.progressFor("Big shark");
+		assertEquals(0, shark.rolls);
+		assertEquals(1, shark.obtained);
+		assertEquals(1, shark.lifetimeRolls);
+	}
+
+	@Test
+	public void petMessageIsAttributedToRecentPetRoll()
+	{
+		DrynessTracker t = tracker();
+		t.handleMessage("You catch a shark.", 100, level(99, false));
+		assertEquals("Heron", t.recentPet(102, 5));
+		assertNull(t.recentPet(200, 5));
+		assertTrue(t.rolledRecently("Big shark", 101, 5));
+	}
+
+	@Test
+	public void ownedItemsAreTrackedCaseInsensitivelyAndSkippedAsHeadline()
+	{
+		DrynessTracker t = tracker();
+		t.handleMessage("You catch a shark.", 1, level(99, false));
+		// Heron (~1/80k) is rarer than a big shark (1/5000), so it is the headline item
+		assertEquals("Heron", t.headlineItem(t.getSources().get(0), level(99, false), true));
+		assertTrue(t.updateOwned("HERON", true));
+		assertTrue(t.isOwned("heron"));
+		assertEquals("Big shark", t.headlineItem(t.getSources().get(0), level(99, false), true));
+		assertEquals("Heron", t.headlineItem(t.getSources().get(0), level(99, false), false));
+		assertTrue(t.updateOwned("Heron", false));
+		assertFalse(t.isOwned("Heron"));
+	}
+
+	@Test
+	public void obtainingMarksOwned()
+	{
+		DrynessTracker t = tracker();
+		t.recordObtained("Heron", 1, 10);
+		assertTrue(t.isOwned("heron"));
+	}
+
+	@Test
+	public void npcKillTriggersUseTheMonstersOwnRate()
+	{
+		DrynessTracker t = tracker();
+		assertTrue(t.handleNpcKill("Abyssal demon", 1, 0, level(99, false)).isEmpty());
+		assertEquals(1, t.handleNpcKill("greater abyssal demon", 1, 0, level(99, false)).size());
+		assertEquals(1.0 / 200, t.progressFor("Big shark").expected, 1e-12);
+	}
+
+	@Test
+	public void lootEventsRollOncePerInstance()
+	{
+		DrynessTracker t = tracker();
+		assertEquals(1, t.handleLoot("Spoils of War", 3, 1, level(99, false)).size());
+		assertEquals(3, t.progressFor("Big shark").rolls);
+		assertEquals(3.0 / 400, t.progressFor("Big shark").expected, 1e-12);
+	}
+
+	private static final String FARM_RC_JSON = "{\"sources\":[{\"id\":\"rc\",\"name\":\"RC\",\"items\":[\"Rift guardian\",\"Tangleroot\"],\"triggers\":["
+		+ "{\"xp\":\"RUNECRAFT\",\"rollsPer\":\"essence\",\"regions\":[12119],\"rolls\":{\"Rift guardian\":{\"oneIn\":1000}}},"
+		+ "{\"xp\":\"RUNECRAFT\",\"rollsPer\":\"essence\",\"excludeRegions\":[12119,14484],\"rolls\":{\"Rift guardian\":{\"oneIn\":2000}}},"
+		+ "{\"menuOption\":\"Check-health\",\"menuTarget\":\"Yew tree\",\"xp\":\"FARMING\",\"rolls\":{\"Tangleroot\":{\"oneIn\":100}}},"
+		+ "{\"menuOption\":\"Pick|Harvest\",\"menuTarget\":\"Herbs\",\"xp\":\"FARMING\",\"whenEmptied\":true,\"rolls\":{\"Tangleroot\":{\"oneIn\":50}}}"
+		+ "]}]}";
+
+	private static DrynessTracker farmRcTracker()
+	{
+		return new DrynessTracker(new Gson().fromJson(FARM_RC_JSON, SourceDefinitions.class));
+	}
+
+	@Test
+	public void runecraftRollsOncePerEssenceUsingTheAltarRegion()
+	{
+		DrynessTracker t = farmRcTracker();
+		t.handleXpDrop("RUNECRAFT", 1, 26, 12119, level(99, false));
+		assertEquals(26, t.progressFor("Rift guardian").rolls);
+		assertEquals(26.0 / 1000, t.progressFor("Rift guardian").expected, 1e-12);
+
+		t.handleXpDrop("RUNECRAFT", 2, 28, 10315, level(99, false));
+		assertEquals(54, t.progressFor("Rift guardian").rolls);
+
+		assertTrue("Guardians of the Rift gives no pet", t.handleXpDrop("RUNECRAFT", 3, 20, 14484, level(99, false)).isEmpty());
+		assertTrue("an XP drop without essence (e.g. a tiara) is no roll",
+			t.handleXpDrop("RUNECRAFT", 4, 0, 10315, level(99, false)).isEmpty());
+	}
+
+	@Test
+	public void checkHealthNeedsTheClickAndAnXpDrop()
+	{
+		DrynessTracker t = farmRcTracker();
+		assertTrue("an XP drop alone is no roll", t.handleXpDrop("FARMING", 1, 0, 0, level(99, false)).isEmpty());
+		t.handleMenuClick("Check-health", "Yew tree", 8392, 10, level(99, false));
+		// Walking to the patch takes a few ticks; the XP drop size (e.g. with the farmer's outfit) is never used
+		assertEquals(1, t.handleXpDrop("FARMING", 18, 0, 0, level(99, false)).size());
+		assertEquals(1, t.progressFor("Tangleroot").rolls);
+		assertTrue("one click is one roll", t.handleXpDrop("FARMING", 19, 0, 0, level(99, false)).isEmpty());
+	}
+
+	@Test
+	public void checkHealthClickWithoutXpExpires()
+	{
+		DrynessTracker t = farmRcTracker();
+		t.handleMenuClick("Check-health", "Yew tree", 8392, 10, level(99, false));
+		t.expirePending(100);
+		assertTrue(t.handleXpDrop("FARMING", 101, 0, 0, level(99, false)).isEmpty());
+	}
+
+	@Test
+	public void harvestRollsOnceWhenThePatchIsEmptied()
+	{
+		DrynessTracker t = farmRcTracker();
+		t.handleMenuClick("Pick", "Herbs", 8150, 1, level(99, false));
+		for (int tick = 2; tick < 10; tick++)
+		{
+			assertTrue("harvesting is not the roll", t.handleXpDrop("FARMING", tick, 0, 0, level(99, false)).isEmpty());
+		}
+		assertEquals(1, t.harvestsAwaitingEmpty().size());
+		DrynessTracker.PendingAction harvest = t.harvestsAwaitingEmpty().get(0);
+		assertEquals(1, t.harvestEmptied(harvest, 11, level(99, false)).size());
+		assertEquals(1, t.progressFor("Tangleroot").rolls);
+		assertTrue(t.harvestsAwaitingEmpty().isEmpty());
+	}
+
+	private static final String MINING_JSON = "{\"sources\":[{\"id\":\"mining\",\"name\":\"Mining\",\"items\":[\"Rock golem\"],\"triggers\":["
+		+ "{\"label\":\"Pay-dirt\",\"pattern\":\"pay-dirt\",\"rolls\":{\"Rock golem\":{\"base\":247200,\"skill\":\"MINING\"}}},"
+		+ "{\"label\":\"Gold\",\"pattern\":\"gold\",\"rolls\":{\"Rock golem\":{\"base\":296640,\"skill\":\"MINING\"}}}"
+		+ "]},{\"id\":\"slayer\",\"name\":\"Slayer\",\"items\":[\"Imbued heart\"],\"triggers\":["
+		+ "{\"npc\":\"Greater abyssal demon\",\"rolls\":{\"Imbued heart\":{\"oneIn\":352}}},"
+		+ "{\"npc\":\"Nuclear smoke devil\",\"rolls\":{\"Imbued heart\":{\"oneIn\":200}}},"
+		+ "{\"npc\":\"Jelly\",\"regions\":[12345],\"rolls\":{\"Imbued heart\":{\"oneIn\":29.2}}}"
+		+ "]},{\"id\":\"misc\",\"name\":\"Miscellaneous\",\"items\":[\"Long bone\"],\"triggers\":["
+		+ "{\"npc\":\"Greater abyssal demon\",\"rolls\":{\"Long bone\":{\"oneIn\":400}}}"
+		+ "]}]}";
+
+	private static DrynessTracker miningTracker()
+	{
+		return new DrynessTracker(new Gson().fromJson(MINING_JSON, SourceDefinitions.class));
+	}
+
+	@Test
+	public void breakdownPerActivityCombinesToTheTotal()
+	{
+		DrynessTracker t = miningTracker();
+		for (int i = 0; i < 25; i++)
+		{
+			t.handleMessage("You manage to mine some pay-dirt.", i, level(90, false));
+		}
+		t.handleMessage("You manage to mine some gold.", 30, level(90, false));
+		t.handleMessage("You manage to mine some gold.", 31, level(90, false));
+
+		ItemProgress golem = t.progressFor("Rock golem");
+		ActivityProgress payDirt = golem.breakdown.get("Pay-dirt");
+		ActivityProgress gold = golem.breakdown.get("Gold");
+		assertEquals(25, payDirt.rolls);
+		assertEquals(2, gold.rolls);
+		assertEquals(247200 - 25 * 90, payDirt.averageOneIn(), 1e-6);
+		assertEquals(296640 - 25 * 90, gold.averageOneIn(), 1e-6);
+		// 1 - (1 - a)(1 - b) == total
+		double combined = 1 - (1 - payDirt.chanceToHaveByNow()) * (1 - gold.chanceToHaveByNow());
+		assertEquals(golem.chanceToHaveByNow(), combined, 1e-12);
+		assertEquals(27 / golem.expected, golem.averageOneIn(), 1e-6);
+	}
+
+	@Test
+	public void obtainingClearsTheBreakdown()
+	{
+		DrynessTracker t = miningTracker();
+		t.handleMessage("pay-dirt", 1, level(90, false));
+		t.recordObtained("Rock golem", 2, 10);
+		assertTrue(t.progressFor("Rock golem").breakdown.isEmpty());
+	}
+
+	@Test
+	public void oneKillCountsOnceAcrossSourcesButRollsEveryItem()
+	{
+		DrynessTracker t = miningTracker();
+		t.handleNpcKill("Greater abyssal demon", 1, 0, level(99, false));
+		assertEquals(Long.valueOf(1), t.getActivityCounts().get("Greater abyssal demon"));
+		assertEquals(1, t.progressFor("Imbued heart").rolls);
+		assertEquals(1, t.progressFor("Long bone").rolls);
+		assertTrue(t.isKillActivity("Greater abyssal demon"));
+	}
+
+	@Test
+	public void regionBoundDropsOnlyCountInTheirRegion()
+	{
+		DrynessTracker t = miningTracker();
+		assertTrue(t.handleNpcKill("Jelly", 1, 1, level(99, false)).isEmpty());
+		assertEquals(1, t.handleNpcKill("Jelly", 2, 12345, level(99, false)).size());
+		assertEquals(1, t.progressFor("Imbued heart").rolls);
+	}
+
+	@Test
+	public void earlierRollsCountFullyAndCanBeRemovedExactly()
+	{
+		DrynessTracker t = miningTracker();
+		t.handleMessage("pay-dirt", 1, level(90, false));
+		ItemProgress before = t.progressFor("Rock golem").copy();
+
+		DrynessTracker.ActivityOption payDirt = t.activitiesFor("Rock golem").get(0);
+		assertEquals("Pay-dirt", payDirt.getLabel());
+		double p = DrynessTracker.probabilityAtLevel(payDirt, 90);
+		t.addEarlierRolls("Rock golem", "Pay-dirt", 9000, p);
+
+		ItemProgress golem = t.progressFor("Rock golem");
+		assertEquals(9001, golem.rolls);
+		assertEquals(9000, golem.breakdown.get("Pay-dirt").importedRolls);
+		assertEquals(1 - Math.pow(1 - p, 9001), golem.chanceToHaveByNow(), 1e-9);
+
+		assertTrue(t.removeEarlierRolls("Rock golem", "Pay-dirt"));
+		assertEquals(before.rolls, golem.rolls);
+		assertEquals(before.expected, golem.expected, 1e-15);
+		assertEquals(before.logNone, golem.logNone, 1e-15);
+		assertEquals(1, golem.breakdown.get("Pay-dirt").rolls);
+	}
+
+	@Test
+	public void importsOnlyAddWhatIsNotCountedYet()
+	{
+		DrynessTracker t = miningTracker();
+		for (int i = 0; i < 50; i++)
+		{
+			t.handleNpcKill("Greater abyssal demon", i, 0, level(99, false));
+		}
+		java.util.Map<String, Long> counts = new java.util.HashMap<>();
+		counts.put("Greater abyssal demon", 251L);
+		counts.put("Unknown monster", 10L);
+		java.util.Map<String, java.util.Set<String>> received = new java.util.HashMap<>();
+		received.put("Greater abyssal demon", java.util.Collections.singleton("Long bone"));
+
+		java.util.List<DrynessTracker.ImportCandidate> c = t.importCandidates(counts, received, "Loot Tracker", level(99, false));
+		assertEquals(2, c.size());
+		for (DrynessTracker.ImportCandidate candidate : c)
+		{
+			assertEquals(201, candidate.getCount());
+			assertEquals(candidate.getItem().equals("Long bone"), candidate.isAlreadyHave());
+		}
+		t.applyImports(c);
+		assertEquals(251, t.progressFor("Imbued heart").rolls);
+		assertEquals("already-received item only gets lifetime rolls", 50, t.progressFor("Long bone").rolls);
+		assertEquals(251, t.progressFor("Long bone").lifetimeRolls);
+		assertTrue("a second import adds nothing", t.importCandidates(counts, received, "Loot Tracker", level(99, false)).isEmpty());
+	}
+
+	@Test
+	public void version1ProgressWithoutBreakdownStillDisplays()
+	{
+		ItemProgress v1 = new Gson().fromJson("{\"rolls\":100,\"expected\":0.5,\"logNone\":-0.5,\"lifetimeRolls\":100}", ItemProgress.class);
+		java.util.Map<String, ActivityProgress> shown = v1.breakdownForDisplay();
+		assertEquals(1, shown.size());
+		assertEquals(100, shown.get(ItemProgress.NO_BREAKDOWN).rolls);
+		v1.addRolls("Pay-dirt", 1, 0.01);
+		assertEquals(2, v1.breakdownForDisplay().size());
+	}
+
+	@Test
+	public void regionTableReplacesTheDefaultRateInsideItsRegion()
+	{
+		String json = "{\"sources\":[{\"id\":\"misc\",\"name\":\"Misc\",\"items\":[\"Long bone\",\"Mossy key\"],\"triggers\":["
+			+ "{\"npc\":\"Moss giant\",\"rolls\":{\"Long bone\":{\"oneIn\":400},\"Mossy key\":{\"oneIn\":150}}},"
+			+ "{\"npc\":\"Moss giant\",\"label\":\"Moss giant (Iorwerth Dungeon)\",\"regions\":[12737],"
+			+ "\"rolls\":{\"Mossy key\":{\"oneIn\":60}}}]}]}";
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(json, SourceDefinitions.class));
+		t.handleNpcKill("Moss giant", 1, 12737, level(99, false));
+		assertEquals("one roll per kill, not two", 1, t.progressFor("Mossy key").rolls);
+		assertEquals(1.0 / 60, t.progressFor("Mossy key").expected, 1e-12);
+		assertEquals("items only on the default table still roll", 1, t.progressFor("Long bone").rolls);
+
+		t.handleNpcKill("Moss giant", 2, 1, level(99, false));
+		assertEquals(1.0 / 60 + 1.0 / 150, t.progressFor("Mossy key").expected, 1e-12);
+	}
+
+	@Test
+	public void manualEntriesCountTowardsImportsAndRemovingThemReopensTheImport()
+	{
+		DrynessTracker t = miningTracker();
+		t.addEarlierRolls("Imbued heart", "Greater abyssal demon", 200, 1.0 / 352);
+		java.util.Map<String, Long> counts = java.util.Collections.singletonMap("Greater abyssal demon", 250L);
+
+		java.util.List<DrynessTracker.ImportCandidate> c = t.importCandidates(counts, null, "test", level(99, false));
+		for (DrynessTracker.ImportCandidate candidate : c)
+		{
+			assertEquals("only the 50 not entered by hand", 50, candidate.getCount());
+		}
+		assertTrue(t.removeEarlierRolls("Imbued heart", "Greater abyssal demon"));
+		assertEquals(0, t.progressFor("Imbued heart").rolls);
+		for (DrynessTracker.ImportCandidate candidate : t.importCandidates(counts, null, "test", level(99, false)))
+		{
+			assertEquals(250, candidate.getCount());
+		}
+	}
+
+	@Test
+	public void importsSurviveADropWithoutBeingOfferedAgain()
+	{
+		DrynessTracker t = miningTracker();
+		java.util.Map<String, Long> counts = java.util.Collections.singletonMap("Greater abyssal demon", 100L);
+		t.applyImports(t.importCandidates(counts, null, "test", level(99, false)));
+		t.recordObtained("Imbued heart", 1, 10);
+		assertTrue(t.importCandidates(counts, null, "test", level(99, false)).isEmpty());
+	}
+
+	@Test
+	public void atMaxExperienceTheClickAloneCounts()
+	{
+		DrynessTracker t = farmRcTracker();
+		assertEquals(1, t.handleMenuClick("Check-health", "Yew tree", 8392, 10, level(99, true)).size());
+		assertEquals(1, t.progressFor("Tangleroot").rolls);
+		
+		assertEquals("fixed rates have no 200m bonus", 1.0 / 100, t.progressFor("Tangleroot").expected, 1e-12);
+	}
+
+	@Test
+	public void bossPetsAreRecognisedForPetMessages()
+	{
+		String json = "{\"sources\":[{\"id\":\"zulrah\",\"name\":\"Zulrah\",\"items\":[\"Pet snakeling\"],\"triggers\":["
+			+ "{\"npc\":\"Zulrah\",\"rolls\":{\"Pet snakeling\":{\"oneIn\":4000}}}]}]}";
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(json, SourceDefinitions.class));
+		t.handleNpcKill("Zulrah", 5, 0, level(99, false));
+		assertEquals(null, t.recentPet(6, 5));
+		t.addPets(java.util.Collections.singletonList("Pet snakeling"));
+		t.handleNpcKill("Zulrah", 7, 0, level(99, false));
+		assertEquals("Pet snakeling", t.recentPet(8, 5));
+	}
+
+	@Test
+	public void bossDeathsOnlyCountThroughLoot()
+	{
+		String json = "{\"sources\":[{\"id\":\"royal_titans\",\"name\":\"Royal Titans\",\"category\":\"Boss\",\"items\":[\"Bran\"],"
+			+ "\"triggers\":[{\"npc\":\"Branda the Fire Queen\",\"rolls\":{\"Bran\":{\"oneIn\":1500}}}]},"
+			+ "{\"id\":\"slayer\",\"name\":\"Slayer\",\"category\":\"Slayer\",\"items\":[\"Mithril boots\"],"
+			+ "\"triggers\":[{\"npc\":\"Jelly\",\"rolls\":{\"Mithril boots\":{\"oneIn\":32}}}]}]}";
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(json, SourceDefinitions.class));
+		assertFalse(t.countsDeathWithoutLoot("Branda the Fire Queen"));
+		assertTrue(t.countsDeathWithoutLoot("jelly"));
+		assertFalse("untracked NPCs are ignored", t.countsDeathWithoutLoot("Chicken"));
+	}
+
+	@Test
+	public void valeOfferingsRollOncePerHundredOfferings()
+	{
+		String json = "{\"sources\":[{\"id\":\"vale\",\"name\":\"Vale Totems\",\"items\":[\"Greenman mask\"],\"triggers\":["
+			+ "{\"loot\":\"Vale offerings\",\"amountPerRoll\":100,\"rolls\":{\"Greenman mask\":{\"oneIn\":500}}}]}]}";
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(json, SourceDefinitions.class));
+		t.handleLoot("Vale offerings", 500, 1, level(99, false));
+		assertEquals("hasty-rummage: 500 offerings = 5 rolls", 5, t.progressFor("Greenman mask").rolls);
+		assertTrue("50 offerings is no roll yet", t.handleLoot("Vale offerings", 50, 2, level(99, false)).isEmpty());
+		t.handleLoot("Vale offerings", 50, 3, level(99, false));
+		assertEquals("remainders add up", 6, t.progressFor("Greenman mask").rolls);
+
+		// The Loot Tracker counts offerings: 9,000 offerings is 90 rolls, minus the 6 already counted
+		java.util.List<DrynessTracker.ImportCandidate> c = t.importCandidates(
+			java.util.Collections.singletonMap("Vale offerings", 9000L), null, "test", level(99, false));
+		assertEquals(84, c.get(0).getCount());
+	}
+
+	@Test
+	public void wikiDisambiguatedNamesMatchTheGameName()
+	{
+		String json = "{\"sources\":[{\"id\":\"s\",\"name\":\"S\",\"items\":[\"Crawling hand (item)\","
+			+ "\"Chompy bird hat (ogre bowman)\",\"Chompy bird hat (bowman)\"],\"triggers\":[]}]}";
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(json, SourceDefinitions.class));
+		assertEquals("Crawling hand (item)", t.canonicalName("Crawling hand"));
+		assertTrue(t.updateOwned("Crawling hand", true));
+		assertTrue(t.isOwned("Crawling hand (item)"));
+		assertEquals("ambiguous base names don't guess", null, t.canonicalName("Chompy bird hat"));
+	}
+
+	@Test
+	public void lairChestRollsPerOpeningConfirmedByTheKey()
+	{
+		String json = "{\"sources\":[{\"id\":\"obor\",\"name\":\"Obor\",\"category\":\"Boss\",\"items\":[\"Hill giant club\",\"Giant key\"],\"triggers\":["
+			+ "{\"npc\":\"Obor\",\"rolls\":{\"Giant key\":{\"oneIn\":16}}},"
+			+ "{\"menuOption\":\"Open\",\"menuTarget\":\"Chest\",\"objectIds\":[56380],\"consumes\":\"Giant key\",\"label\":\"Obor's chest\","
+			+ "\"rolls\":{\"Hill giant club\":{\"oneIn\":118},\"Giant key\":{\"oneIn\":16}}}]}]}";
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(json, SourceDefinitions.class));
+		t.handleNpcKill("Obor", 1, 0, level(99, false));
+		assertEquals("the kill doesn't roll the club", 0, t.progressFor("Hill giant club").rolls);
+
+		t.handleMenuClick("Open", "Chest", 99999, 5, level(99, false));
+		assertTrue("another chest isn't Obor's", t.handleItemsRemoved(java.util.Collections.singletonList("Giant key"), 6, level(99, false)).isEmpty());
+
+		t.handleMenuClick("Open", "Chest", 56380, 10, level(99, false));
+		assertTrue("no key used: not opened", t.handleItemsRemoved(java.util.Collections.singletonList("Lobster"), 11, level(99, false)).isEmpty());
+		assertEquals(1, t.handleItemsRemoved(java.util.Collections.singletonList("Giant key"), 12, level(99, false)).size());
+		assertEquals(1, t.progressFor("Hill giant club").rolls);
+		assertEquals("kill roll + chest roll", 2, t.progressFor("Giant key").rolls);
+		assertTrue("one opening is one roll", t.handleItemsRemoved(java.util.Collections.singletonList("Giant key"), 13, level(99, false)).isEmpty());
+
+		t.handleMenuClick("Open", "Chest", 56380, 20, level(99, false));
+		t.expirePending(30);
+		assertTrue("a click whose key never left has expired", t.handleItemsRemoved(java.util.Collections.singletonList("Giant key"), 31, level(99, false)).isEmpty());
+	}
+
+	@Test
+	public void casketRollReportedAfterTheCollectionLogMessageBelongsToThatDrop()
+	{
+		// Reported in-game: 5 beginner caskets, Mole slippers from the 3rd. The collection log message came before the
+		// Loot Tracker's casket event, so the 3rd casket's roll ended up in the new streak, and the slippers moving to
+		// the inventory at the 4th casket looked like a second drop.
+		String json = "{\"sources\":[{\"id\":\"beginner\",\"name\":\"Beginner Treasure Trails\",\"category\":\"Clue\",\"items\":[\"Mole slippers\"],"
+			+ "\"triggers\":[{\"loot\":\"Clue Scroll (Beginner)\",\"rolls\":{\"Mole slippers\":{\"oneIn\":180.33}}}]}]}";
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(json, SourceDefinitions.class));
+		t.handleLoot("Clue Scroll (Beginner)", 1, 100, level(99, false));
+		t.handleLoot("Clue Scroll (Beginner)", 1, 120, level(99, false));
+		// 3rd casket: collection log message first, the casket event one tick later
+		ItemProgress before = t.recordObtained("Mole slippers", 140, 10);
+		assertEquals(2, before.rolls);
+		t.handleLoot("Clue Scroll (Beginner)", 1, 141, level(99, false));
+		ItemProgress slippers = t.progressFor("Mole slippers");
+		assertEquals("the 3rd casket belongs to the drop, not the new streak", 0, slippers.rolls);
+		assertEquals(Long.valueOf(3), slippers.history.get(0));
+
+		// 4th casket: one roll in the new streak; the slippers showing up in the inventory is no new drop
+		t.handleLoot("Clue Scroll (Beginner)", 1, 160, level(99, false));
+		assertEquals(1, slippers.rolls);
+		assertFalse("caskets are read from their loot, not the inventory",
+			t.rolledRecentlyBySkilling("Mole slippers", 161, 5));
+		assertEquals("2 before + the 3rd + the 4th", 4, slippers.lifetimeRolls);
+	}
+
+	@Test
+	public void rollBeforeTheDropSignalIsNormal()
+	{
+		DrynessTracker t = tracker();
+		t.handleMessage("You catch a shark.", 10, level(99, false));
+		t.recordObtained("Big shark", 10, 10);
+		t.handleMessage("You catch a shark.", 12, level(99, false));
+		assertEquals("the next catch starts the new streak", 1, t.progressFor("Big shark").rolls);
+		assertTrue("skilling drops are still read from the inventory", t.rolledRecentlyBySkilling("Big shark", 13, 5));
+	}
+
+	private static final String PATCH_JSON = "{\"sources\":[{\"id\":\"farming\",\"name\":\"Farming\",\"items\":[\"Tangleroot\"],\"triggers\":["
+		+ "{\"label\":\"Herb patch\",\"pattern\":\"^The herb patch is now empty\",\"rolls\":{\"Tangleroot\":{\"oneIn\":98364}}},"
+		+ "{\"label\":\"Strawberries\",\"pattern\":\"^The (?!herb patch|flower patch).+ is now empty\",\"requiresRecentItem\":[\"Strawberry\"],"
+		+ "\"rolls\":{\"Tangleroot\":{\"oneIn\":187360}}},"
+		+ "{\"label\":\"Potatoes\",\"pattern\":\"^The (?!herb patch|flower patch).+ is now empty\",\"requiresRecentItem\":[\"Potato\"],"
+		+ "\"rolls\":{\"Tangleroot\":{\"oneIn\":281040}}}]}]}";
+
+	@Test
+	public void emptiedPatchesRollOnceWithTheHarvestedCrop()
+	{
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(PATCH_JSON, SourceDefinitions.class));
+		java.util.function.Function<String, java.util.List<String>> one = java.util.Collections::singletonList;
+
+		// The message seen in-game for a herb patch
+		t.noteItemsGained(one.apply("Grimy ranarr weed"), 1);
+		assertEquals(1, t.handleMessage("The herb patch is now empty.", 5, level(99, false)).size());
+		ItemProgress root = t.progressFor("Tangleroot");
+		assertEquals(1, root.rolls);
+		assertEquals(98364, root.breakdown.get("Herb patch").averageOneIn(), 1e-6);
+
+		// Strawberries, then potatoes right after: each patch rolls once with its own crop
+		t.noteItemsGained(one.apply("Strawberry"), 10);
+		t.handleMessage("The allotment is now empty.", 12, level(99, false));
+		t.noteItemsGained(one.apply("Potato"), 20);
+		t.handleMessage("The allotment is now empty.", 22, level(99, false));
+		assertEquals(1, root.breakdown.get("Strawberries").rolls);
+		assertEquals(1, root.breakdown.get("Potatoes").rolls);
+		assertEquals(3, root.rolls);
+
+		// "Empty" without a recent harvest (e.g. clearing dead plants) is no roll
+		assertTrue(t.handleMessage("The allotment is now empty.", 400, level(99, false)).isEmpty());
+	}
+}

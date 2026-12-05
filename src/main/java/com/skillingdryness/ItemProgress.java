@@ -1,0 +1,171 @@
+package com.skillingdryness;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Dryness state for one collection log item. Serialised to the RuneScape profile config with Gson.
+ * <p>
+ * Rates can differ per roll (skilling pets depend on level and activity), so instead of only counting rolls we
+ * keep the sum of per-roll probabilities (expected number of drops) and the sum of log(1 - p) (log of the chance
+ * of having had no drop at all), in total and per activity.
+ */
+public class ItemProgress
+{
+	/** Shown for rolls saved by version 1, which had no per-activity breakdown. */
+	static final String NO_BREAKDOWN = "Earlier rolls (no breakdown)";
+
+	/** Rolls since the last time the item was obtained (or since tracking started). */
+	long rolls;
+	/** Sum of p over those rolls: the expected number of drops, i.e. "how many times the rate". */
+	double expected;
+	/** Sum of ln(1 - p) over those rolls. */
+	double logNone;
+
+	long lifetimeRolls;
+	int obtained;
+	/** Rolls it took for each previous drop, oldest first. */
+	List<Long> history = new ArrayList<>();
+	/** Activity label -> rolls since the last drop. Null in progress saved by version 1. */
+	Map<String, ActivityProgress> breakdown = new LinkedHashMap<>();
+
+	void addRolls(String activity, long count, double p)
+	{
+		rolls += count;
+		lifetimeRolls += count;
+		expected += count * p;
+		logNone += count * Math.log1p(-p);
+		if (activity != null)
+		{
+			breakdown().computeIfAbsent(activity, k -> new ActivityProgress()).add(count, p);
+		}
+	}
+
+	/** Adds earlier rolls entered by the player or imported; they count fully but can be removed again. */
+	void addImported(String activity, long count, double p)
+	{
+		addRolls(activity, count, p);
+		ActivityProgress a = breakdown().get(activity);
+		a.importedRolls += count;
+		a.importedExpected += count * p;
+		a.importedLogNone += count * Math.log1p(-p);
+	}
+
+	/** Removes exactly what was imported for an activity. */
+	boolean removeImported(String activity)
+	{
+		ActivityProgress a = breakdown().get(activity);
+		if (a == null || a.importedRolls == 0)
+		{
+			return false;
+		}
+		rolls = Math.max(0, rolls - a.importedRolls);
+		lifetimeRolls = Math.max(0, lifetimeRolls - a.importedRolls);
+		expected = Math.max(0, expected - a.importedExpected);
+		logNone = Math.min(0, logNone - a.importedLogNone);
+		a.rolls -= a.importedRolls;
+		a.expected = Math.max(0, a.expected - a.importedExpected);
+		a.logNone = Math.min(0, a.logNone - a.importedLogNone);
+		a.importedRolls = 0;
+		a.importedExpected = 0;
+		a.importedLogNone = 0;
+		if (a.rolls <= 0)
+		{
+			breakdown.remove(activity);
+		}
+		return true;
+	}
+
+	/**
+	 * A roll that belongs to the drop just recorded but was reported after it (e.g. the Loot Tracker's casket event
+	 * arriving after the collection log message): it counts towards that drop, not the new streak.
+	 */
+	void addLateRoll(long count)
+	{
+		lifetimeRolls += count;
+		if (!history.isEmpty())
+		{
+			history.set(history.size() - 1, history.get(history.size() - 1) + count);
+		}
+	}
+
+	void markObtained()
+	{
+		obtained++;
+		history.add(rolls);
+		resetStreak();
+	}
+
+	void resetStreak()
+	{
+		rolls = 0;
+		expected = 0;
+		logNone = 0;
+		breakdown().clear();
+	}
+
+	/** Chance that a player with exactly these rolls would have received at least one drop by now. */
+	double chanceToHaveByNow()
+	{
+		return -Math.expm1(logNone);
+	}
+
+	/** Average chance per roll, as N in "1 in N"; 0 when there are no rolls. */
+	double averageOneIn()
+	{
+		return expected > 0 ? rolls / expected : 0;
+	}
+
+	Map<String, ActivityProgress> breakdown()
+	{
+		if (breakdown == null)
+		{
+			breakdown = new LinkedHashMap<>();
+		}
+		return breakdown;
+	}
+
+	/**
+	 * The per-activity breakdown for display. Rolls not covered by it (saved before breakdowns existed) appear as
+	 * {@link #NO_BREAKDOWN}.
+	 */
+	Map<String, ActivityProgress> breakdownForDisplay()
+	{
+		Map<String, ActivityProgress> result = new LinkedHashMap<>();
+		long rollsSum = 0;
+		double expectedSum = 0;
+		double logNoneSum = 0;
+		for (Map.Entry<String, ActivityProgress> e : breakdown().entrySet())
+		{
+			result.put(e.getKey(), e.getValue());
+			rollsSum += e.getValue().rolls;
+			expectedSum += e.getValue().expected;
+			logNoneSum += e.getValue().logNone;
+		}
+		if (rolls > rollsSum)
+		{
+			ActivityProgress rest = new ActivityProgress();
+			rest.rolls = rolls - rollsSum;
+			rest.expected = Math.max(0, expected - expectedSum);
+			rest.logNone = Math.min(0, logNone - logNoneSum);
+			result.put(NO_BREAKDOWN, rest);
+		}
+		return result;
+	}
+
+	ItemProgress copy()
+	{
+		ItemProgress c = new ItemProgress();
+		c.rolls = rolls;
+		c.expected = expected;
+		c.logNone = logNone;
+		c.lifetimeRolls = lifetimeRolls;
+		c.obtained = obtained;
+		c.history = new ArrayList<>(history);
+		c.breakdown = new LinkedHashMap<>();
+		breakdown().forEach((k, v) -> c.breakdown.put(k, v.copy()));
+		return c;
+	}
+}

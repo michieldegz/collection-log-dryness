@@ -1,0 +1,771 @@
+"""
+Builds the plugin's sources.json from:
+  - the hand-researched sources (tools/researched_sources.json: chat-message, menu and xp triggers for skilling,
+    superiors, ...)
+  - the wiki drop database (dropsline bucket) for every tracked collection log section (Bosses, Clues, Minigames
+    and Other tabs), turned into npc-kill, Loot Tracker event and kill-count message triggers.
+  - the wiki map data (LocLine) of NPCs whose drop table depends on where they are killed, turned into
+    region-gated npc triggers.
+
+Usage:
+  python3 gen_all.py researched.json clog_sections.json drops_cache.json locations_cache.json out.json report.md
+
+If location data is missing for some NPC pages, the list is written to <locations_cache>.pages.txt: fetch it with
+fetch_locations.py and run gen_all.py again. See tools/GENERATOR.md.
+"""
+import json
+import re
+import sys
+from collections import Counter, defaultdict
+
+from item_aliases import ITEM_ALIASES
+
+researched_path, sections_path, cache_path, locations_path, out_path, report_path = sys.argv[1:7]
+researched = json.load(open(researched_path, encoding='utf-8'))
+sections = json.load(open(sections_path, encoding='utf-8'))
+cache = json.load(open(cache_path, encoding='utf-8'))
+try:
+    locations = json.load(open(locations_path, encoding='utf-8'))
+except FileNotFoundError:
+    locations = {}
+
+# ---------------------------------------------------------------------------------------------------------------
+# Section selection and categories
+# ---------------------------------------------------------------------------------------------------------------
+
+# Hand-researched sources whose kill-count approximations are replaced by exact per-reward Loot Tracker events
+REPLACE_TRIGGERS = {'wintertodt', 'tempoross', 'guardians_of_the_rift', 'vale_totems'}
+SKIP_SECTIONS = {'All Pets'}  # every pet is also in its own boss/skilling/other section
+
+# Whole sections that are not tracked, with the reason (written to UNTRACKED.md)
+EXCLUDED_SECTIONS = {
+    'Chambers of Xeric': 'raid: unique chance depends on team points',
+    'Theatre of Blood': 'raid: unique chance depends on team size, deaths and contribution',
+    'Tombs of Amascut': 'raid: unique chance depends on raid level and points',
+    'The Fractured Archive': 'raid: unique chance depends on points and team size',
+    'Barrows Chests': 'chance depends on the number of brothers killed',
+    'Doom of Mokhaiotl': 'chance depends on the delve level reached',
+    'Fortis Colosseum': 'chance depends on the wave reached',
+    'Maggot King': 'loot depends on the option taken at the corpse (Open-stomach or Take-eggs); the pet chance '
+                   'is not fixed per kill',
+    'Scroll Cases': 'guaranteed at fixed clue completion counts',
+}
+
+TAB_CATEGORY = {'Bosses': 'Boss', 'Raids': 'Boss', 'Clues': 'Clue', 'Minigames': 'Minigame', 'Other': 'Other'}
+SECTION_CATEGORY = {
+    'Slayer': 'Slayer',
+    'Aerial Fishing': 'Skilling', 'Forestry': 'Skilling', 'Motherlode Mine': 'Skilling',
+    'Rooftop Agility': 'Skilling', 'Skilling Pets': 'Skilling', 'Shooting Stars': 'Skilling',
+    'Hunter Guild': 'Skilling', 'Colossal Wyrm Agility': 'Skilling', 'Camdozaal': 'Skilling',
+    'Boat Paints': 'Sailing', 'Ocean Encounters': 'Sailing', 'Sailing Miscellaneous': 'Sailing',
+    'Sea Treasures': 'Sailing', 'Lost Schematics': 'Sailing', 'Barracuda Trials': 'Sailing',
+    # Skilling bosses keep the category they had before the Bosses tab was added
+    'Wintertodt': 'Minigame', 'Tempoross': 'Minigame', 'Zalcano': 'Minigame',
+}
+# Categories of hand-researched sources that are not collection log sections
+RESEARCHED_CATEGORY = {'shooting_stars': 'Skilling', 'superiors': 'Slayer'}
+CATEGORIES = {'Skilling', 'Minigame', 'Boss', 'Clue', 'Slayer', 'Other', 'Sailing'}
+
+# ---------------------------------------------------------------------------------------------------------------
+# Wiki drop sources -> plugin triggers
+# ---------------------------------------------------------------------------------------------------------------
+
+# Wiki "Dropped from" (full, or without #variant) -> RuneLite Loot Tracker event name (LootTrackerPlugin.java)
+LOOT_EVENTS = {
+    'Rewards Guardian': 'Guardians of the Rift',
+    'Reward pool': 'Reward pool (Tempoross)',
+    'Casket (Tempoross)': 'Casket (Tempoross)',
+    'Reward cart': 'Reward cart (Wintertodt)',
+    'Reward Cart': 'Reward cart (Wintertodt)',
+    'Supply crate (Wintertodt)': 'Supply crate (Wintertodt)',
+    'Spoils of War': 'Spoils of war',
+    'Ore pack (Volcanic Mine)': 'Ore Pack (Volcanic Mine)',
+    'Brimstone chest': 'Brimstone Chest',
+    "Larran's big chest": "Larran's big chest",
+    "Larran's small chest": "Larran's small chest",
+    'Elven Crystal Chest': 'Elven Crystal Chest',
+    'Crystal chest': 'Crystal Chest',
+    'Grubby Chest': 'Grubby Chest',
+    'Chest (moon key)': 'Chest (Moon key)',
+    'Stone chest': 'Stone chest',
+    'Dark Chest': 'Dark Chest',
+    "Rogues' Chest": "Rogues' Chest",
+    'Hallowed Sack': 'Hallowed Sack',
+    'Seed pack': 'Seed pack',
+    'Supply crate (Mahogany Homes)': 'Supply crate (Mahogany Homes)',
+    'Barbarian Assault/Gambles#High': 'Barbarian Assault high gamble',
+    'Unsired': 'Unsired',
+    'Herbiboar': 'Herbiboar',
+    "Zombie Pirate's Locker": "Zombie Pirate's Locker",
+    'Courier tasks': 'Courier tasks',
+    'Golem (sunstone)': 'Golem Crafting',
+    'Fishing Trawler': 'Fishing Trawler',
+    "Hunters' loot sack (basic)": "Hunters' loot sack (basic)",
+    "Hunters' loot sack (adept)": "Hunters' loot sack (adept)",
+    "Hunters' loot sack (expert)": "Hunters' loot sack (expert)",
+    "Hunters' loot sack (master)": "Hunters' loot sack (master)",
+    "Rogue's equipment crate": "Rogue's equipment crate",
+    'Lunar Chest': 'Lunar Chest',  # Moons of Peril, InterfaceID.PMOON_REWARD
+    # Opened items whose Loot Tracker event is the item's own name (LootTrackerPlugin: itemManager
+    # .getItemComposition(id).getName()/getMembersName() for GOTR_INTRICATE_POUCH, YAMA_DOSSIER, ENT_TOTEMS_LOOT;
+    # amount = how many were opened, so Hasty-rummage of several Vale offerings counts each one)
+    'Intricate pouch': 'Intricate pouch',
+    'Dossier': 'Dossier',
+    'Vale offerings': 'Vale offerings',
+}
+# Loot event names that come from item/NPC names and could not be confirmed against RuneLite's source
+UNVERIFIED_LOOT = {n for n in LOOT_EVENTS.values() if n.startswith("Hunters' loot sack") or n in (
+    "Rogue's equipment crate", 'Dossier', 'Vale offerings')}
+
+# Loot events whose wiki rate is not exactly per event
+LOOT_NOTES = {
+    'Seed pack': 'Hespori seed is on the high-tier table (5/44 per high roll). The number of high rolls depends on '
+                 'the pack tier: none for tier 1, 1/11 chance of one for tier 2, 0-1 for tier 3, 1-2 for tier 4 and 1-3 '
+                 'for tier 5 (hard contracts). One high roll per pack is assumed, so this understates the chance for '
+                 'hard-contract packs (about 1/4.7 for two rolls) and overstates it for easy ones.',
+    'Fishing Trawler': 'Each angler piece is the 1/12 per-game chance of the next piece you do not own yet.',
+    'Intricate pouch': 'Lost bag and Tarnished locket are only rolled until you have received one.',
+}
+SHADE_CHEST = re.compile(r"^(Bronze|Steel|Black|Silver|Gold) Chest \((red|brown|crimson|black|purple)\)$")
+
+# Treasure Trail caskets: wiki page -> (Loot Tracker event, min draws, max draws). Draw counts from the wiki
+# "Reward casket (<tier>)" pages ("Easy clues generate a minimum of 2 rewards and a maximum of 4, ...").
+CASKETS = {
+    'Reward casket (beginner)': ('Clue Scroll (Beginner)', 1, 3),
+    'Reward casket (easy)': ('Clue Scroll (Easy)', 2, 4),
+    'Reward casket (medium)': ('Clue Scroll (Medium)', 3, 5),
+    'Reward casket (hard)': ('Clue Scroll (Hard)', 4, 6),
+    'Reward casket (elite)': ('Clue Scroll (Elite)', 4, 6),
+    'Reward casket (master)': ('Clue Scroll (Master)', 5, 7),
+}
+CASKET_TABLES = {'', 'Standard'}  # "#Entrana" tables only apply to caskets opened on Entrana
+# The casket pages say "The listed rarities are per roll", except the Tertiary section, which is rolled once per
+# casket. The only collection log item in a Tertiary section is the Bloodhound (master: "a 1/1,000 chance to
+# receive the Bloodhound pet upon opening a master casket").
+PER_CASKET_ITEMS = {'Bloodhound'}
+
+# Wiki sources whose rolls are counted with a kill-count chat message instead (exact text in RuneLite tests,
+# chatcommands/ChatCommandsPluginTest.java, unless noted). Keyed by the full "Dropped from", else the page.
+PATTERN_SOURCES = {
+    'Reward Chest (The Gauntlet)#Regular': (
+        r'^Your Gauntlet completion count is', 'Gauntlet', True,
+        "Loot comes from the reward chest, so there is no NPC loot event; the completion message is one per chest. "
+        "RuneLite test: 'Your Gauntlet completion count is: 123.'. Does not match the Corrupted message."),
+    'Reward Chest (The Gauntlet)#Corrupted': (
+        r'^Your Corrupted Gauntlet completion count is', 'Corrupted Gauntlet', True,
+        "Loot comes from the reward chest; one completion message per chest. "
+        "RuneLite test: 'Your Corrupted Gauntlet completion count is: 4729.'."),
+    'TzTok-Jad': (
+        r'^Your TzTok-Jad kill count is', 'Fight Caves', True,
+        "Pet roll per Fight Caves completion; the cape and tokkul are not dropped, so there is no NPC loot event. "
+        "RuneLite test: 'Your TzTok-Jad kill count is: 2.'. Base rate 1/200; 1/100 on a TzHaar/Jad Slayer task "
+        "(not modelled). Fire cape gambles are not counted."),
+    'TzKal-Zuk': (
+        r'^Your TzKal-Zuk kill count is', 'Inferno', True,
+        "Pet roll per Inferno completion. RuneLite test: 'Your TzKal-Zuk kill count is: 2.'. Base rate 1/100; "
+        "1/75 on a TzHaar/Zuk Slayer task (not modelled). Infernal cape gambles are not counted."),
+    'Grotesque Guardians': (
+        r'^Your Grotesque Guardians kill count is', 'Grotesque Guardians', True,
+        "The loot NPC is Dusk, not 'Grotesque Guardians', so the kill-count message is used. "
+        "RuneLite test: 'Your Grotesque Guardians kill count is: 179.'."),
+}
+# Boss lair chests with no Loot Tracker event: the chest is opened once after each kill, so its rolls are counted on
+# the boss's npc trigger (one kill = one kill roll + one chest roll). An item on both the boss's own table and the
+# chest table (Giant key, Mossy key: 1/16 each) gets the combined chance 1 - (1 - p_kill)(1 - p_chest). Before the
+# audit the chest was a separate kill-count pattern trigger next to the npc trigger, which double-counted the
+# per-kill event and was unverified.
+CHEST_TO_NPC = {"Chest (Obor's lair)": 'Obor', "Chest (Bryophyta's lair)": 'Bryophyta'}
+# Lair chests are counted per opening: an "Open" click on the chest object, confirmed by the key leaving the
+# inventory (the chest is opened with the key, once per kill). Object ids from the wiki infobox (closed chest).
+LAIR_CHESTS = {
+    "Chest (Obor's lair)": {'label': "Obor's chest", 'objectIds': [56380], 'consumes': 'Giant key'},
+    "Chest (Bryophyta's lair)": {'label': "Bryophyta's chest", 'objectIds': [56378], 'consumes': 'Mossy key'},
+}
+CHEST_NOTE = ('Items from the lair chest (%s) are rolled once per chest opening; one opening per kill is assumed '
+              '(RuneLite has no Loot Tracker event for this chest). Items on both the kill table and the chest table '
+              'combine both rolls: 1 - (1 - p_kill)(1 - p_chest).')
+
+# Untracked items whose reason is clearer than the generic one
+ITEM_REASONS = {
+    'Fire cape': 'guaranteed: Fight Caves completion reward',
+    'Infernal cape': 'guaranteed: Inferno completion reward',
+    'Pendant of Ates (inert)': 'no wiki drop row under this item name',
+}
+
+# Wiki sources that are not tracked (page or full "Dropped from" -> reason)
+EXCLUDED_DROP_SOURCES = {
+    'Doom of Mokhaiotl': 'Doom of Mokhaiotl: chance depends on the delve level',
+    'Maggot King': 'Maggot King: loot depends on the option taken at the corpse',
+    'The Mimic': "The Mimic: bonus loot per Mimic kill, not per casket; it is only possible with Mimics enabled "
+                 "(1/15 master, 1/35 elite caskets). The casket's own draws are tracked",
+    'Lizardman shaman (Chambers of Xeric)': 'raid NPC (Chambers of Xeric)',
+}
+
+# Bosses whose loot is shared or goes to one player in a group: the rate is per kill where you receive loot
+DT2_AWAKENED = ('Awakened kills (from an awakener\'s orb) use the same NPC name; their higher unique rates are '
+                'not modelled.')
+NPC_NOTES = {
+    'Duke Sucellus': DT2_AWAKENED, 'The Leviathan': DT2_AWAKENED, 'The Whisperer': DT2_AWAKENED,
+    'Vardorvis': DT2_AWAKENED,
+    'Corporeal Beast': 'In groups the loot goes to the player who dealt the most damage.',
+}
+# Revenants: the wiki's main rates are unskulled and off-task (the plugin cannot see either). Skulled, the unique
+# table is rolled about 1.8x as often (1/(A*14.667) vs 1/(A*26.667)); on a revenant Slayer task 5x as often.
+REVENANT_NOTE = ('Unique rates are the unskulled, off-task rates (wiki Revenants/Drops). Skulled they are about 1.8x '
+                 'as likely and on a revenant Slayer task 5x (on-task and skulled stack), so for those players this '
+                 'overstates how dry they are.')
+for _rev in ('cyclops', 'dark beast', 'demon', 'dragon', 'goblin', 'hellhound', 'hobgoblin', 'imp', 'knight',
+             'maledictus', 'ork', 'pyrefiend'):
+    NPC_NOTES['Revenant ' + _rev] = REVENANT_NOTE
+SHARED_LOOT = {
+    'Nex': 'Shared-loot boss. The unique rates are per kill for the whole team (1/43 unique table): one player gets '
+           'the item, weighted by contribution (+10% for the MVP), so with n equal players your own chance is about '
+           '1/n of these rates. The Nexling is a separate 1/500 roll. Solo, the rates are exact.',
+    'The Nightmare': 'Shared-loot boss. Unique rates are per kill (rolled for the team, then given to one player '
+                     'weighted by damage), so in a team your own chance is roughly your damage share of these rates; '
+                     'from 6 players up there is also a (party size - 5)% chance of a second unique roll. Little '
+                     'Nightmare is 1/800 solo, 1/1,600 duo, 1/2,400 trio, 1/3,200 for 4 and 1/4,000 for 5+ (team '
+                     'size at the start): the 1/800 used here is the solo rate.',
+    'Eldric the Ice King': 'Royal Titans (wiki rates assume one player; in a duo loot quantities and unique chances '
+                           'scale with contribution, the pet and clues do not). Counted when you loot the Ice King: '
+                           'Loot makes two rolls on his table. Sacrifice doubles the pet chance (1/1,500, not '
+                           'modelled); Take pages still rolls the pet.',
+    'Branda the Fire Queen': 'Royal Titans (wiki rates assume one player; in a duo loot quantities and unique '
+                             'chances scale with contribution, the pet and clues do not). Counted when you loot the '
+                             'Fire Queen: Loot makes two rolls on her table. Sacrifice doubles the pet chance (1/1,500, '
+                             'not modelled); Take pages still rolls the pet.',
+    'The Hueycoatl': 'Group boss. Each player rolls their own uniques (1/18 unique table) and the pet (1/400), both '
+                     'scaled by personal contribution: these are the full-contribution rates, so in a group your '
+                     'chance per kill is lower.',
+}
+
+# --- Location-specific drop tables (backlog bug "location-specific drop tables are applied everywhere") ---------
+# "#<variant>" names that mean "killed in this place" (all other variants are levels, quest states, task status...)
+LOCATION_VARIANTS = {'Catacombs', 'Catacombs of Kourend', 'Iorwerth Dungeon', "Warriors' Guild Basement",
+                     "Warriors' Guild Rooftop", 'Wilderness Slayer Cave', 'Zaros'}
+# "<NPC> (<qualifier>)" pages whose qualifier only disambiguates the page (same NPC everywhere)
+NON_LOCATION_QUALIFIERS = {"Calvar'ion", "Vet'ion", 'Thieving', 'Troll', 'mage', 'monster', 'sea',
+                           'tier 1', 'tier 2', 'tier 3', 'tier 4', 'tier 5'}
+# Location pages that cannot be region-gated: instanced or quest-only
+NO_REGION_QUALIFIERS = {
+    'Nightmare Zone': 'Nightmare Zone dream (instanced)',
+    'Chambers of Xeric': 'raid (instanced)',
+    'Temple Trekking': 'Temple Trekking event (instanced)',
+    'Defender of Varrock': 'quest-only NPC',
+    'The Restless Ghost': 'quest-only NPC',
+    'Shadows of Custodia': 'quest-only NPC',
+}
+# Non-location variants to prefer when an NPC has several and the item drops from more than one
+PREFERRED_VARIANTS = ['', 'Regular', 'Standard', 'Normal', 'Post-quest', 'Members', 'Off-task']
+# Regions RuneLite itself uses for these places (DiscordGameEventType.java), added to the wiki-derived ones
+RUNELITE_REGIONS = {
+    'Catacombs of Kourend': [6556, 6557, 6812, 6813],        # DUNGEON_CATACOMBS_OF_KOUREND
+    'Catacombs': [6556, 6557, 6812, 6813],                   # "Hill Giant#Catacombs" (of Kourend)
+    "Warriors' Guild Basement": [11675],                     # DUNGEON_WARRIORS_GUILD
+    'Iorwerth Dungeon': [12737, 12738, 12993, 12994],        # DUNGEON_IORWERTH
+}
+# Items that only drop in one place although the wiki lists them on the NPC's default table (or under a variant name
+# that is not a place, e.g. "Fire giant#Level 104,Level 109" or "Dust devil#Regular"). Their combat rows are gated
+# to these regions; NPCs listed as exempt only exist there (bosses fought in an instance of that place).
+CATACOMBS_REGIONS = [6556, 6557, 6812, 6813]  # RuneLite DiscordGameEventType.DUNGEON_CATACOMBS_OF_KOUREND
+WILDERNESS_GWD_REGIONS = [12190]  # wiki LocLine spawns of every "Wilderness God Wars Dungeon" NPC (x 3008-3071)
+ITEM_ONLY_IN = {
+    # wiki Dark totem: "dropped by monsters in the Catacombs of Kourend"
+    'Dark totem base': ('Catacombs of Kourend', CATACOMBS_REGIONS, {'Skotizo'}),
+    'Dark totem middle': ('Catacombs of Kourend', CATACOMBS_REGIONS, {'Skotizo'}),
+    'Dark totem top': ('Catacombs of Kourend', CATACOMBS_REGIONS, {'Skotizo'}),
+    # wiki Ecumenical key: "dropped by any monster in the Wilderness God Wars Dungeon"
+    'Ecumenical key': ('Wilderness God Wars Dungeon', WILDERNESS_GWD_REGIONS, set()),
+}
+GUARANTEED = 0.999  # chance at or above which a drop counts as guaranteed and is not rolled
+REGION_MARGIN = 6  # tiles around each wiki spawn point; covers players fighting across a region border
+INSTANCE_X = 6400  # coordinates at or beyond x=6400 are instance templates, not real map squares
+
+
+def slug(name):
+    return re.sub(r'[^a-z0-9]+', '_', name.lower().replace("'", '')).strip('_')
+
+
+def parse_rarity(r):
+    """Returns (probability, reason) where probability is None when there is no usable rate."""
+    r = (r or '').strip().replace(',', '').lstrip('~')
+    m = re.fullmatch(r'([\d.]+)\s*/\s*([\d.]+)', r)
+    if m:
+        a, b = float(m.group(1)), float(m.group(2))
+        if b > 0 and 0 < a <= b:
+            return a / b, None
+    if r.lower() in ('always', 'once'):
+        return None, 'guaranteed'
+    return None, 'no exact rate on the wiki (%s)' % (r or 'blank')
+
+
+def split_source(src):
+    """'Skeleton (Tarn's Lair)#Low level' -> (page, variant, base name, qualifier)."""
+    page, _, variant = src.partition('#')
+    page, variant = page.strip(), variant.strip()
+    m = re.fullmatch(r'(.*?)\s*\(([^()]*)\)', page)
+    if m:
+        return page, variant, m.group(1).strip(), m.group(2).strip()
+    return page, variant, page, ''
+
+
+def region_of(x, y):
+    return ((x >> 6) << 8) | (y >> 6)
+
+
+def regions_of_loclines(lines):
+    out = set()
+    for line in lines:
+        for x, y in line['coords']:
+            if x >= INSTANCE_X:
+                continue
+            for dx in (-REGION_MARGIN, 0, REGION_MARGIN):
+                for dy in (-REGION_MARGIN, 0, REGION_MARGIN):
+                    out.add(region_of(x + dx, y + dy))
+    return out
+
+
+def qual_of(page):
+    return split_source(page)[3]
+
+
+def matches_version(line, variant):
+    versions = [v.strip().lower() for v in line.get('dropversion', '').split(',')]
+    return variant.lower() in versions
+
+
+missing_location_pages = set()
+
+
+def location_regions(page, variant, base):
+    """Regions for a location-specific table, or (None, reason)."""
+    if page not in locations:
+        missing_location_pages.add(page)
+        return None, 'no wiki map data fetched for "%s"' % page
+    lines = locations[page]
+    if variant and any(matches_version(l, variant) for l in lines):
+        lines = [l for l in lines if matches_version(l, variant)]
+    elif variant and page == base:
+        # No drop version on the spawns: fall back to spawns whose location is the variant's place
+        lines = [l for l in lines if l['location'].lower().startswith(variant.lower())]
+        if not lines:
+            return None, 'wiki map data for "%s" has no spawns marked "%s"' % (page, variant)
+    regions = regions_of_loclines(lines)
+    if regions:
+        regions |= set(RUNELITE_REGIONS.get(variant if page == base else qual_of(page), []))
+    if not regions:
+        return None, 'wiki map data for "%s" has no usable coordinates' % page
+    # Spawns of the same NPC that use a default table must not be inside the gated regions
+    other = set()
+    if base in locations:
+        other = regions_of_loclines([l for l in locations[base] if l not in lines and not any(
+            matches_version(l, v) or l['location'].lower().startswith(v.lower()) for v in LOCATION_VARIANTS)])
+    elif page != base:
+        missing_location_pages.add(base)
+    overlap = regions & other
+    if overlap:
+        regions -= overlap
+        if not regions:
+            return None, 'location regions overlap other spawns of %s' % base
+    return sorted(regions), None
+
+
+def classify(row):
+    """Returns (trigger, table, p_note) or (None, reason, None).
+
+    trigger: ('npc'|'loot'|'pattern', name)
+    table: dict(kind='default'|'location', src=..., variant=..., regions=..., where=...)
+    """
+    src = row.get('Dropped from', '')
+    page, variant, base, qual = split_source(src)
+    drop_type = row.get('Drop type', '')
+    for key in (src, page, base):
+        if key in EXCLUDED_DROP_SOURCES:
+            return None, EXCLUDED_DROP_SOURCES[key], None
+    default = {'kind': 'default', 'src': src, 'variant': variant}
+    if page in CASKETS:
+        if variant not in CASKET_TABLES:
+            return None, 'casket table "%s" (only for caskets opened there)' % variant, None
+        return ('loot', CASKETS[page][0]), default, 'casket'
+    for key in (src, page):
+        if key in PATTERN_SOURCES:
+            return ('pattern', key), default, None
+    if page in LAIR_CHESTS:
+        return ('chest', page), default, None
+    for key in (src, page):
+        if key in LOOT_EVENTS:
+            return ('loot', LOOT_EVENTS[key]), default, None
+    m = SHADE_CHEST.match(page)
+    if m:
+        return ('loot', '%s key %s' % (m.group(1), m.group(2))), default, None
+    if drop_type == 'combat':
+        if qual in NO_REGION_QUALIFIERS:
+            return ('npc', base), {'kind': 'location', 'src': src, 'variant': variant, 'regions': None,
+                                   'why': NO_REGION_QUALIFIERS[qual], 'where': qual}, None
+        if qual and qual not in NON_LOCATION_QUALIFIERS:
+            regions, why = location_regions(page, variant, base)
+            return ('npc', base), {'kind': 'location', 'src': src, 'variant': variant, 'regions': regions,
+                                   'why': why, 'where': qual}, None
+        if variant in LOCATION_VARIANTS:
+            regions, why = location_regions(page, variant, base)
+            return ('npc', base), {'kind': 'location', 'src': src, 'variant': variant, 'regions': regions,
+                                   'why': why, 'where': variant}, None
+        return ('npc', base), default, None
+    if drop_type == 'thieving' and not re.search(r'chest|coffin|stall|crate|counter', page, re.I):
+        # Pickpockets are reported by the Loot Tracker under the NPC's name
+        return ('loot', base), default, None
+    return None, 'no RuneLite event for "%s" (%s)' % (page, drop_type or 'unknown type'), None
+
+
+def casket_per_open(p, page, item):
+    """Per-draw rarity -> chance per opened casket, averaged over the tier's equally likely draw counts."""
+    if item in PER_CASKET_ITEMS:
+        return p
+    lo, hi = CASKETS[page][1:]
+    return sum(1 - (1 - p) ** n for n in range(lo, hi + 1)) / (hi - lo + 1)
+
+
+def table_probability(rows):
+    """Chance of the item from one wiki table (one "Dropped from"). Several rows of the same table are
+    quantity variants of one roll (exclusive), so they add up; rows with several rolls are combined."""
+    if all((r[1] or 1) == 1 for r in rows):
+        return min(1.0, sum(r[0] for r in rows))
+    none = 1.0
+    for p, rolls in rows:
+        none *= (1 - p) ** max(1, rolls or 1)
+    return 1 - none
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Hand-researched sources
+# ---------------------------------------------------------------------------------------------------------------
+
+covered = set()  # items the hand-researched sources already roll for (except the ones being replaced)
+covered_by = defaultdict(set)  # item -> lower-case names of the researched sources/NPCs that roll it
+for s in researched['sources']:
+    if s['id'] in REPLACE_TRIGGERS:
+        s['triggers'] = []
+        s['note'] = ((s.get('note') or '') + ' Rolls come from the Loot Tracker reward events, one per reward.').strip()
+    s['category'] = RESEARCHED_CATEGORY.get(s['id'], SECTION_CATEGORY.get(s['name'], s.get('category', 'Other')))
+    for t in s['triggers']:
+        covered.update(t['rolls'])
+        for item in t['rolls']:
+            covered_by[item].update(n.lower() for n in (s['name'], t.get('npc'), t.get('label')) if n)
+
+sources = {s['id']: s for s in researched['sources']}
+order = [s['id'] for s in researched['sources']]
+untracked = defaultdict(set)        # reason -> items
+excluded_sections = {}              # section -> (reason, items)
+variant_stats = Counter()
+variant_dropped = defaultdict(set)  # reason -> "item (source)"
+
+tracked_sections = []
+for section, data in sections.items():
+    if section in SKIP_SECTIONS:
+        continue
+    if section in EXCLUDED_SECTIONS:
+        excluded_sections[section] = (EXCLUDED_SECTIONS[section], data['items'])
+        continue
+    tracked_sections.append(section)
+section_items = {s: sections[s]['items'] for s in tracked_sections}
+
+# ---------------------------------------------------------------------------------------------------------------
+# Wiki rows -> per item, per trigger, per table probabilities
+# ---------------------------------------------------------------------------------------------------------------
+
+# trigger -> item -> table src -> {'table':..., 'rows': [(p, rolls)], 'casket': page or None}
+found = defaultdict(lambda: defaultdict(dict))
+canonical_name = {}  # (kind, lower-case name) -> first spelling seen
+all_items = list(dict.fromkeys(i for s in tracked_sections for i in section_items[s]))
+item_reasons = defaultdict(list)
+boss_clue_items = {i for s in tracked_sections if sections[s]['tab'] in ('Bosses', 'Clues') for i in section_items[s]}
+for item in all_items:
+    # Items the researched sources roll are not generated again, so one activity never rolls twice. Boss and
+    # clue items (e.g. Uncut onyx from Zalcano and from Zulrah) only skip the wiki rows of the same activity.
+    if item in covered and item not in boss_clue_items:
+        continue
+    seen_rows = set()
+    for row in cache.get(ITEM_ALIASES.get(item, item), []):
+        # A combat table listed once per NPC version (e.g. the three Skeleton (Tarn's Lair) levels, the two Iorwerth
+        # Warrior versions) repeats the same row; a kill is of one version, so the row counts once.
+        ident = (row.get('Dropped from'), row.get('Rarity'), row.get('Drop Quantity'), row.get('Rolls'))
+        if row.get('Drop type') == 'combat':
+            if ident in seen_rows:
+                variant_stats['duplicate combat rows (same table, rate and quantity) counted once'] += 1
+                continue
+            seen_rows.add(ident)
+        p, why = parse_rarity(row.get('Rarity'))
+        if p is None:
+            item_reasons[item].append(why)
+            continue
+        trigger, table, extra = classify(row)
+        if trigger is None:
+            item_reasons[item].append(table)
+            continue
+        # NPC names are matched case-insensitively by the plugin: "Moss giant" and "Moss Giant (Iorwerth Dungeon)"
+        # must be one trigger, or a kill would roll both the default and the location table
+        trigger = (trigger[0], canonical_name.setdefault((trigger[0], trigger[1].lower()), trigger[1]))
+        if item in ITEM_ONLY_IN and trigger[0] == 'npc' and table['kind'] == 'default':
+            place, regions, exempt = ITEM_ONLY_IN[item]
+            if trigger[1] not in exempt:
+                table = {'kind': 'location', 'src': table['src'], 'variant': table['variant'],
+                         'regions': list(regions), 'why': None, 'where': place}
+                variant_stats['rows gated to the only place the item drops (ITEM_ONLY_IN)'] += 1
+        if item in covered and (trigger[1].lower() in covered_by[item] or
+                                (trigger[0] == 'pattern' and PATTERN_SOURCES[trigger[1]][1].lower() in covered_by[item])):
+            continue
+        try:
+            rolls = max(1, int(row.get('Rolls') or 1))
+        except (TypeError, ValueError):
+            rolls = 1
+        entry = found[trigger][item].setdefault(table['src'], {'table': table, 'rows': [], 'casket': None})
+        entry['rows'].append((p, rolls))
+        if extra == 'casket':
+            entry['casket'] = split_source(table['src'])[0]
+
+# Resolve tables: default tables keep their rate everywhere; items that only drop from location tables get a
+# region-gated trigger per location.
+# final trigger key: (kind, name, regions tuple or ()) -> item -> (p, table)
+resolved = defaultdict(dict)
+location_label = {}
+chest_items = {}  # npc trigger key -> (lair chest page, items with a chest roll)
+for trigger, per_item in found.items():
+    for item, tables in per_item.items():
+        for t in tables.values():
+            p = table_probability(t['rows'])
+            if t['casket']:
+                p = casket_per_open(p, t['casket'], item)
+            t['p'] = p
+        if any(t['p'] >= GUARANTEED for t in tables.values()):
+            # Always dropped by this source: nothing to be dry on (e.g. Skotizo's ancient shard)
+            item_reasons[item].append('guaranteed')
+            continue
+        defaults = [t for t in tables.values() if t['table']['kind'] == 'default']
+        locs = [t for t in tables.values() if t['table']['kind'] == 'location']
+        if defaults:
+            rank = {v: i for i, v in enumerate(PREFERRED_VARIANTS)}
+            pick = lambda ts: sorted(ts, key=lambda t: (rank.get(t['table']['variant'], len(rank)), t['p']))[0]
+            chests = [t for t in defaults if t['table'].get('chest')]
+            kills = [t for t in defaults if not t['table'].get('chest')]
+            best = pick(kills or chests)
+            p_item = best['p']
+            if kills and chests:
+                # Separate kill roll and chest roll per kill (e.g. Giant key from Obor 1/16 and from his chest 1/16)
+                p_item = 1 - (1 - best['p']) * (1 - pick(chests)['p'])
+                variant_stats['kill + lair chest rolls combined'] += 1
+            if chests:
+                chest_items.setdefault((trigger[0], trigger[1], ()), (chests[0]['table']['chest'], set()))[1].add(item)
+            resolved[(trigger[0], trigger[1], ())][item] = (p_item, best['table'])
+            # A location table with a different rate gets its own region trigger holding the full rate there. The
+            # plugin lets a matching region trigger replace the ungated trigger's roll for the same item, so the
+            # two never add up (e.g. Mossy key 1/120 in the Iorwerth Dungeon, 1/150 elsewhere).
+            for t in locs:
+                if t['table']['regions'] is None or abs(t['p'] - best['p']) <= 0.01 * best['p']:
+                    variant_stats['location rows ignored: item also on the default table'] += len(t['rows'])
+                    continue
+                variant_stats['location rows with their own rate inside their regions'] += len(t['rows'])
+                key = (trigger[0], trigger[1], tuple(t['table']['regions']))
+                location_label[key] = '%s (%s)' % (trigger[1], t['table']['where'])
+                old = resolved[key].get(item)
+                if old is None or t['p'] < old[0]:
+                    resolved[key][item] = (t['p'], t['table'])
+            continue
+        for t in locs:
+            n = len(t['rows'])
+            if t['table']['regions'] is None:
+                variant_stats['location rows dropped: no reliable regions'] += n
+                variant_dropped[t['table']['why']].add('%s (%s)' % (item, t['table']['src']))
+                item_reasons[item].insert(0, 'only drops from a location-specific table that could not be limited '
+                                             'to map regions (see below)')
+                continue
+            variant_stats['location rows turned into region triggers'] += n
+            key = (trigger[0], trigger[1], tuple(t['table']['regions']))
+            location_label[key] = '%s (%s)' % (trigger[1], t['table']['where'])
+            old = resolved[key].get(item)
+            if old is None or t['p'] < old[0]:
+                resolved[key][item] = (t['p'], t['table'])
+
+generated_items = {item for per_item in resolved.values() for item in per_item}
+for item in all_items:
+    if item in covered or item in generated_items:
+        continue
+    if item in ITEM_REASONS:
+        untracked[ITEM_REASONS[item]].add(item)
+    elif not cache.get(ITEM_ALIASES.get(item, item)):
+        untracked['not a drop: bought, guaranteed or a reward with no drop table on the wiki'].add(item)
+    else:
+        untracked[sorted(set(item_reasons[item]) or {'no usable source'})[0]].add(item)
+
+# ---------------------------------------------------------------------------------------------------------------
+# Assign each (trigger, item) to one collection log section
+# ---------------------------------------------------------------------------------------------------------------
+section_rank = {s: i for i, s in enumerate(tracked_sections)}
+item_sections = defaultdict(list)
+for s in tracked_sections:
+    for i in section_items[s]:
+        item_sections[i].append(s)
+
+per_section = defaultdict(lambda: defaultdict(dict))  # section -> trigger key -> item -> (p, table)
+for key, per_item in resolved.items():
+    score = Counter(s for item in per_item for s in item_sections[item])
+    for item, value in per_item.items():
+        best = sorted(item_sections[item], key=lambda s: (-score[s], section_rank[s]))[0]
+        per_section[best][key][item] = value
+
+
+def casket_note(event, items):
+    page = next(k for k, v in CASKETS.items() if v[0] == event)
+    lo, hi = CASKETS[page][1:]
+    note = ('One roll per opened casket (Loot Tracker event, amount = caskets). The wiki lists rarities per draw '
+            '("The listed rarities are per roll"); a %s casket gives %d-%d draws (average %g), so the chance per '
+            'casket is 1 - (1 - p)^n averaged over n = %d..%d.' % (page.split('(')[1].rstrip(')'), lo, hi,
+                                                                   (lo + hi) / 2, lo, hi))
+    if any(i in PER_CASKET_ITEMS for i in items):
+        note += ' Bloodhound is a separate per-casket roll (wiki Tertiary table) and is not converted.'
+    if event in ('Clue Scroll (Elite)', 'Clue Scroll (Master)'):
+        note += (' Mimic bonus loot is not included (only with Mimics enabled; it is rolled per Mimic kill).')
+    return note
+
+
+def make_trigger(key, rolls):
+    kind, name, regions = key
+    notes = ['Rates from the OSRS Wiki drop tables.']
+    verified = True
+    if kind == 'pattern':
+        pattern, label, verified, pnote = PATTERN_SOURCES[name]
+        t = {'pattern': pattern, 'label': label}
+        notes.append(pnote)
+    elif kind == 'chest':
+        chest = LAIR_CHESTS[name]
+        t = {'menuOption': 'Open', 'menuTarget': 'Chest', 'objectIds': chest['objectIds'],
+             'consumes': chest['consumes'], 'label': chest['label']}
+        verified = False
+        notes.append('One roll per chest opening: an Open click on the chest (object %s) confirmed by the %s leaving '
+                     'the inventory within a few ticks. The wiki: the chest "can be opened with a %s after '
+                     'defeating" the boss, "once per kill".' % (chest['objectIds'][0], chest['consumes'],
+                                                               chest['consumes'].lower()))
+    elif kind == 'loot':
+        t = {'loot': name, 'label': name}
+        verified = name not in UNVERIFIED_LOOT
+        if name.startswith('Clue Scroll ('):
+            notes.append(casket_note(name, rolls))
+        elif name == 'Lunar Chest':
+            notes.append('Moons of Peril reward chest (LootTrackerPlugin: InterfaceID.PMOON_REWARD).')
+        if name in LOOT_NOTES:
+            notes.append(LOOT_NOTES[name])
+    else:
+        t = {'npc': name, 'label': location_label.get(key, name)}
+        if regions:
+            t['regions'] = list(regions)
+            srcs = sorted({v[1]['src'] for v in rolls.values()})
+            notes.append('Location-specific drop table (%s): only counts kills while the player is in these map '
+                         'regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by %d '
+                         'tiles.' % (', '.join(srcs), REGION_MARGIN))
+        if key in chest_items and chest_items[key][1] & set(rolls):
+            notes.append(CHEST_NOTE % chest_items[key][0])
+        if name in SHARED_LOOT:
+            notes.append(SHARED_LOOT[name])
+        if name in NPC_NOTES:
+            notes.append(NPC_NOTES[name])
+    t['rolls'] = {item: {'oneIn': round(1 / p, 2)} for item, (p, _) in sorted(rolls.items())}
+    t['verified'] = verified
+    t['note'] = ' '.join(notes)
+    return t
+
+
+def trigger_sort_key(key):
+    kind, name, regions = key
+    return ({'pattern': 0, 'loot': 1, 'npc': 2, 'chest': 3}[kind], name, regions)
+
+
+tracked_items = generated_items | covered
+for section in tracked_sections:
+    sid = slug(section)
+    src = sources.get(sid)
+    keys = per_section.get(section, {})
+    listed = [i for i in section_items[section] if i in tracked_items]
+    if src is None:
+        if not listed:
+            continue
+        src = {'id': sid, 'name': section, 'items': [], 'triggers': [],
+               'note': 'Generated from the OSRS Wiki drop database.'}
+        sources[sid] = src
+        order.append(sid)
+    src['category'] = SECTION_CATEGORY.get(section, TAB_CATEGORY[sections[section]['tab']])
+    for item in listed:
+        if item not in src['items']:
+            src['items'].append(item)
+    for key in sorted(keys, key=trigger_sort_key):
+        for item in keys[key]:
+            if item not in src['items']:
+                src['items'].append(item)
+        src['triggers'].append(make_trigger(key, keys[key]))
+
+# Default labels for anything hand-written without one (pattern triggers must have one: validate.py checks)
+for s in sources.values():
+    for t in s['triggers']:
+        if 'label' not in t:
+            if 'npc' in t:
+                t['label'] = t['npc']
+            elif 'loot' in t:
+                t['label'] = t['loot']
+            elif 'menuOption' in t:
+                t['label'] = t['menuTarget']
+
+# Loot Tracker events whose amount counts items used, not openings
+AMOUNT_PER_ROLL = {'Vale offerings': 100}  # wiki: rummaging consumes 100 offerings per roll (500 for hasty, 5 rolls)
+for _src in sources.values():
+    for _t in _src['triggers']:
+        if _t.get('loot') in AMOUNT_PER_ROLL:
+            _t['amountPerRoll'] = AMOUNT_PER_ROLL[_t['loot']]
+            _t['note'] = (_t.get('note') or '') + ' One roll per 100 offerings (Rummage uses 100, Hasty-rummage 500 for 5 rolls).'
+
+out = {'sources': [sources[i] for i in order if sources[i]['items']]}
+json.dump(out, open(out_path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+
+if missing_location_pages:
+    pages_path = locations_path + '.pages.txt'
+    with open(pages_path, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(sorted(missing_location_pages | set(locations))) + '\n')
+    print('WARNING: %d NPC pages have no map data; run fetch_locations.py %s %s and run again'
+          % (len(missing_location_pages), pages_path, locations_path))
+
+# ---------------------------------------------------------------------------------------------------------------
+# Report
+# ---------------------------------------------------------------------------------------------------------------
+with open(report_path, 'w', encoding='utf-8') as f:
+    f.write('# Collection log items the plugin does not track\n\n')
+    f.write('Generated by gen_all.py from the OSRS Wiki collection log and drop database. '
+            'Do not edit by hand; see GENERATOR.md.\n\n')
+    n_sections = sum(len(v[1]) for v in excluded_sections.values())
+    n_items = len({i for v in untracked.values() for i in v})
+    n_variant = len({x for v in variant_dropped.values() for x in v})
+    f.write('Totals: %d sections excluded (%d items), %d items without a usable source, %d location-specific '
+            'drops dropped.\n\n' % (len(excluded_sections), n_sections, n_items, n_variant))
+    f.write('## Excluded sections\n\n')
+    f.write('These collection log sections are skipped as a whole. Items that are also in a tracked section can '
+            'still be tracked there from other sources.\n\n')
+    for section, (reason, items) in excluded_sections.items():
+        f.write('- **%s** (%d items): %s.\n' % (section, len(items), reason))
+    f.write('\n## Items without a usable source\n\n')
+    f.write('Items in tracked sections that no trigger rolls for, grouped by the first reason found.\n\n')
+    for reason, items in sorted(untracked.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        f.write('### %s (%d)\n\n%s\n\n' % (reason, len(items), ', '.join(sorted(items))))
+    f.write('## Location-specific drops that were dropped\n\n')
+    f.write('Drops that only come from a location variant of an NPC\'s drop table (e.g. `Jelly#Wilderness Slayer '
+            'Cave`) become npc triggers limited to that location\'s map regions. These could not be limited '
+            'reliably, so they are not counted at all.\n\n')
+    for reason, rows in sorted(variant_dropped.items()):
+        f.write('### %s (%d)\n\n%s\n\n' % (reason, len(rows), ', '.join(sorted(rows))))
+    f.write('## Partly tracked\n\n')
+    f.write('- Elite and master clue items: Mimic bonus loot is not counted (rolled per Mimic kill, only with '
+            'Mimics enabled). The regular casket draws are.\n')
+    f.write('- Fight Caves and Inferno: the pets are tracked per completion; the capes are guaranteed.\n')
+    f.write('- Location-specific drops of items that also drop from the NPC\'s default table use the default rate '
+            'everywhere (%d wiki rows).\n' % variant_stats['location rows ignored: item also on the default table'])
+
+n_triggers = sum(len(s['triggers']) for s in out['sources'])
+print('sources', len(out['sources']), 'triggers', n_triggers,
+      'items', len({i for s in out['sources'] for i in s['items']}))
+print('variants:', dict(variant_stats))
+print('untracked items', sum(len(v) for v in untracked.values()), 'excluded sections', len(excluded_sections))

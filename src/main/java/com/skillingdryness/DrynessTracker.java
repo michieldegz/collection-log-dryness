@@ -1,0 +1,1123 @@
+package com.skillingdryness;
+
+import com.skillingdryness.data.RollDefinition;
+import com.skillingdryness.data.SourceDefinition;
+import com.skillingdryness.data.SourceDefinitions;
+import com.skillingdryness.data.TriggerDefinition;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
+import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Game-independent dryness logic: matches chat messages against the source definitions, applies rolls and records
+ * drops. Kept free of RuneLite client types so it can be unit tested.
+ */
+@Slf4j
+public class DrynessTracker
+{
+	/** Pets that are not rolled with the skilling pet formula but should still react to the pet chat messages. */
+	private static final Set<String> NON_SKILLING_PETS = new HashSet<>(Arrays.asList(
+		"phoenix", "tiny tempor", "smolcano", "abyssal protector", "lil' creator", "quetzin", "herbi", "soup",
+		"mr mcgroot", "chompy chick"));
+
+	/** Skilling pets roll 15x more often with 200m experience in the skill. */
+	private static final double MAX_XP_MULTIPLIER = 15;
+
+	public interface Levels
+	{
+		/** Real (unboosted) level in the skill named by its {@code net.runelite.api.Skill} enum name. */
+		int level(String skill);
+
+		boolean hasMaxExperience(String skill);
+	}
+
+	private static final class CompiledTrigger
+	{
+		final SourceDefinition source;
+		final TriggerDefinition definition;
+		final Pattern pattern;
+		/** Activity name shown in the breakdown, e.g. "Pay-dirt" or "Greater abyssal demon". */
+		final String label;
+
+		CompiledTrigger(SourceDefinition source, TriggerDefinition definition, Pattern pattern)
+		{
+			this.source = source;
+			this.definition = definition;
+			this.pattern = pattern;
+			this.label = labelOf(definition);
+		}
+	}
+
+	static String labelOf(TriggerDefinition d)
+	{
+		if (d.label != null && !d.label.isEmpty())
+		{
+			return d.label;
+		}
+		if (d.npc != null)
+		{
+			return d.npc;
+		}
+		if (d.loot != null)
+		{
+			return d.loot;
+		}
+		if (d.menuTarget != null)
+		{
+			return d.menuTarget;
+		}
+		if (d.xp != null)
+		{
+			return d.xp.charAt(0) + d.xp.substring(1).toLowerCase(Locale.ROOT);
+		}
+		return d.pattern;
+	}
+
+	/** One activity that can roll an item, for the "add earlier rolls" dialog. */
+	public static final class ActivityOption
+	{
+		@Getter
+		final String label;
+		final RollDefinition roll;
+
+		ActivityOption(String label, RollDefinition roll)
+		{
+			this.label = label;
+			this.roll = roll;
+		}
+
+		/** Whether the chance depends on the player's level (a skilling pet). */
+		public boolean levelDependent()
+		{
+			return roll.base != null;
+		}
+
+		public String getSkill()
+		{
+			return roll.skill;
+		}
+
+		@Override
+		public String toString()
+		{
+			return label;
+		}
+	}
+
+	/** Something the player could import as earlier rolls, e.g. 201 Greater abyssal demon kills for Imbued heart. */
+	public static final class ImportCandidate
+	{
+		@Getter
+		final String item;
+		@Getter
+		final String label;
+		@Getter
+		final long count;
+		final double p;
+		/** The player already has the item (or received it from this source): their dryness since then is unknown. */
+		@Getter
+		final boolean alreadyHave;
+		@Getter
+		final String origin;
+
+		ImportCandidate(String item, String label, long count, double p, boolean alreadyHave, String origin)
+		{
+			this.item = item;
+			this.label = label;
+			this.count = count;
+			this.p = p;
+			this.alreadyHave = alreadyHave;
+			this.origin = origin;
+		}
+	}
+
+	@Getter
+	private final List<SourceDefinition> sources;
+	private final List<CompiledTrigger> triggers = new ArrayList<>();
+	/** Every compiled trigger exactly once. */
+	private final List<CompiledTrigger> all = new ArrayList<>();
+	/** Lower-case activity label -> triggers with that label. */
+	private final Map<String, List<CompiledTrigger>> byLabel = new HashMap<>();
+	/** Lower-case NPC name -> triggers rolled when that NPC is killed. */
+	private final Map<String, List<CompiledTrigger>> npcTriggers = new HashMap<>();
+	/** "option|objectId" (lower case) -> triggers on a specific object, confirmed by an item leaving the inventory. */
+	private final Map<String, List<CompiledTrigger>> objectTriggers = new HashMap<>();
+	/** An Open click on an object must be followed by the item leaving the inventory within this many ticks. */
+	private static final int CONSUME_WINDOW = 5;
+	/** "option|target" (lower case) -> triggers that wait for an XP drop after that menu click. */
+	private final Map<String, List<CompiledTrigger>> menuTriggers = new HashMap<>();
+	/** Upper-case skill name -> triggers rolled on any XP drop in that skill. */
+	private final Map<String, List<CompiledTrigger>> xpTriggers = new HashMap<>();
+	private final List<PendingAction> pendingActions = new ArrayList<>();
+	/** Loot amounts not yet making a whole roll, per activity (see amountPerRoll). */
+	private final Map<String, Integer> leftover = new HashMap<>();
+
+	/** A check-health or harvest click that is waiting for its XP drop (and, for harvests, for the patch to empty). */
+	public static final class PendingAction
+	{
+		final CompiledTrigger trigger;
+		@Getter
+		final int objectId;
+		@Getter
+		final String target;
+		int lastTick;
+		boolean xpSeen;
+
+		PendingAction(CompiledTrigger trigger, int objectId, String target, int tick)
+		{
+			this.trigger = trigger;
+			this.objectId = objectId;
+			this.target = target;
+			this.lastTick = tick;
+		}
+	}
+
+	/** A check-health click must be followed by its XP drop within this many ticks (allows walking to the patch). */
+	private static final int MENU_XP_WINDOW = 30;
+	/** A harvest is abandoned when nothing happened for this many ticks. */
+	private static final int HARVEST_IDLE_TIMEOUT = 100;
+
+	/** Lower-case Loot Tracker event name -> triggers rolled once per loot instance. */
+	private final Map<String, List<CompiledTrigger>> lootTriggers = new HashMap<>();
+	/** Lower-case item name -> the spelling used in the definitions. */
+	private final Map<String, String> trackedItems = new HashMap<>();
+	private final Set<String> petItems = new HashSet<>();
+
+	@Getter
+	private Map<String, ItemProgress> progress = new LinkedHashMap<>();
+	/** Canonical names of tracked items the player already has in their collection log. */
+	@Getter
+	private Set<String> owned = new HashSet<>();
+	private final Map<String, Integer> lastRollTick = new HashMap<>();
+	/**
+	 * Lifetime count per activity label (kills of a monster, chests opened...), including imports. Used so imports
+	 * from the Loot Tracker or kill counts only add what isn't counted yet.
+	 */
+	@Getter
+	private Map<String, Long> activityCounts = new HashMap<>();
+	/** Lower-case name of any item that entered the inventory -> tick, for requiresRecentItem. */
+	private final Map<String, Integer> recentGains = new HashMap<>();
+	/** How long an item counts as recently gained (a harvest can take a while). */
+	private static final int RECENT_ITEM_WINDOW = 100;
+	/** Items whose last roll came from an NPC kill or Loot Tracker event: their drops are read from that loot. */
+	private final Set<String> lastRollFromLoot = new HashSet<>();
+	/** A roll this many ticks after a drop of the same item belongs to that drop (reported late). */
+	private static final int LATE_ROLL_WINDOW = 5;
+	/** Activity labels already counted in the current event, so one kill counts once across sources. */
+	private final Set<String> countedThisEvent = new HashSet<>();
+	/** Activity labels whose rolls are kills (shown as "kills" instead of "rolls"). */
+	private final Set<String> killLabels = new HashSet<>();
+	/** Lower-case names of NPCs in boss sources: they always drop loot, so their kills only count through loot. */
+	private final Set<String> bossNpcs = new HashSet<>();
+	private final Map<String, Integer> lastObtainTick = new HashMap<>();
+	/** Items whose one late roll after a drop has been used (see LATE_ROLL_WINDOW). */
+	private final Set<String> lateRollUsed = new HashSet<>();
+	/** The source and activity of the most recent roll: the player's current activity. */
+	@Getter
+	private String lastSourceId;
+	@Getter
+	private String lastActivity;
+	private String lastPetRolled;
+	private int lastPetRollTick = Integer.MIN_VALUE;
+
+	public DrynessTracker(SourceDefinitions definitions)
+	{
+		this.sources = definitions.sources;
+		for (SourceDefinition source : sources)
+		{
+			for (String item : source.items)
+			{
+				trackedItems.put(key(item), item);
+				if (NON_SKILLING_PETS.contains(key(item)))
+				{
+					petItems.add(item);
+				}
+			}
+			for (TriggerDefinition trigger : source.triggers)
+			{
+				try
+				{
+					if (trigger.menuOption != null && trigger.objectIds != null)
+					{
+						CompiledTrigger compiled = new CompiledTrigger(source, trigger, null);
+						for (String option : trigger.menuOption.split("\\|"))
+						{
+							for (Integer id : trigger.objectIds)
+							{
+								objectTriggers.computeIfAbsent(key(option) + "|" + id, k -> new ArrayList<>()).add(compiled);
+							}
+						}
+						index(compiled);
+					}
+					else if (trigger.menuOption != null)
+					{
+						CompiledTrigger compiled = new CompiledTrigger(source, trigger, null);
+						for (String option : trigger.menuOption.split("\\|"))
+						{
+							menuTriggers.computeIfAbsent(key(option) + "|" + key(trigger.menuTarget),
+								k -> new ArrayList<>()).add(compiled);
+						}
+						index(compiled);
+					}
+					else if (trigger.loot == null && trigger.npc == null && trigger.pattern == null && trigger.xp != null)
+					{
+						CompiledTrigger compiled = new CompiledTrigger(source, trigger, null);
+						xpTriggers.computeIfAbsent(trigger.xp.toUpperCase(Locale.ROOT), k -> new ArrayList<>()).add(compiled);
+						index(compiled);
+					}
+					else if (trigger.loot != null)
+					{
+						CompiledTrigger compiled = new CompiledTrigger(source, trigger, null);
+						lootTriggers.computeIfAbsent(key(trigger.loot), k -> new ArrayList<>()).add(compiled);
+						index(compiled);
+					}
+					else if (trigger.npc != null)
+					{
+						CompiledTrigger compiled = new CompiledTrigger(source, trigger, null);
+						npcTriggers.computeIfAbsent(key(trigger.npc), k -> new ArrayList<>()).add(compiled);
+						index(compiled);
+					}
+					else
+					{
+						CompiledTrigger compiled = new CompiledTrigger(source, trigger,
+							Pattern.compile(trigger.pattern, Pattern.CASE_INSENSITIVE));
+						triggers.add(compiled);
+						index(compiled);
+					}
+				}
+				catch (PatternSyntaxException e)
+				{
+					log.warn("Skipping invalid pattern for {}: {}", source.id, trigger.pattern, e);
+					continue;
+				}
+				if (trigger.npc != null)
+				{
+					killLabels.add(labelOf(trigger));
+					if ("Boss".equalsIgnoreCase(source.category))
+					{
+						bossNpcs.add(key(trigger.npc));
+					}
+				}
+				for (Map.Entry<String, RollDefinition> roll : trigger.rolls.entrySet())
+				{
+					trackedItems.putIfAbsent(key(roll.getKey()), roll.getKey());
+					if (roll.getValue().base != null)
+					{
+						petItems.add(roll.getKey());
+					}
+				}
+			}
+		}
+		indexBaseNames();
+	}
+
+	private void index(CompiledTrigger compiled)
+	{
+		all.add(compiled);
+		byLabel.computeIfAbsent(key(compiled.label), k -> new ArrayList<>()).add(compiled);
+	}
+
+	/** Marks more items as pets, so the pet chat messages are attributed to them (e.g. boss pets). */
+	public void addPets(java.util.Collection<String> names)
+	{
+		for (String name : names)
+		{
+			String item = canonicalName(name);
+			if (item != null)
+			{
+				petItems.add(item);
+			}
+		}
+	}
+
+	/** Forgets per-session state (pending clicks, current activity) when switching account. */
+	public void clearSession()
+	{
+		pendingActions.clear();
+		lastRollTick.clear();
+		lastObtainTick.clear();
+		lateRollUsed.clear();
+		lastRollFromLoot.clear();
+		recentGains.clear();
+		lastPetRolled = null;
+		lastSourceId = null;
+		lastActivity = null;
+	}
+
+	public void setProgress(Map<String, ItemProgress> progress)
+	{
+		this.progress = progress == null ? new LinkedHashMap<>() : progress;
+	}
+
+	public void setOwned(Set<String> owned)
+	{
+		this.owned = new HashSet<>();
+		if (owned != null)
+		{
+			for (String item : owned)
+			{
+				String name = canonicalName(item);
+				if (name != null)
+				{
+					this.owned.add(name);
+				}
+			}
+		}
+	}
+
+	public boolean isOwned(String item)
+	{
+		String name = canonicalName(item);
+		return name != null && owned.contains(name);
+	}
+
+	/**
+	 * Updates whether the player has an item, as read from the collection log.
+	 *
+	 * @return true if this changed anything
+	 */
+	public boolean updateOwned(String item, boolean has)
+	{
+		String name = canonicalName(item);
+		if (name == null)
+		{
+			return false;
+		}
+		return has ? owned.add(name) : owned.remove(name);
+	}
+
+	public ItemProgress progressFor(String item)
+	{
+		return progress.computeIfAbsent(item, k -> new ItemProgress());
+	}
+
+	public boolean isTracked(String itemName)
+	{
+		return canonicalName(itemName) != null;
+	}
+
+	public String canonicalName(String itemName)
+	{
+		if (itemName == null)
+		{
+			return null;
+		}
+		String exact = trackedItems.get(key(itemName));
+		if (exact != null)
+		{
+			return exact;
+		}
+		// The wiki disambiguates some names, e.g. "Crawling hand (item)" is "Crawling hand" in the game
+		List<String> byBase = baseNames.get(key(itemName));
+		return byBase != null && byBase.size() == 1 ? byBase.get(0) : null;
+	}
+
+	/** Lower-case name without a trailing "(...)" -> tracked items with that base name. */
+	private final Map<String, List<String>> baseNames = new HashMap<>();
+
+	private void indexBaseNames()
+	{
+		for (String item : trackedItems.values())
+		{
+			int paren = item.lastIndexOf(" (");
+			if (paren > 0 && item.endsWith(")"))
+			{
+				String base = key(item.substring(0, paren));
+				if (!trackedItems.containsKey(base))
+				{
+					baseNames.computeIfAbsent(base, k -> new ArrayList<>()).add(item);
+				}
+			}
+		}
+	}
+
+	/**
+	 * Applies the rolls of every trigger matching {@code message}.
+	 *
+	 * @return the sources that rolled, empty if the message is not a trigger
+	 */
+	public List<SourceDefinition> handleMessage(String message, int tick, Levels levels)
+	{
+		List<SourceDefinition> rolled = new ArrayList<>();
+		countedThisEvent.clear();
+		// Of the triggers that need a recent item (e.g. one per allotment crop), only the one whose item came in last
+		// fires, and its items are used up: the next patch needs its own harvest.
+		CompiledTrigger byItem = null;
+		Matcher byItemMatch = null;
+		int latest = Integer.MIN_VALUE;
+		for (CompiledTrigger trigger : triggers)
+		{
+			Matcher m = trigger.pattern.matcher(message);
+			if (!m.find())
+			{
+				continue;
+			}
+			if (trigger.definition.requiresRecentItem == null)
+			{
+				applyRolls(trigger, rollCount(trigger.definition, m), tick, levels, rolled);
+				continue;
+			}
+			int at = lastGain(trigger.definition, tick);
+			if (at > latest)
+			{
+				latest = at;
+				byItem = trigger;
+				byItemMatch = m;
+			}
+		}
+		if (byItem != null)
+		{
+			applyRolls(byItem, rollCount(byItem.definition, byItemMatch), tick, levels, rolled);
+			byItem.definition.requiresRecentItem.forEach(i -> recentGains.remove(key(i)));
+		}
+		return rolled;
+	}
+
+	/** Tick the most recent of the trigger's items came in, or MIN_VALUE if none did recently. */
+	private int lastGain(TriggerDefinition d, int tick)
+	{
+		int best = Integer.MIN_VALUE;
+		for (String item : d.requiresRecentItem)
+		{
+			Integer at = recentGains.get(key(item));
+			if (at != null && tick - at <= RECENT_ITEM_WINDOW)
+			{
+				best = Math.max(best, at);
+			}
+		}
+		return best;
+	}
+
+	/** Remembers items that entered the inventory (any item, tracked or not). */
+	public void noteItemsGained(java.util.Collection<String> names, int tick)
+	{
+		for (String name : names)
+		{
+			recentGains.put(key(name), tick);
+		}
+		recentGains.values().removeIf(t -> tick - t > RECENT_ITEM_WINDOW);
+	}
+
+	/**
+	 * Applies the rolls for killing an NPC, e.g. a superior Slayer monster.
+	 *
+	 * @return the sources that rolled, empty if the NPC is not tracked
+	 */
+	public List<SourceDefinition> handleNpcKill(String npcName, int tick, int region, Levels levels)
+	{
+		List<SourceDefinition> rolled = new ArrayList<>();
+		if (npcName == null)
+		{
+			return rolled;
+		}
+		countedThisEvent.clear();
+		List<CompiledTrigger> candidates = npcTriggers.getOrDefault(key(npcName), Collections.emptyList());
+		// A location-specific drop table replaces the default rate for its items while inside its regions
+		Set<String> regional = new HashSet<>();
+		for (CompiledTrigger trigger : candidates)
+		{
+			if (trigger.definition.regions != null && trigger.definition.regions.contains(region))
+			{
+				regional.addAll(trigger.definition.rolls.keySet());
+				applyRolls(trigger, 1, tick, levels, rolled, Collections.emptySet());
+			}
+		}
+		for (CompiledTrigger trigger : candidates)
+		{
+			if (trigger.definition.regions == null)
+			{
+				applyRolls(trigger, 1, tick, levels, rolled, regional);
+			}
+		}
+		return rolled;
+	}
+
+	/**
+	 * Applies the rolls for a Loot Tracker event such as opening a chest; {@code amount} is how many were opened.
+	 *
+	 * @return the sources that rolled, empty if the event is not tracked
+	 */
+	public List<SourceDefinition> handleLoot(String eventName, int amount, int tick, Levels levels)
+	{
+		List<SourceDefinition> rolled = new ArrayList<>();
+		if (eventName == null)
+		{
+			return rolled;
+		}
+		countedThisEvent.clear();
+		for (CompiledTrigger trigger : lootTriggers.getOrDefault(key(eventName), Collections.emptyList()))
+		{
+			Integer per = trigger.definition.amountPerRoll;
+			int rolls = Math.max(1, amount);
+			if (per != null && per > 1)
+			{
+				// e.g. 100 offerings per roll; carry the remainder so 150 + 50 still makes 2 rolls
+				int total = Math.max(0, amount) + leftover.getOrDefault(trigger.label, 0);
+				rolls = total / per;
+				leftover.put(trigger.label, total % per);
+				if (rolls == 0)
+				{
+					continue;
+				}
+			}
+			applyRolls(trigger, rolls, tick, levels, rolled);
+		}
+		return rolled;
+	}
+
+	/**
+	 * Remembers a menu click (e.g. Check-health on "Yew tree") that rolls once the matching XP drop arrives.
+	 */
+	public List<SourceDefinition> handleMenuClick(String option, String target, int objectId, int tick, Levels levels)
+	{
+		List<SourceDefinition> rolled = new ArrayList<>();
+		if (option == null || target == null)
+		{
+			return rolled;
+		}
+		List<CompiledTrigger> matched = new ArrayList<>(menuTriggers.getOrDefault(key(option) + "|" + key(target),
+			Collections.emptyList()));
+		matched.addAll(objectTriggers.getOrDefault(key(option) + "|" + objectId, Collections.emptyList()));
+		if (matched.isEmpty())
+		{
+			return rolled;
+		}
+		countedThisEvent.clear();
+		for (CompiledTrigger trigger : matched)
+		{
+			// At 200m experience no XP drop follows, so the click itself has to do
+			boolean maxed = trigger.definition.consumes == null && trigger.definition.xp != null
+				&& levels.hasMaxExperience(trigger.definition.xp);
+			if (maxed && !Boolean.TRUE.equals(trigger.definition.whenEmptied))
+			{
+				applyRolls(trigger, 1, tick, levels, rolled);
+				continue;
+			}
+			PendingAction existing = null;
+			for (PendingAction p : pendingActions)
+			{
+				if (p.trigger == trigger && p.objectId == objectId)
+				{
+					existing = p;
+				}
+			}
+			if (existing == null)
+			{
+				existing = new PendingAction(trigger, objectId, target, tick);
+				pendingActions.add(existing);
+			}
+			existing.lastTick = tick;
+			existing.xpSeen |= maxed;
+		}
+		return rolled;
+	}
+
+	/**
+	 * Handles an XP drop. Only the fact that XP was gained matters, never the amount.
+	 *
+	 * @param essenceUsed essence that left the inventory on this tick, for triggers rolling per essence
+	 * @param region      the player's current map region
+	 */
+	public List<SourceDefinition> handleXpDrop(String skill, int tick, int essenceUsed, int region, Levels levels)
+	{
+		List<SourceDefinition> rolled = new ArrayList<>();
+		String skillKey = skill.toUpperCase(Locale.ROOT);
+		countedThisEvent.clear();
+
+		for (java.util.Iterator<PendingAction> it = pendingActions.iterator(); it.hasNext(); )
+		{
+			PendingAction p = it.next();
+			if (p.trigger.definition.consumes != null || !skillKey.equalsIgnoreCase(p.trigger.definition.xp))
+			{
+				continue;
+			}
+			if (Boolean.TRUE.equals(p.trigger.definition.whenEmptied))
+			{
+				p.xpSeen = true;
+				p.lastTick = tick;
+			}
+			else if (tick - p.lastTick <= MENU_XP_WINDOW)
+			{
+				applyRolls(p.trigger, 1, tick, levels, rolled);
+				it.remove();
+			}
+		}
+
+		for (CompiledTrigger trigger : xpTriggers.getOrDefault(skillKey, Collections.emptyList()))
+		{
+			TriggerDefinition d = trigger.definition;
+			if (d.regions != null && !d.regions.contains(region))
+			{
+				continue;
+			}
+			if (d.excludeRegions != null && d.excludeRegions.contains(region))
+			{
+				continue;
+			}
+			int count = "essence".equalsIgnoreCase(d.rollsPer) ? essenceUsed : 1;
+			if (count > 0)
+			{
+				applyRolls(trigger, count, tick, levels, rolled);
+			}
+		}
+		return rolled;
+	}
+
+	/**
+	 * Items that left the inventory this tick. Confirms object clicks waiting for that item, e.g. opening Obor's chest
+	 * uses a Giant key.
+	 */
+	public List<SourceDefinition> handleItemsRemoved(java.util.Collection<String> itemNames, int tick, Levels levels)
+	{
+		List<SourceDefinition> rolled = new ArrayList<>();
+		countedThisEvent.clear();
+		for (java.util.Iterator<PendingAction> it = pendingActions.iterator(); it.hasNext(); )
+		{
+			PendingAction p = it.next();
+			String consumes = p.trigger.definition.consumes;
+			if (consumes != null && tick - p.lastTick <= CONSUME_WINDOW
+				&& itemNames.stream().anyMatch(consumes::equalsIgnoreCase))
+			{
+				applyRolls(p.trigger, 1, tick, levels, rolled);
+				it.remove();
+			}
+		}
+		return rolled;
+	}
+
+	/** Harvests that have given XP and are waiting for the patch to empty. */
+	public List<PendingAction> harvestsAwaitingEmpty()
+	{
+		List<PendingAction> waiting = new ArrayList<>();
+		for (PendingAction p : pendingActions)
+		{
+			if (p.xpSeen && Boolean.TRUE.equals(p.trigger.definition.whenEmptied))
+			{
+				waiting.add(p);
+			}
+		}
+		return waiting;
+	}
+
+	/** The patch of a pending harvest no longer shows the crop: that was the final harvest, which rolls. */
+	public List<SourceDefinition> harvestEmptied(PendingAction action, int tick, Levels levels)
+	{
+		List<SourceDefinition> rolled = new ArrayList<>();
+		countedThisEvent.clear();
+		if (pendingActions.remove(action))
+		{
+			applyRolls(action.trigger, 1, tick, levels, rolled);
+		}
+		return rolled;
+	}
+
+	/** Drops clicks whose XP drop never came and harvests that were abandoned. */
+	public void expirePending(int tick)
+	{
+		pendingActions.removeIf(p -> Boolean.TRUE.equals(p.trigger.definition.whenEmptied)
+			? tick - p.lastTick > HARVEST_IDLE_TIMEOUT
+			: tick - p.lastTick > (p.trigger.definition.consumes != null ? CONSUME_WINDOW : MENU_XP_WINDOW));
+	}
+
+	private void applyRolls(CompiledTrigger trigger, int count, int tick, Levels levels,
+		List<SourceDefinition> rolled)
+	{
+		applyRolls(trigger, count, tick, levels, rolled, Collections.emptySet());
+	}
+
+	private void applyRolls(CompiledTrigger trigger, int count, int tick, Levels levels,
+		List<SourceDefinition> rolled, Set<String> skipItems)
+	{
+		// The same activity can appear in several sources (a monster in Slayer and Miscellaneous): count it once
+		if (countedThisEvent.add(trigger.label))
+		{
+			activityCounts.merge(trigger.label, (long) count, Long::sum);
+		}
+		for (Map.Entry<String, RollDefinition> entry : trigger.definition.rolls.entrySet())
+		{
+			double p = probability(entry.getValue(), levels);
+			if (p <= 0)
+			{
+				continue;
+			}
+			String item = entry.getKey();
+			if (skipItems.contains(item))
+			{
+				continue;
+			}
+			Integer obtainedAt = lastObtainTick.get(key(item));
+			if (obtainedAt != null && tick >= obtainedAt && tick - obtainedAt <= LATE_ROLL_WINDOW
+				&& !lateRollUsed.contains(key(item)))
+			{
+				// The roll that produced the drop, reported after the drop itself
+				lateRollUsed.add(key(item));
+				progressFor(item).addLateRoll(count);
+			}
+			else
+			{
+				progressFor(item).addRolls(trigger.label, count, p);
+			}
+			if (trigger.definition.loot != null || trigger.definition.npc != null)
+			{
+				lastRollFromLoot.add(key(item));
+			}
+			else
+			{
+				lastRollFromLoot.remove(key(item));
+			}
+			lastRollTick.put(key(item), tick);
+			if (petItems.contains(item))
+			{
+				lastPetRolled = item;
+				lastPetRollTick = tick;
+			}
+		}
+		if (!rolled.contains(trigger.source))
+		{
+			rolled.add(trigger.source);
+		}
+		lastSourceId = trigger.source.id;
+		lastActivity = trigger.label;
+	}
+
+	/** Whether any trigger counts this NPC or Loot Tracker event name. */
+	public boolean hasActivity(String name)
+	{
+		return byLabel.containsKey(key(name));
+	}
+
+	/**
+	 * Whether a death of this NPC without a loot event should still count as a kill. Not for bosses: they always drop
+	 * loot, and some have several NPCs or forms per kill (Royal Titans, Kalphite Queen, Phantom Muspah) that would
+	 * otherwise count as extra kills.
+	 */
+	public boolean countsDeathWithoutLoot(String npcName)
+	{
+		return npcName != null && npcTriggers.containsKey(key(npcName)) && !bossNpcs.contains(key(npcName));
+	}
+
+	public boolean isKillActivity(String label)
+	{
+		return killLabels.contains(label);
+	}
+
+	public void setActivityCounts(Map<String, Long> counts)
+	{
+		this.activityCounts = counts == null ? new HashMap<>() : counts;
+	}
+
+	/**
+	 * "item|activity" -> rolls added by hand or imported. Kept apart from the streak so it survives drops and can
+	 * be undone, and so imports know what was already added.
+	 */
+	@Getter
+	private Map<String, Long> importedCounts = new HashMap<>();
+
+	public void setImportedCounts(Map<String, Long> counts)
+	{
+		this.importedCounts = counts == null ? new HashMap<>() : counts;
+	}
+
+	/** The most rolls imported or entered for any item of this activity. */
+	private long importedFor(String label)
+	{
+		long max = 0;
+		String suffix = "|" + label;
+		for (Map.Entry<String, Long> e : importedCounts.entrySet())
+		{
+			if (e.getKey().endsWith(suffix))
+			{
+				max = Math.max(max, e.getValue());
+			}
+		}
+		return max;
+	}
+
+	/** Every activity that can roll this item, for entering earlier rolls by hand. */
+	public List<ActivityOption> activitiesFor(String itemName)
+	{
+		String item = canonicalName(itemName);
+		Map<String, ActivityOption> options = new LinkedHashMap<>();
+		for (CompiledTrigger trigger : allTriggers())
+		{
+			RollDefinition roll = trigger.definition.rolls.get(item);
+			if (roll != null)
+			{
+				options.putIfAbsent(trigger.label, new ActivityOption(trigger.label, roll));
+			}
+		}
+		return new ArrayList<>(options.values());
+	}
+
+	/** Chance per roll of an activity, at the given level for skilling pets. */
+	public static double probabilityAtLevel(ActivityOption option, int level)
+	{
+		return probability(option.roll, new Levels()
+		{
+			@Override
+			public int level(String skill)
+			{
+				return level;
+			}
+
+			@Override
+			public boolean hasMaxExperience(String skill)
+			{
+				return false;
+			}
+		});
+	}
+
+	/** Adds earlier rolls the player entered by hand or imported. */
+	public void addEarlierRolls(String itemName, String label, long count, double p)
+	{
+		String item = canonicalName(itemName);
+		if (item == null || count <= 0 || p <= 0)
+		{
+			return;
+		}
+		progressFor(item).addImported(label, count, p);
+		importedCounts.merge(item + "|" + label, count, Long::sum);
+	}
+
+	public boolean removeEarlierRolls(String itemName, String label)
+	{
+		String item = canonicalName(itemName);
+		if (item == null)
+		{
+			return false;
+		}
+		Long imported = importedCounts.remove(item + "|" + label);
+		ItemProgress p = progressFor(item);
+		if (p.removeImported(label))
+		{
+			return true;
+		}
+		if (imported != null)
+		{
+			// Imported as lifetime only, or a drop has reset the streak since: only the lifetime total changes
+			p.lifetimeRolls = Math.max(0, p.lifetimeRolls - imported);
+			return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Works out what could be imported from outside counts (Loot Tracker records, the collection log's kill counts,
+	 * kill-count messages). Only the part not already counted for that activity is offered.
+	 *
+	 * @param counts      activity name (NPC or Loot Tracker event name) -> lifetime count
+	 * @param received    activity name -> item names the source says were already received from it
+	 * @param origin      where the counts came from, for display
+	 */
+	public List<ImportCandidate> importCandidates(Map<String, Long> counts, Map<String, Set<String>> received,
+		String origin, Levels levels)
+	{
+		List<ImportCandidate> result = new ArrayList<>();
+		Set<String> seen = new HashSet<>();
+		for (Map.Entry<String, Long> count : counts.entrySet())
+		{
+			for (CompiledTrigger trigger : byLabel.getOrDefault(key(count.getKey()), Collections.emptyList()))
+			{
+				if (trigger.definition.npc == null && trigger.definition.loot == null)
+				{
+					continue;
+				}
+				// Outside counts are in loot amounts (e.g. offerings); convert to rolls
+				Integer per = trigger.definition.amountPerRoll;
+				long external = per != null && per > 1 ? count.getValue() / per : count.getValue();
+				long missing = external - activityCounts.getOrDefault(trigger.label, 0L)
+					- importedFor(trigger.label);
+				if (missing <= 0)
+				{
+					continue;
+				}
+				Set<String> got = received == null ? null : received.get(count.getKey());
+				for (Map.Entry<String, RollDefinition> roll : trigger.definition.rolls.entrySet())
+				{
+					String item = roll.getKey();
+					if (!seen.add(item + "|" + trigger.label))
+					{
+						continue;
+					}
+					boolean have = isOwned(item) || (got != null && got.stream().anyMatch(item::equalsIgnoreCase));
+					result.add(new ImportCandidate(item, trigger.label, missing, probability(roll.getValue(), levels),
+						have, origin));
+				}
+			}
+		}
+		return result;
+	}
+
+	/** Applies the import candidates the player ticked. Activity counts go up once per activity. */
+	public void applyImports(List<ImportCandidate> chosen)
+	{
+		for (ImportCandidate c : chosen)
+		{
+			if (c.alreadyHave)
+			{
+				// Kills since the last drop are unknown: count them as lifetime rolls only
+				progressFor(c.item).lifetimeRolls += c.count;
+			}
+			else
+			{
+				progressFor(c.item).addImported(c.label, c.count, c.p);
+			}
+			importedCounts.merge(c.item + "|" + c.label, c.count, Long::sum);
+		}
+	}
+
+	private List<CompiledTrigger> allTriggers()
+	{
+		return all;
+	}
+
+
+
+	private static int rollCount(TriggerDefinition trigger, Matcher m)
+	{
+		if (trigger.rollsGroup == null)
+		{
+			return 1;
+		}
+		try
+		{
+			return Math.max(0, Integer.parseInt(m.group(trigger.rollsGroup).replace(",", "")));
+		}
+		catch (RuntimeException e)
+		{
+			return 1;
+		}
+	}
+
+	static double probability(RollDefinition roll, Levels levels)
+	{
+		if (roll.oneIn != null)
+		{
+			return roll.oneIn > 0 ? 1.0 / roll.oneIn : 0;
+		}
+		if (roll.base != null)
+		{
+			int level = Math.min(99, Math.max(1, levels.level(roll.skill)));
+			double p = 1.0 / Math.max(1, roll.base - level * 25);
+			if (levels.hasMaxExperience(roll.skill))
+			{
+				p *= MAX_XP_MULTIPLIER;
+			}
+			return Math.min(1, p);
+		}
+		return 0;
+	}
+
+	/** The pet that was rolled most recently, if it was within {@code window} ticks. */
+	public String recentPet(int tick, int window)
+	{
+		return lastPetRolled != null && tick - lastPetRollTick <= window ? lastPetRolled : null;
+	}
+
+	/**
+	 * Like {@link #rolledRecently}, but only for rolls from chat messages, clicks or XP drops (skilling). Drops from
+	 * kills and Loot Tracker events are read from their loot instead, because an item showing up in the inventory
+	 * later (e.g. a clue reward from an earlier casket) would otherwise count as a new drop.
+	 */
+	public boolean rolledRecentlyBySkilling(String item, int tick, int window)
+	{
+		String name = canonicalName(item);
+		return name != null && !lastRollFromLoot.contains(key(name)) && rolledRecently(name, tick, window);
+	}
+
+	public boolean rolledRecently(String item, int tick, int window)
+	{
+		Integer last = lastRollTick.get(key(item));
+		return last != null && tick - last <= window;
+	}
+
+	/**
+	 * Records a drop. Several signals (collection log message, pet message, inventory) can report the same drop, so
+	 * repeats within {@code dedupeWindow} ticks are ignored.
+	 *
+	 * @return the progress before the reset, or null if this was a duplicate signal or the item is not tracked
+	 */
+	public ItemProgress recordObtained(String itemName, int tick, int dedupeWindow)
+	{
+		String item = canonicalName(itemName);
+		if (item == null)
+		{
+			return null;
+		}
+		Integer last = lastObtainTick.get(key(item));
+		if (last != null && tick - last <= dedupeWindow)
+		{
+			return null;
+		}
+		lastObtainTick.put(key(item), tick);
+		// A roll can come in just before (normal) or just after (late) the drop signal: allow one late roll
+		boolean rolledJustBefore = lastRollTick.containsKey(key(item)) && tick - lastRollTick.get(key(item)) <= 1;
+		if (rolledJustBefore)
+		{
+			lateRollUsed.add(key(item));
+		}
+		else
+		{
+			lateRollUsed.remove(key(item));
+		}
+
+		ItemProgress itemProgress = progressFor(item);
+		ItemProgress before = new ItemProgress();
+		before.rolls = itemProgress.rolls;
+		before.expected = itemProgress.expected;
+		before.logNone = itemProgress.logNone;
+		itemProgress.markObtained();
+		owned.add(item);
+		return before;
+	}
+
+	/** The rarest item a source can roll, used as the headline item for the info box. */
+	public String headlineItem(SourceDefinition source, Levels levels, boolean skipOwned)
+	{
+		String best = null;
+		double bestP = Double.MAX_VALUE;
+		for (TriggerDefinition trigger : source.triggers)
+		{
+			for (Map.Entry<String, RollDefinition> roll : trigger.rolls.entrySet())
+			{
+				double p = probability(roll.getValue(), levels);
+				ItemProgress itemProgress = progress.get(roll.getKey());
+				if (p > 0 && p < bestP && itemProgress != null && itemProgress.lifetimeRolls > 0
+					&& !(skipOwned && owned.contains(roll.getKey())))
+				{
+					bestP = p;
+					best = roll.getKey();
+				}
+			}
+		}
+		return best;
+	}
+
+	public List<String> itemsOf(SourceDefinition source)
+	{
+		Set<String> items = new java.util.LinkedHashSet<>(source.items);
+		for (TriggerDefinition trigger : source.triggers)
+		{
+			items.addAll(trigger.rolls.keySet());
+		}
+		return Collections.unmodifiableList(new ArrayList<>(items));
+	}
+
+	private static String key(String name)
+	{
+		return name.toLowerCase(Locale.ROOT).trim();
+	}
+}

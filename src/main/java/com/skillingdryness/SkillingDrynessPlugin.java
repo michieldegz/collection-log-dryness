@@ -1,0 +1,1439 @@
+package com.skillingdryness;
+
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import com.google.inject.Provides;
+import com.skillingdryness.data.RollDefinition;
+import com.skillingdryness.data.SourceDefinition;
+import com.skillingdryness.data.SourceDefinitions;
+import com.skillingdryness.data.TriggerDefinition;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import javax.inject.Inject;
+import javax.swing.SwingUtilities;
+import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.ChatMessageType;
+import net.runelite.api.Client;
+import net.runelite.api.GameState;
+import net.runelite.api.Item;
+import net.runelite.api.NPC;
+import net.runelite.api.MenuAction;
+import net.runelite.api.ObjectComposition;
+import net.runelite.api.Player;
+import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.ItemContainer;
+import net.runelite.api.Skill;
+import net.runelite.api.events.ActorDeath;
+import net.runelite.api.events.ChatMessage;
+import net.runelite.api.events.InteractingChanged;
+import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GameTick;
+import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.events.MenuOptionClicked;
+import net.runelite.api.events.NpcSpawned;
+import net.runelite.api.events.ScriptPostFired;
+import net.runelite.api.events.WidgetLoaded;
+import net.runelite.api.ScriptID;
+import net.runelite.api.events.StatChanged;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.widgets.Widget;
+import net.runelite.api.gameval.InventoryID;
+import net.runelite.client.callback.ClientThread;
+import net.runelite.client.chat.ChatColorType;
+import net.runelite.client.chat.ChatMessageBuilder;
+import net.runelite.client.chat.ChatMessageManager;
+import net.runelite.client.chat.QueuedMessage;
+import net.runelite.client.config.ConfigManager;
+import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.events.NpcLootReceived;
+import net.runelite.client.events.RuneScapeProfileChanged;
+import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.SkillIconManager;
+import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.plugins.loottracker.LootReceived;
+import net.runelite.http.api.loottracker.LootRecordType;
+import net.runelite.client.ui.ClientToolbar;
+import net.runelite.client.ui.NavigationButton;
+import net.runelite.client.ui.overlay.infobox.InfoBoxManager;
+import net.runelite.client.util.Text;
+
+@Slf4j
+@PluginDescriptor(
+	name = "Collection Log Dryness",
+	description = "Tracks how dry you are on collection log items: skilling, minigames, Slayer, bosses and clues",
+	tags = {"skilling", "pet", "dry", "dryness", "collection", "log", "drop", "chance", "boss", "clue"}
+)
+public class SkillingDrynessPlugin extends Plugin
+{
+	private static final String PROGRESS_KEY = "progress";
+	private static final String OWNED_KEY = "owned";
+	private static final String ACTIVITY_COUNTS_KEY = "activityCounts";
+	private static final String GAME_COUNTS_KEY = "gameCounts";
+	private static final String IMPORTED_COUNTS_KEY = "importedCounts";
+	private static final String EXPANDED_KEY = "expanded";
+	private static final Type COUNTS_TYPE = new TypeToken<HashMap<String, Long>>()
+	{
+	}.getType();
+	private static final Type STRING_SET_TYPE = new TypeToken<HashSet<String>>()
+	{
+	}.getType();
+	private static final String LOOT_TRACKER_GROUP = "loottracker";
+
+	/** "Your Zulrah kill count is: 124." and the other count messages. */
+	private static final Pattern KILL_COUNT = Pattern.compile(
+		"Your (.+?) (?:kill|harvest|lap|completion|success|subdued \\w+) count is: ([\\d,]+)");
+	private static final Pattern CLUE_COUNT = Pattern.compile(
+		"You have completed ([\\d,]+) (beginner|easy|medium|hard|elite|master) Treasure Trails?", Pattern.CASE_INSENSITIVE);
+	/** Count lines in a collection log page header, e.g. "Zulrah kills: 123" or "Easy clues completed: 45". */
+	private static final Pattern CLOG_COUNT = Pattern.compile(
+		"^(.+?) (?:kills|kill count|completions|completed|opened|count|chests opened|rewards claimed|games)\\s*:\\s*([\\d,]+)$",
+		Pattern.CASE_INSENSITIVE);
+	private static final Pattern CLOG_CLUE = Pattern.compile("^(beginner|easy|medium|hard|elite|master) clues?$",
+		Pattern.CASE_INSENSITIVE);
+
+	/** A kill without loot is counted when no loot event arrived this many ticks after the death. */
+	private static final int NO_LOOT_DELAY = 8;
+	/** NPCs the player fought within this many ticks count as their kills when they die. */
+	private static final int ENGAGED_WINDOW = 30;
+	private static final Type OWNED_TYPE = new TypeToken<HashSet<String>>()
+	{
+	}.getType();
+	private static final Type PROGRESS_TYPE = new TypeToken<LinkedHashMap<String, ItemProgress>>()
+	{
+	}.getType();
+
+	private static final Pattern COLLECTION_LOG = Pattern.compile("New item added to your collection log: (.+)");
+	private static final Pattern PET_MESSAGE = Pattern.compile(
+		"You have a funny feeling like you(?:'re being followed| would have been followed)"
+			+ "|You feel something weird sneaking into your backpack");
+
+	/** A drop must show up within this many ticks of a roll to be attributed to it. */
+	private static final int ROLL_WINDOW = 5;
+	private static final int DEDUPE_WINDOW = 10;
+	private static final int SAVE_EVERY_TICKS = 50;
+
+	/** Items that count as one essence each when crafting runes. */
+	private static final Set<String> ESSENCE = new HashSet<>(Arrays.asList(
+		"rune essence", "pure essence", "daeyalt essence", "dark essence fragments"));
+
+	@Inject
+	private Client client;
+
+	@Inject
+	private SkillingDrynessConfig config;
+
+	@Inject
+	private ConfigManager configManager;
+
+	@Inject
+	private Gson gson;
+
+	@Inject
+	private ItemManager itemManager;
+
+	@Inject
+	private SkillIconManager skillIconManager;
+
+	@Inject
+	private InfoBoxManager infoBoxManager;
+
+	@Inject
+	private ClientToolbar clientToolbar;
+
+	@Inject
+	private ChatMessageManager chatMessageManager;
+
+	@Inject
+	private ClientThread clientThread;
+
+	private DrynessTracker tracker;
+	/** Expanded source/item ids. Only touched on the Swing thread. */
+	private Set<String> expanded = new HashSet<>();
+	private volatile List<PanelModel.GroupNode> lastModel = new ArrayList<>();
+	/** The RuneScape profile whose progress is loaded, so it can be saved there when the profile changes. */
+	private String loadedProfile;
+	/** Set when the panel needs rebuilding; rebuilt at most once per tick. */
+	private boolean panelDirty;
+	/** Tick of a pet chat message, resolved at the end of the tick once that tick's rolls are known. */
+	private int petMessageTick = -1;
+	/** Tracked item names that appeared in the inventory this tick, resolved at the end of the tick. */
+	private final List<String> inventoryGains = new ArrayList<>();
+	/** Lifetime counts seen in the game (kill-count messages, collection log headers), per NPC/event name. */
+	private Map<String, Long> gameCounts = new HashMap<>();
+	/** NPC index -> tick the player last fought it. */
+	private final Map<Integer, Integer> engaged = new HashMap<>();
+	/** NPC index -> a death that hasn't produced a loot event yet. */
+	private final Map<Integer, PendingDeath> pendingDeaths = new HashMap<>();
+	/** NPC index -> tick a kill was already counted without loot, so late loot doesn't count it twice. */
+	private final Map<Integer, Integer> countedWithoutLoot = new HashMap<>();
+
+	private static final class PendingDeath
+	{
+		final String name;
+		final int tick;
+		final int region;
+
+		PendingDeath(String name, int tick, int region)
+		{
+			this.name = name;
+			this.tick = tick;
+			this.region = region;
+		}
+	}
+	private DrynessPanel panel;
+	private NavigationButton navButton;
+	private final Map<String, DrynessInfoBox> infoBoxes = new HashMap<>();
+	private final Map<String, Instant> lastActive = new HashMap<>();
+	private Map<Integer, Integer> lastInventory;
+	private final Map<Skill, Integer> lastXp = new EnumMap<>(Skill.class);
+	private final Set<Skill> xpGainedThisTick = EnumSet.noneOf(Skill.class);
+	private int essenceUsedThisTick;
+	private boolean dirty;
+	private int ticksSinceSave;
+
+	private final DrynessTracker.Levels levels = new DrynessTracker.Levels()
+	{
+		@Override
+		public int level(String skill)
+		{
+			Skill s = skill(skill);
+			return s == null ? 1 : client.getRealSkillLevel(s);
+		}
+
+		@Override
+		public boolean hasMaxExperience(String skill)
+		{
+			Skill s = skill(skill);
+			return s != null && client.getSkillExperience(s) >= 200_000_000;
+		}
+	};
+
+	@Provides
+	SkillingDrynessConfig provideConfig(ConfigManager configManager)
+	{
+		return configManager.getConfig(SkillingDrynessConfig.class);
+	}
+
+	@Override
+	protected void startUp()
+	{
+		tracker = new DrynessTracker(loadDefinitions());
+		tracker.addPets(loadPets());
+		loadProgress();
+		clientThread.invoke(this::baselineXp);
+
+		expanded = loadExpanded();
+		itemIds = loadItemIds();
+		panel = new DrynessPanel(panelActions, this::applyIcon);
+		navButton = NavigationButton.builder()
+			.tooltip("Collection Log Dryness")
+			.icon(navIcon())
+			.priority(8)
+			.panel(panel)
+			.build();
+		clientToolbar.addNavigation(navButton);
+		refreshPanel();
+	}
+
+	@Override
+	protected void shutDown()
+	{
+		clientToolbar.removeNavigation(navButton);
+		panel = null;
+		// Tracker state belongs to the client thread: save and tear down there
+		clientThread.invoke(() ->
+		{
+			saveProgress();
+			infoBoxes.values().forEach(infoBoxManager::removeInfoBox);
+			infoBoxes.clear();
+			clearSessionState();
+			tracker = null;
+		});
+	}
+
+	/** State that belongs to one login session and one account. */
+	private void clearSessionState()
+	{
+		lastActive.clear();
+		lastInventory = null;
+		lastXp.clear();
+		xpGainedThisTick.clear();
+		essenceUsedThisTick = 0;
+		engaged.clear();
+		pendingDeaths.clear();
+		countedWithoutLoot.clear();
+		inventoryGains.clear();
+		petMessageTick = -1;
+	}
+
+	/** Item name -> item id, for icons (generated by tools/fetch_item_ids.py). */
+	private Map<String, Integer> itemIds = new HashMap<>();
+	/** Scaled icons, so redraws don't rescale. */
+	private final Map<String, javax.swing.ImageIcon> iconCache = new HashMap<>();
+
+	private Map<String, Integer> loadItemIds()
+	{
+		try (InputStream in = SkillingDrynessPlugin.class.getResourceAsStream("item_ids.json");
+			Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8))
+		{
+			Map<String, Integer> ids = gson.fromJson(reader, new TypeToken<HashMap<String, Integer>>()
+			{
+			}.getType());
+			Map<String, Integer> byKey = new HashMap<>();
+			if (ids != null)
+			{
+				ids.forEach((name, id) -> byKey.put(name.toLowerCase(Locale.ROOT), id));
+			}
+			return byKey;
+		}
+		catch (Exception e)
+		{
+			log.warn("Unable to load item ids", e);
+			return new HashMap<>();
+		}
+	}
+
+	private Integer itemId(String item)
+	{
+		return item == null ? null : itemIds.get(item.toLowerCase(Locale.ROOT));
+	}
+
+	/** Sets an item's icon on a panel label. Runs on the Swing thread; images load asynchronously. */
+	private void applyIcon(String item, int width, int height, javax.swing.JLabel target)
+	{
+		Integer id = itemId(item);
+		if (id == null)
+		{
+			return;
+		}
+		String key = id + "@" + width + "x" + height;
+		javax.swing.ImageIcon cached = iconCache.get(key);
+		if (cached != null)
+		{
+			target.setIcon(cached);
+			return;
+		}
+		net.runelite.client.util.AsyncBufferedImage image = itemManager.getImage(id);
+		// Only cache once the image has really loaded; until then it is blank
+		image.onLoaded(() -> SwingUtilities.invokeLater(() ->
+		{
+			javax.swing.ImageIcon icon = new javax.swing.ImageIcon(
+				net.runelite.client.util.ImageUtil.resizeImage(image, width, height, true));
+			iconCache.put(key, icon);
+			target.setIcon(icon);
+		}));
+	}
+
+	/** Every pet in the collection log, so pet messages are attributed to boss pets too. */
+	private List<String> loadPets()
+	{
+		try (InputStream in = SkillingDrynessPlugin.class.getResourceAsStream("pets.json");
+			Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8))
+		{
+			List<String> pets = gson.fromJson(reader, new TypeToken<List<String>>()
+			{
+			}.getType());
+			return pets == null ? new ArrayList<>() : pets;
+		}
+		catch (Exception e)
+		{
+			log.warn("Unable to load pet list", e);
+			return new ArrayList<>();
+		}
+	}
+
+	/** Records current experience so the first change after enabling the plugin mid-session counts as a drop. */
+	private void baselineXp()
+	{
+		if (client.getGameState() != GameState.LOGGED_IN)
+		{
+			return;
+		}
+		for (Skill skill : Skill.values())
+		{
+			if (!"OVERALL".equals(skill.name()))
+			{
+				lastXp.put(skill, client.getSkillExperience(skill));
+			}
+		}
+	}
+
+	private SourceDefinitions loadDefinitions()
+	{
+		try (InputStream in = SkillingDrynessPlugin.class.getResourceAsStream("sources.json");
+			Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8))
+		{
+			return gson.fromJson(reader, SourceDefinitions.class);
+		}
+		catch (Exception e)
+		{
+			log.error("Unable to load skilling dryness source definitions", e);
+			return new SourceDefinitions();
+		}
+	}
+
+	private void loadProgress()
+	{
+		loadedProfile = configManager.getRSProfileKey();
+		String json = configManager.getRSProfileConfiguration(SkillingDrynessConfig.GROUP, PROGRESS_KEY);
+		Map<String, ItemProgress> progress = null;
+		if (json != null)
+		{
+			try
+			{
+				progress = gson.fromJson(json, PROGRESS_TYPE);
+			}
+			catch (RuntimeException e)
+			{
+				log.warn("Unable to read saved dryness progress", e);
+			}
+		}
+		tracker.setProgress(progress);
+
+		String ownedJson = configManager.getRSProfileConfiguration(SkillingDrynessConfig.GROUP, OWNED_KEY);
+		Set<String> owned = null;
+		if (ownedJson != null)
+		{
+			try
+			{
+				owned = gson.fromJson(ownedJson, OWNED_TYPE);
+			}
+			catch (RuntimeException e)
+			{
+				log.warn("Unable to read saved collection log items", e);
+			}
+		}
+		tracker.setOwned(owned);
+		tracker.setActivityCounts(readJson(ACTIVITY_COUNTS_KEY, COUNTS_TYPE));
+		tracker.setImportedCounts(readJson(IMPORTED_COUNTS_KEY, COUNTS_TYPE));
+		Map<String, Long> counts = readJson(GAME_COUNTS_KEY, COUNTS_TYPE);
+		gameCounts = counts == null ? new HashMap<>() : counts;
+		dirty = false;
+	}
+
+	private void saveProgress()
+	{
+		if (!dirty || tracker == null || loadedProfile == null)
+		{
+			return;
+		}
+		// Save to the profile the progress was loaded from, even if the client has switched profiles already
+		save(PROGRESS_KEY, gson.toJson(tracker.getProgress(), PROGRESS_TYPE));
+		save(OWNED_KEY, gson.toJson(tracker.getOwned(), OWNED_TYPE));
+		save(ACTIVITY_COUNTS_KEY, gson.toJson(tracker.getActivityCounts(), COUNTS_TYPE));
+		save(IMPORTED_COUNTS_KEY, gson.toJson(tracker.getImportedCounts(), COUNTS_TYPE));
+		save(GAME_COUNTS_KEY, gson.toJson(gameCounts, COUNTS_TYPE));
+		dirty = false;
+	}
+
+	private void save(String key, String json)
+	{
+		configManager.setConfiguration(SkillingDrynessConfig.GROUP, loadedProfile, key, json);
+	}
+
+
+	private <T> T readJson(String key, Type type)
+	{
+		String json = configManager.getRSProfileConfiguration(SkillingDrynessConfig.GROUP, key);
+		if (json == null)
+		{
+			return null;
+		}
+		try
+		{
+			return gson.fromJson(json, type);
+		}
+		catch (RuntimeException e)
+		{
+			log.warn("Unable to read saved {}", key, e);
+			return null;
+		}
+	}
+
+	private Set<String> loadExpanded()
+	{
+		String json = configManager.getConfiguration(SkillingDrynessConfig.GROUP, EXPANDED_KEY);
+		try
+		{
+			Set<String> set = json == null ? null : gson.fromJson(json, STRING_SET_TYPE);
+			return set == null ? new HashSet<>() : set;
+		}
+		catch (RuntimeException e)
+		{
+			return new HashSet<>();
+		}
+	}
+
+	private void saveExpanded()
+	{
+		configManager.setConfiguration(SkillingDrynessConfig.GROUP, EXPANDED_KEY,
+			gson.toJson(expanded, STRING_SET_TYPE));
+	}
+
+	@Subscribe
+	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
+	{
+		clientThread.invoke(() ->
+		{
+			if (tracker == null)
+			{
+				return;
+			}
+			saveProgress();
+			infoBoxes.values().forEach(infoBoxManager::removeInfoBox);
+			infoBoxes.clear();
+			clearSessionState();
+			tracker.clearSession();
+			loadProgress();
+			refreshPanel();
+		});
+	}
+
+	@Subscribe
+	public void onGameStateChanged(GameStateChanged event)
+	{
+		if (event.getGameState() == GameState.LOADING || event.getGameState() == GameState.HOPPING)
+		{
+			adventureLogOwner = null;
+		}
+		if (event.getGameState() == GameState.LOGIN_SCREEN || event.getGameState() == GameState.HOPPING)
+		{
+			saveProgress();
+			clearSessionState();
+		}
+	}
+
+	@Subscribe
+	public void onConfigChanged(ConfigChanged event)
+	{
+		if (SkillingDrynessConfig.GROUP.equals(event.getGroup()) && !PROGRESS_KEY.equals(event.getKey())
+			&& !OWNED_KEY.equals(event.getKey()) && !EXPANDED_KEY.equals(event.getKey())
+			&& !ACTIVITY_COUNTS_KEY.equals(event.getKey()) && !GAME_COUNTS_KEY.equals(event.getKey())
+			&& !IMPORTED_COUNTS_KEY.equals(event.getKey()))
+		{
+			clientThread.invoke(() ->
+			{
+				refreshPanel();
+				if (!config.showInfoBox())
+				{
+					infoBoxes.values().forEach(infoBoxManager::removeInfoBox);
+					infoBoxes.clear();
+				}
+			});
+		}
+	}
+
+	@Subscribe
+	public void onGameTick(GameTick tick)
+	{
+		readAdventureLogOwner();
+		processXpDrops();
+		processDeathsWithoutLoot();
+		resolveDrops();
+		if (panelDirty)
+		{
+			panelDirty = false;
+			refreshPanel();
+		}
+
+		if (++ticksSinceSave >= SAVE_EVERY_TICKS)
+		{
+			ticksSinceSave = 0;
+			saveProgress();
+		}
+
+		Instant cutoff = Instant.now().minus(Duration.ofMinutes(config.infoBoxTimeout()));
+		infoBoxes.values().removeIf(box ->
+		{
+			Instant last = lastActive.get(box.getSourceId());
+			if (last == null || last.isBefore(cutoff))
+			{
+				infoBoxManager.removeInfoBox(box);
+				return true;
+			}
+			return false;
+		});
+	}
+
+	@Subscribe
+	public void onStatChanged(StatChanged event)
+	{
+		Integer before = lastXp.put(event.getSkill(), event.getXp());
+		// The first update after logging in is the baseline, not a gain
+		if (before != null && event.getXp() > before)
+		{
+			xpGainedThisTick.add(event.getSkill());
+		}
+	}
+
+	@Subscribe
+	public void onMenuOptionClicked(MenuOptionClicked event)
+	{
+		MenuAction action = event.getMenuAction();
+		if (action != MenuAction.GAME_OBJECT_FIRST_OPTION && action != MenuAction.GAME_OBJECT_SECOND_OPTION
+			&& action != MenuAction.GAME_OBJECT_THIRD_OPTION && action != MenuAction.GAME_OBJECT_FOURTH_OPTION
+			&& action != MenuAction.GAME_OBJECT_FIFTH_OPTION)
+		{
+			return;
+		}
+		onRolled(tracker.handleMenuClick(event.getMenuOption(), Text.removeTags(event.getMenuTarget()), event.getId(),
+			client.getTickCount(), levels));
+	}
+
+	/**
+	 * XP drops and inventory changes of one tick arrive in no fixed order, so they are combined here, once per tick.
+	 */
+	private void processXpDrops()
+	{
+		int tick = client.getTickCount();
+		// At 200m experience there is no XP drop; crafting still uses essence
+		if (essenceUsedThisTick > 0 && !xpGainedThisTick.contains(Skill.RUNECRAFT)
+			&& client.getSkillExperience(Skill.RUNECRAFT) >= 200_000_000)
+		{
+			xpGainedThisTick.add(Skill.RUNECRAFT);
+		}
+		if (!xpGainedThisTick.isEmpty())
+		{
+			int region = currentRegion();
+			for (Skill skill : xpGainedThisTick)
+			{
+				onRolled(tracker.handleXpDrop(skill.name(), tick, essenceUsedThisTick, region, levels));
+			}
+		}
+		xpGainedThisTick.clear();
+		essenceUsedThisTick = 0;
+
+		for (DrynessTracker.PendingAction harvest : tracker.harvestsAwaitingEmpty())
+		{
+			if (!objectShows(harvest.getObjectId(), harvest.getTarget()))
+			{
+				onRolled(tracker.harvestEmptied(harvest, tick, levels));
+			}
+		}
+		tracker.expirePending(tick);
+	}
+
+	/** Whether a (patch) object currently shows the given name; patches change their look through impostors. */
+	private boolean objectShows(int objectId, String name)
+	{
+		ObjectComposition def = client.getObjectDefinition(objectId);
+		if (def == null)
+		{
+			return false;
+		}
+		if (def.getImpostorIds() != null)
+		{
+			def = def.getImpostor();
+		}
+		return def != null && name.equalsIgnoreCase(def.getName());
+	}
+
+	private int currentRegion()
+	{
+		Player player = client.getLocalPlayer();
+		if (player == null)
+		{
+			return -1;
+		}
+		return WorldPoint.fromLocalInstance(client, player.getLocalLocation()).getRegionID();
+	}
+
+	@Subscribe
+	public void onChatMessage(ChatMessage event)
+	{
+		ChatMessageType type = event.getType();
+		if (type != ChatMessageType.GAMEMESSAGE && type != ChatMessageType.SPAM && type != ChatMessageType.MESBOX)
+		{
+			return;
+		}
+
+		String message = Text.removeTags(event.getMessage());
+		int tick = client.getTickCount();
+
+		Matcher kc = KILL_COUNT.matcher(message);
+		if (kc.find())
+		{
+			gameCounts.put(kc.group(1), parseCount(kc.group(2)));
+			dirty = true;
+		}
+		Matcher clue = CLUE_COUNT.matcher(message);
+		if (clue.find())
+		{
+			gameCounts.put(clueEvent(clue.group(2)), parseCount(clue.group(1)));
+			dirty = true;
+		}
+
+		Matcher clog = COLLECTION_LOG.matcher(message);
+		if (clog.find())
+		{
+			obtained(clog.group(1).trim(), tick);
+			return;
+		}
+
+		if (PET_MESSAGE.matcher(message).find())
+		{
+			petMessageTick = tick;
+			return;
+		}
+
+		onRolled(tracker.handleMessage(message, tick, levels));
+	}
+
+	@Subscribe
+	public void onNpcLootReceived(NpcLootReceived event)
+	{
+		NPC npc = event.getNpc();
+		int tick = client.getTickCount();
+		pendingDeaths.remove(npc.getIndex());
+		Integer counted = countedWithoutLoot.remove(npc.getIndex());
+		if (counted != null && tick - counted < 100)
+		{
+			// Late loot for a kill that was already counted
+			return;
+		}
+		onRolled(tracker.handleNpcKill(npc.getName(), tick, currentRegion(), levels));
+		obtainedFromLoot(event.getItems(), tick);
+	}
+
+	@Subscribe
+	public void onNpcSpawned(NpcSpawned event)
+	{
+		countedWithoutLoot.remove(event.getNpc().getIndex());
+	}
+
+	@Subscribe
+	public void onInteractingChanged(InteractingChanged event)
+	{
+		if (event.getSource() == client.getLocalPlayer() && event.getTarget() instanceof NPC)
+		{
+			engaged.put(((NPC) event.getTarget()).getIndex(), client.getTickCount());
+		}
+	}
+
+	/**
+	 * RuneLite only reports a kill when it drops something, so monsters that can drop nothing (e.g. jellies) would be
+	 * undercounted. Deaths of NPCs the player was fighting are remembered and counted if no loot follows.
+	 */
+	@Subscribe
+	public void onActorDeath(ActorDeath event)
+	{
+		if (!(event.getActor() instanceof NPC))
+		{
+			return;
+		}
+		NPC npc = (NPC) event.getActor();
+		int tick = client.getTickCount();
+		Integer fought = engaged.get(npc.getIndex());
+		boolean mine = (fought != null && tick - fought <= ENGAGED_WINDOW) || npc.getInteracting() == client.getLocalPlayer();
+		// The index may belong to a respawned NPC: an earlier no-loot kill must not swallow this one's loot
+		countedWithoutLoot.remove(npc.getIndex());
+		if (mine && tracker.countsDeathWithoutLoot(npc.getName()))
+		{
+			pendingDeaths.put(npc.getIndex(), new PendingDeath(npc.getName(), tick, currentRegion()));
+		}
+	}
+
+	/**
+	 * Pet messages and inventory gains are matched to rolls at the end of the tick, because rolls confirmed by XP drops
+	 * (Rift guardian, Tangleroot) are only applied then.
+	 */
+	private void resolveDrops()
+	{
+		int tick = client.getTickCount();
+		if (petMessageTick >= 0)
+		{
+			String pet = tracker.recentPet(tick, ROLL_WINDOW);
+			if (pet != null)
+			{
+				obtained(pet, tick);
+			}
+			petMessageTick = -1;
+		}
+		for (String name : inventoryGains)
+		{
+			if (tracker.rolledRecentlyBySkilling(name, tick, ROLL_WINDOW))
+			{
+				obtained(name, tick);
+			}
+		}
+		inventoryGains.clear();
+	}
+
+	private void processDeathsWithoutLoot()
+	{
+		int tick = client.getTickCount();
+		for (java.util.Iterator<Map.Entry<Integer, PendingDeath>> it = pendingDeaths.entrySet().iterator(); it.hasNext(); )
+		{
+			Map.Entry<Integer, PendingDeath> e = it.next();
+			PendingDeath death = e.getValue();
+			if (tick - death.tick >= NO_LOOT_DELAY)
+			{
+				it.remove();
+				countedWithoutLoot.put(e.getKey(), tick);
+				onRolled(tracker.handleNpcKill(death.name, tick, death.region, levels));
+			}
+		}
+		engaged.values().removeIf(t -> tick - t > ENGAGED_WINDOW);
+		countedWithoutLoot.values().removeIf(t -> tick - t > 100);
+	}
+
+	@Subscribe
+	public void onLootReceived(LootReceived event)
+	{
+		// NPC kills are handled by onNpcLootReceived; this is for chests, crates, reward pools, pickpockets etc.
+		if (event.getType() == LootRecordType.NPC)
+		{
+			return;
+		}
+		int tick = client.getTickCount();
+		onRolled(tracker.handleLoot(event.getName(), event.getAmount(), tick, levels));
+		obtainedFromLoot(event.getItems(), tick);
+	}
+
+	/** Drops from kills and Loot Tracker events are read from their actual loot. */
+	private void obtainedFromLoot(java.util.Collection<net.runelite.client.game.ItemStack> items, int tick)
+	{
+		if (items == null)
+		{
+			return;
+		}
+		for (net.runelite.client.game.ItemStack stack : items)
+		{
+			String name = itemManager.getItemComposition(stack.getId()).getName();
+			if (tracker.isTracked(name))
+			{
+				obtained(name, tick);
+			}
+		}
+	}
+
+	private void onRolled(List<SourceDefinition> rolled)
+	{
+		if (rolled.isEmpty())
+		{
+			return;
+		}
+		dirty = true;
+		for (SourceDefinition source : rolled)
+		{
+			lastActive.put(source.id, Instant.now());
+			updateInfoBox(source);
+			if (config.autoExpand())
+			{
+				String id = source.id;
+				String groupId = "group:" + PanelModel.groupName(source.category);
+				SwingUtilities.invokeLater(() ->
+				{
+					if (expanded.add(groupId) | expanded.add(id))
+					{
+						saveExpanded();
+						rerender();
+					}
+				});
+			}
+		}
+		panelDirty = true;
+	}
+
+	@Subscribe
+	public void onItemContainerChanged(ItemContainerChanged event)
+	{
+		if (event.getContainerId() != InventoryID.INV)
+		{
+			return;
+		}
+
+		Map<Integer, Integer> now = counts(event.getItemContainer());
+		Map<Integer, Integer> before = lastInventory;
+		lastInventory = now;
+		if (before == null)
+		{
+			return;
+		}
+
+		List<String> removedNames = new ArrayList<>();
+		for (Map.Entry<Integer, Integer> entry : before.entrySet())
+		{
+			int removed = entry.getValue() - now.getOrDefault(entry.getKey(), 0);
+			if (removed <= 0)
+			{
+				continue;
+			}
+			String removedName = itemManager.getItemComposition(entry.getKey()).getName();
+			removedNames.add(removedName);
+			if (ESSENCE.contains(removedName.toLowerCase(Locale.ROOT)))
+			{
+				essenceUsedThisTick += removed;
+			}
+		}
+		if (!removedNames.isEmpty())
+		{
+			// e.g. the Giant key used to open Obor's chest
+			onRolled(tracker.handleItemsRemoved(removedNames, client.getTickCount(), levels));
+		}
+
+		int tick = client.getTickCount();
+		List<String> gainedNames = new ArrayList<>();
+		for (Map.Entry<Integer, Integer> entry : now.entrySet())
+		{
+			if (entry.getValue() <= before.getOrDefault(entry.getKey(), 0))
+			{
+				continue;
+			}
+			String name = itemManager.getItemComposition(entry.getKey()).getName();
+			gainedNames.add(name);
+			// Only attribute inventory gains that line up with a roll, so withdrawing from the bank doesn't count
+			if (tracker.isTracked(name))
+			{
+				inventoryGains.add(name);
+			}
+		}
+		tracker.noteItemsGained(gainedNames, tick);
+	}
+
+	/**
+	 * While a collection log page is open, records which tracked items on it the player has. Items the player
+	 * doesn't have are drawn faded, so an opacity of 0 means the item is in the log.
+	 */
+	/**
+	 * After the game draws a collection log page, records which tracked items on it the player has. Items the player
+	 * doesn't have are drawn faded; an opacity of 0 means the item is in the log. This is how RuneLite's own chat
+	 * commands plugin reads the log (ChatCommandsPlugin, "All Pets").
+	 */
+	@Subscribe
+	public void onScriptPostFired(ScriptPostFired event)
+	{
+		if (event.getScriptId() != ScriptID.COLLECTION_DRAW_LIST || tracker == null)
+		{
+			return;
+		}
+		Player me = client.getLocalPlayer();
+		if (me == null || (adventureLogOwner != null && !adventureLogOwner.equals(me.getName())))
+		{
+			// Another player's collection log, opened through their Adventure Log
+			return;
+		}
+		readCollectionLogCounts();
+
+		Widget items = client.getWidget(InterfaceID.Collection.ITEMS_CONTENTS);
+		Widget[] children = items == null ? null : items.getChildren();
+		if (children == null)
+		{
+			return;
+		}
+		boolean changed = false;
+		for (Widget child : children)
+		{
+			if (child == null || child.getItemId() <= 0)
+			{
+				continue;
+			}
+			String name = itemManager.getItemComposition(child.getItemId()).getName();
+			if (tracker.isTracked(name))
+			{
+				changed |= tracker.updateOwned(name, child.getOpacity() == 0);
+			}
+		}
+		if (changed)
+		{
+			dirty = true;
+			panelDirty = true;
+		}
+	}
+
+	private static final Pattern ADVENTURE_LOG_TITLE = Pattern.compile("The Exploits of (.+)");
+	/** Whose Adventure Log is open (null when none), as in RuneLite's ChatCommandsPlugin. */
+	private String adventureLogOwner;
+	private boolean adventureLogLoaded;
+
+	@Subscribe
+	public void onWidgetLoaded(WidgetLoaded event)
+	{
+		if (event.getGroupId() == InterfaceID.MENU || event.getGroupId() == InterfaceID.MENU_NEW)
+		{
+			adventureLogLoaded = true;
+		}
+	}
+
+	private void readAdventureLogOwner()
+	{
+		if (!adventureLogLoaded)
+		{
+			return;
+		}
+		adventureLogLoaded = false;
+		for (int componentId : new int[]{InterfaceID.MenuNew.TITLE, InterfaceID.Menu.LJ_LAYER2})
+		{
+			Widget container = client.getWidget(componentId);
+			if (container == null)
+			{
+				continue;
+			}
+			List<Widget> parts = new ArrayList<>();
+			parts.add(container);
+			if (container.getChildren() != null)
+			{
+				parts.addAll(Arrays.asList(container.getChildren()));
+			}
+			for (Widget part : parts)
+			{
+				Matcher m = part == null || part.getText() == null ? null
+					: ADVENTURE_LOG_TITLE.matcher(Text.removeTags(part.getText()));
+				if (m != null && m.find())
+				{
+					adventureLogOwner = Text.sanitize(m.group(1));
+					return;
+				}
+			}
+		}
+	}
+
+	/** Reads the count lines in the header of the open collection log page, e.g. "Zulrah kills: 123". */
+	private void readCollectionLogCounts()
+	{
+		Widget header = client.getWidget(InterfaceID.Collection.HEADER_TEXT);
+		if (header == null)
+		{
+			return;
+		}
+		List<Widget> lines = new ArrayList<>();
+		Widget[] children = header.getChildren();
+		if (children != null)
+		{
+			lines.addAll(Arrays.asList(children));
+		}
+		for (Widget line : lines)
+		{
+			if (line == null)
+			{
+				continue;
+			}
+			String text = line.getText() == null ? "" : Text.removeTags(line.getText()).trim();
+			Matcher m = CLOG_COUNT.matcher(text);
+			if (!m.matches())
+			{
+				continue;
+			}
+			String name = m.group(1).trim();
+			Matcher clue = CLOG_CLUE.matcher(name);
+			if (clue.matches())
+			{
+				name = clueEvent(clue.group(1));
+			}
+			Long count = parseCount(m.group(2));
+			if (!count.equals(gameCounts.get(name)))
+			{
+				gameCounts.put(name, count);
+				dirty = true;
+			}
+		}
+	}
+
+	private static String clueEvent(String tier)
+	{
+		String t = tier.toLowerCase(Locale.ROOT);
+		return "Clue Scroll (" + Character.toUpperCase(t.charAt(0)) + t.substring(1) + ")";
+	}
+
+	private static Long parseCount(String s)
+	{
+		return Long.parseLong(s.replace(",", ""));
+	}
+
+	private static Map<Integer, Integer> counts(ItemContainer container)
+	{
+		Map<Integer, Integer> counts = new HashMap<>();
+		for (Item item : container.getItems())
+		{
+			if (item.getId() > 0)
+			{
+				counts.merge(item.getId(), item.getQuantity(), Integer::sum);
+			}
+		}
+		return counts;
+	}
+
+	private void obtained(String item, int tick)
+	{
+		ItemProgress before = tracker.recordObtained(item, tick, DEDUPE_WINDOW);
+		if (before == null)
+		{
+			return;
+		}
+		dirty = true;
+		saveProgress();
+
+		if (config.chatOnObtain() && before.rolls > 0)
+		{
+			String text = new ChatMessageBuilder()
+				.append(ChatColorType.HIGHLIGHT)
+				.append(tracker.canonicalName(item))
+				.append(ChatColorType.NORMAL)
+				.append(" after " + Format.count(before.rolls, "roll") + " (" + Format.rate(before.expected)
+					+ " the rate, " + Format.percent(before.chanceToHaveByNow()) + " of players would have had it).")
+				.build();
+			chatMessageManager.queue(QueuedMessage.builder()
+				.type(ChatMessageType.CONSOLE)
+				.runeLiteFormattedMessage(text)
+				.build());
+		}
+		// The info boxes of every source that can give this item now show the reset streak
+		for (SourceDefinition source : tracker.getSources())
+		{
+			if (infoBoxes.containsKey(source.id) && tracker.itemsOf(source).contains(tracker.canonicalName(item)))
+			{
+				updateInfoBox(source);
+			}
+		}
+		panelDirty = true;
+	}
+
+	private final DrynessPanel.Actions panelActions = new DrynessPanel.Actions()
+	{
+		@Override
+		public void setExpanded(String id, boolean open)
+		{
+			if (open ? expanded.add(id) : expanded.remove(id))
+			{
+				saveExpanded();
+			}
+			rerender();
+		}
+
+		@Override
+		public void expandAll()
+		{
+			for (PanelModel.SourceNode source : lastModel.stream().flatMap(g -> g.getSources().stream())
+				.collect(java.util.stream.Collectors.toList()))
+			{
+				expanded.add(source.getId());
+				for (PanelModel.ItemNode item : source.getItems())
+				{
+					if (!item.getActivities().isEmpty())
+					{
+						expanded.add(item.getId());
+					}
+				}
+			}
+			lastModel.forEach(g -> expanded.add(g.getId()));
+			saveExpanded();
+			rerender();
+		}
+
+		@Override
+		public void collapseAll()
+		{
+			expanded.clear();
+			saveExpanded();
+			rerender();
+		}
+
+		@Override
+		public void reset(String item)
+		{
+			clientThread.invoke(() ->
+			{
+				tracker.progressFor(item).resetStreak();
+				changed();
+			});
+		}
+
+		@Override
+		public void addEarlierRolls(String item, String activity)
+		{
+			clientThread.invoke(() ->
+			{
+				List<DrynessTracker.ActivityOption> options = tracker.activitiesFor(item);
+				Map<String, Integer> skillLevels = new HashMap<>();
+				for (DrynessTracker.ActivityOption o : options)
+				{
+					if (o.levelDependent())
+					{
+						skillLevels.put(o.getSkill(), levels.level(o.getSkill()));
+					}
+				}
+				SwingUtilities.invokeLater(() -> Dialogs.askEarlierRolls(panel, item, options, activity, skillLevels,
+					entered -> clientThread.invoke(() ->
+					{
+						double p = DrynessTracker.probabilityAtLevel(entered.activity, entered.level);
+						tracker.addEarlierRolls(item, entered.activity.getLabel(), entered.count, p);
+						changed();
+					})));
+			});
+		}
+
+		@Override
+		public void removeEarlierRolls(String item, String activity)
+		{
+			clientThread.invoke(() ->
+			{
+				if (tracker.removeEarlierRolls(item, activity))
+				{
+					changed();
+				}
+			});
+		}
+
+		@Override
+		public void setOwned(String item, boolean owned)
+		{
+			clientThread.invoke(() ->
+			{
+				if (tracker.updateOwned(item, owned))
+				{
+					changed();
+				}
+			});
+		}
+
+		@Override
+		public void importCounts()
+		{
+			clientThread.invoke(() ->
+			{
+				Map<String, Long> counts = new HashMap<>();
+				Map<String, Set<String>> received = new HashMap<>();
+				List<String> skipped = new ArrayList<>();
+				readLootTracker(counts, received, skipped);
+				// Counts seen in the game are lifetime counts too; keep the highest per name
+				gameCounts.forEach((name, n) -> counts.merge(name, n, Math::max));
+				List<DrynessTracker.ImportCandidate> candidates =
+					tracker.importCandidates(counts, received, "Loot Tracker / game counts", levels);
+				SwingUtilities.invokeLater(() -> Dialogs.confirmImport(panel, candidates, skipped,
+					chosen -> clientThread.invoke(() ->
+					{
+						tracker.applyImports(chosen);
+						changed();
+					})));
+			});
+		}
+	};
+
+	/** Reads every Loot Tracker record of the current account: kills/openings and which items they gave. */
+	private void readLootTracker(Map<String, Long> counts, Map<String, Set<String>> received, List<String> skipped)
+	{
+		String profile = configManager.getRSProfileKey();
+		if (profile == null)
+		{
+			return;
+		}
+		for (String key : configManager.getRSProfileConfigurationKeys(LOOT_TRACKER_GROUP, profile, "drops_"))
+		{
+			String json = configManager.getConfiguration(LOOT_TRACKER_GROUP, profile, key);
+			LootTrackerRecord record;
+			try
+			{
+				record = json == null ? null : gson.fromJson(json, LootTrackerRecord.class);
+			}
+			catch (RuntimeException e)
+			{
+				log.debug("Unreadable loot tracker record {}", key, e);
+				continue;
+			}
+			if (record == null || record.name == null || record.kills <= 0)
+			{
+				continue;
+			}
+			if (!tracker.hasActivity(record.name))
+			{
+				skipped.add(record.name);
+				continue;
+			}
+			counts.merge(record.name, (long) record.kills, Math::max);
+			Set<String> items = received.computeIfAbsent(record.name, k -> new HashSet<>());
+			if (record.drops != null)
+			{
+				for (int i = 0; i + 1 < record.drops.length; i += 2)
+				{
+					items.add(itemManager.getItemComposition(record.drops[i]).getName());
+				}
+			}
+		}
+	}
+
+	/** Progress changed outside of normal rolls: save and redraw. */
+	private void changed()
+	{
+		dirty = true;
+		saveProgress();
+		refreshPanel();
+	}
+
+	private void updateInfoBox(SourceDefinition source)
+	{
+		if (!config.showInfoBox())
+		{
+			return;
+		}
+		String headline = tracker.headlineItem(source, levels, config.hideOwned());
+		DrynessInfoBox box = infoBoxes.get(source.id);
+		if (headline == null)
+		{
+			// Everything this source can give is already in the collection log
+			if (box != null)
+			{
+				infoBoxManager.removeInfoBox(box);
+				infoBoxes.remove(source.id);
+			}
+			return;
+		}
+
+		if (box == null)
+		{
+			Integer id = itemId(headline);
+			box = new DrynessInfoBox(id != null ? itemManager.getImage(id) : iconFor(source), this, source.id);
+			infoBoxes.put(source.id, box);
+			infoBoxManager.addInfoBox(box);
+		}
+
+		ItemProgress p = tracker.progressFor(headline);
+		box.setText(Format.infoBox(p.rolls, p.expected, p.chanceToHaveByNow()));
+		box.setChance(p.chanceToHaveByNow());
+		box.setTitle(source.name);
+		box.setLines(infoBoxLines(source));
+	}
+
+	/** Tooltip lines: one per item, then up to 5 activities when the rolls came from more than one. */
+	private List<String> infoBoxLines(SourceDefinition source)
+	{
+		List<String> lines = new ArrayList<>();
+		for (String item : tracker.itemsOf(source))
+		{
+			ItemProgress ip = tracker.getProgress().get(item);
+			if (ip == null || ip.lifetimeRolls == 0 || (config.hideOwned() && tracker.isOwned(item)))
+			{
+				continue;
+			}
+			lines.add(item + ": " + Format.rolls(ip.rolls) + " · " + Format.rate(ip.expected) + " · "
+				+ Format.percent(ip.chanceToHaveByNow()));
+			Map<String, ActivityProgress> breakdown = ip.breakdownForDisplay();
+			if (breakdown.size() < 2)
+			{
+				continue;
+			}
+			List<Map.Entry<String, ActivityProgress>> sorted = new ArrayList<>(breakdown.entrySet());
+			sorted.sort((a, b) -> Long.compare(b.getValue().rolls, a.getValue().rolls));
+			for (int i = 0; i < sorted.size() && i < 5; i++)
+			{
+				ActivityProgress a = sorted.get(i).getValue();
+				lines.add("  " + sorted.get(i).getKey() + ": " + Format.rolls(a.rolls) + " ("
+					+ Format.oneIn(a.averageOneIn()) + ") · " + Format.percent(a.chanceToHaveByNow()));
+			}
+			if (sorted.size() > 5)
+			{
+				lines.add("  + " + (sorted.size() - 5) + " more");
+			}
+		}
+		return lines;
+	}
+
+	private BufferedImage iconFor(SourceDefinition source)
+	{
+		Skill skill = skill(source.iconSkill);
+		if (skill == null)
+		{
+			for (TriggerDefinition trigger : source.triggers)
+			{
+				for (RollDefinition roll : trigger.rolls.values())
+				{
+					if (skill == null)
+					{
+						skill = skill(roll.skill);
+					}
+				}
+			}
+		}
+		return skill == null ? navIcon() : skillIconManager.getSkillImage(skill, false);
+	}
+
+	/** Rebuilds the panel model from the tracker (on the client thread) and renders it on the Swing thread. */
+	private void refreshPanel()
+	{
+		if (panel == null || tracker == null)
+		{
+			return;
+		}
+		clientThread.invoke(() ->
+		{
+			DrynessTracker t = tracker;
+			if (t == null)
+			{
+				return;
+			}
+			// Copy the progress so the Swing thread never reads state the client thread is changing
+			Map<String, ItemProgress> snapshot = new HashMap<>();
+			t.getProgress().forEach((item, progress) -> snapshot.put(item, progress.copy()));
+			lastModel = PanelModel.group(t, PanelModel.build(t, snapshot, new HashSet<>(t.getOwned()),
+				config.showUnrolled(), config.hideOwned()), t.getLastSourceId());
+			rerender();
+		});
+	}
+
+	/** Renders the last model again, e.g. after expanding or collapsing. */
+	private void rerender()
+	{
+		DrynessPanel p = panel;
+		if (p != null)
+		{
+			// expanded is only touched on the Swing thread, so read it there
+			SwingUtilities.invokeLater(() -> p.render(lastModel, new HashSet<>(expanded)));
+		}
+	}
+
+
+	private static Skill skill(String name)
+	{
+		if (name == null)
+		{
+			return null;
+		}
+		try
+		{
+			return Skill.valueOf(name);
+		}
+		catch (IllegalArgumentException e)
+		{
+			return null;
+		}
+	}
+
+	private static BufferedImage navIcon()
+	{
+		// Simple hourglass so the plugin doesn't need to ship an image file
+		BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = img.createGraphics();
+		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		g.setColor(new Color(0xE0, 0xB0, 0x40));
+		g.fillPolygon(new int[]{3, 13, 8}, new int[]{2, 2, 8}, 3);
+		g.fillPolygon(new int[]{3, 13, 8}, new int[]{14, 14, 8}, 3);
+		g.setColor(new Color(0x90, 0x70, 0x30));
+		g.fillRect(2, 1, 12, 1);
+		g.fillRect(2, 14, 12, 1);
+		g.dispose();
+		return img;
+	}
+}

@@ -1,0 +1,85 @@
+# What's unsure and needs testing in-game
+
+Everything here passed the automated tests. These points depend on how the game or RuneLite actually behaves, which
+the plugin can only find out in-game. For each: how to test, what you should see, and what to send if it doesn't work.
+
+Status: ✅ = confirmed in-game.
+
+Priority: **A** = core, test first · **B** = specific sources · **C** = only if you happen to do it.
+
+## A. Core behaviour
+
+| # | What's unsure | How to test | Expected | If not, send |
+|---|---|---|---|---|
+| A1 ✅ | Reading owned items from the collection log | Open a few clog pages (e.g. Slayer, Amoxliatl) | Items you have (Frozen tear, Adamant boots, Long bone, Tea flask) disappear from the panel | Which item, which page |
+| A2 ✅ | Reading kill counts from clog page headers | Open a boss page (e.g. Brutus), then Import… | That boss's kills appear in the import list | The exact header text on that page |
+| A3 ✅ | Kill-count chat messages | Kill a boss, then Import… | Its count is known (nothing extra offered if already counted) | The exact chat message |
+| A4 ✅ | Importing from the Loot Tracker | Import… | Sensible counts; items you own unticked | A screenshot of the list |
+| A5 ✅ | Panel layout with the real fonts | Open the panel, expand everything | Nothing cut off; long names wrap; % right of headers | Screenshot |
+| A6 ✅ | Item icons | Same | Icons next to groups, sources and items | Which items have no icon |
+| A7 ✅ | Info box | Do any tracked activity | Box with the item icon; count → % → x as you get drier; tooltip lists activities | Screenshot |
+| A8 ✅ | Right-click menu | Right-click an item | Add/Remove earlier rolls, Reset, Mark as in my collection log | — |
+| A9 ✅ | Expand state | Expand some groups, restart the client | Same groups still expanded | — |
+| A10 ✅ | Saved progress | Restart the client | Counts are kept | — |
+| A11 | Progress from the first version | Open the panel | Old rolls show as "Earlier rolls (no breakdown)" under an item | — |
+| A12 | Someone else's collection log | View another player's log via their Adventure Log | Your owned items don't change | — |
+
+## B. Specific sources
+
+### Kills
+
+| # | What's unsure | How to test | Expected |
+|---|---|---|---|
+| B1 | Kills without loot | Kill 10 jellies | Mithril boots: 10 kills (not fewer) |
+| B2 ✅ | No double counting at bosses | Kill a boss with a long death animation (e.g. Royal Titans, Kalphite Queen) | 1 kill per kill |
+| B3 | Location-bound drop tables | Jellies outside the Wilderness Slayer Cave | No Revenant cave teleport rolls |
+| B4 | Superior names | Kill a superior | Imbued heart/Eternal gem rolls under that superior's name |
+| B5 | Obor / Bryophyta chest | Open the chest with a key | "Obor's chest" +1. **Unsure whether the key is used up when opening**; if the count doesn't go up, tell me |
+
+### Skilling
+
+| # | What's unsure | How to test | Expected |
+|---|---|---|---|
+| B6 (trees ✅; guessed names still open) | Farming crop names. Assumed: "Herbs", "Potatoes", "Onions", "Cabbages", "Tomatoes", "Sweetcorn", "Strawberries", "Watermelons", "Snape grass", "Marigold", "Rosemary", "Nasturtium", "Woad", "Limpwurt", "White lily", hops ("Barley", "Hammerstone hops", "Asgarnian hops", "Jute", "Yanillian hops", "Krandorian hops", "Wildblood hops"), bushes ("Redberry bush", "Cadavaberry bush", "Dwellberry bush", "Jangerberry bush", "Whiteberry bush", "Poison ivy bush"), fruit trees ("Pineapple plant", "Apple tree" …), "Bittercap mushrooms", "Belladonna", "Potato cactus", "Calquat tree", "Crystal tree", "Celastrus tree" | Check-health a tree/bush, harvest a herb patch to the end | Tangleroot +1 each. If not: **the exact name after "Check-health" / "Pick" in the right-click menu** |
+| B7 (herb patch ✅; allotments/hops still open) | Patches without check-health: the "The ... is now empty." message (seen in-game for herb patches); crop from the harvested produce | Harvest a herb patch, then an allotment (e.g. strawberries) until empty | Tangleroot +1 per patch, under "Herb patch" / "Strawberries" |
+| B8 ✅ | Rift guardian, normal altars | One trip, including emptying pouches | Rolls = essence crafted |
+| B9 | Rift guardian, Ourania (ZMI) | One trip | Rolls at the Ourania rate |
+| B10 | Rift guardian, Arceuus blood/soul altar (regions 6715/7228 not confirmed; counts dark essence fragments) | One trip | Rolls at the blood/soul rate |
+| B11 | Unverified fishing messages: dark crab, sacred eel, minnows, swordtip squid, leechfin | Catch one | Heron +1 |
+| B12 | Unverified woodcutting messages: camphor, ironwood, rosewood, jatoba, bloodwood | Chop one log | Beaver +1 |
+| B13 | Unverified mining messages: lovakite, nickel, volcanic ash, barronite shards, stardust, Volcanic Mine fragments | Mine one | Rock golem +1 |
+| B14 | Agility lap messages for 13 courses (names from RuneLite's !kc list) and the Brimhaven ticket | One lap | Giant squirrel +1 |
+| B15 | Thieving messages (9 of 11 unverified) and Hunter chinchompas | Pickpocket/catch one | Rocky / Baby chinchompa +1 |
+
+### Loot Tracker events
+
+| # | What's unsure | How to test | Expected |
+|---|---|---|---|
+| B16 | Vale Totems: 100 offerings = 1 roll | Rummage, then Hasty-rummage | +1 and +5 rolls |
+| B17 | Wintertodt: one event per reward? | One game | Rolls = rewards, not 1 per game |
+| B18 | Tempoross / Guardians of the Rift per reward | One game | Rolls = reward rolls |
+| B19 | Hunters' loot sack event names per tier | Open a sack | Quetzin (expert/master) and outfit rolls go up |
+| B20 | "Dossier", Royal Titans, Lunar Chest event names | Open/loot one | Rolls go up |
+| B21 ✅ | Clue caskets | Open a casket | +1 per casket for that tier |
+
+## C. Known approximations (no test needed, just be aware)
+
+- **Hallowed Sepulchre:** the lockpick uses the floor 5 rate on every floor; squirrel runs that stop before floor 5 aren't counted.
+- **Bloodwood trees:** the Beaver chance is per swing, not per log, so dryness is understated there.
+- **Hespori seed:** assumes one high-tier roll per seed pack.
+- **Group bosses (Nex, Nightmare, Royal Titans, Hueycoatl, Zalcano):** personal estimate; in groups your real chance is lower.
+- **Clue rates:** converted from per draw to per casket using the average number of draws.
+- **200m XP:** a click or the essence used counts instead of an XP drop (not testable unless you're 200m).
+- **Obor/Bryophyta:** if the chest gives a new key in the same tick yours is used, that opening is missed (about 1 in 16).
+
+## Found in testing
+
+- **Fixed:** clue casket drops were reported twice. The collection log message arrived before the Loot Tracker's
+  casket event, so that casket's roll landed in the new streak; and the reward moving into the inventory at the next
+  casket looked like a second drop. Drops from kills and Loot Tracker events are now read from their loot, and a roll
+  reported just after its drop counts towards that drop. Retest: open a few caskets; when a new item drops, the chat
+  line should appear once, and the streak afterwards should count from the next casket.
+- **Fixed:** herb patch harvests didn't count: the guessed menu names didn't match. Patches without check-health now use
+  the game's own "The herb patch is now empty." message (seen in-game), and for allotments and hops the crop is taken
+  from the produce you just harvested.
+

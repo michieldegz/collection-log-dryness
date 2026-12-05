@@ -1,0 +1,57 @@
+package com.skillingdryness.data;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Something that represents one (or rollsGroup) roll(s) for the listed items. Exactly one of these is set:
+ * <ul>
+ * <li>{@code pattern}: a game chat message matching this regex</li>
+ * <li>{@code npc}: killing an NPC with this exact name</li>
+ * <li>{@code loot}: a non-NPC Loot Tracker event with this name (chests, crates, reward pools, pickpockets...),
+ * rolling once per loot instance</li>
+ * <li>{@code menuOption} + {@code menuTarget} + {@code xp}: clicking that option on that object, confirmed by an XP
+ * drop in the skill. With {@code whenEmptied} the roll waits until the object no longer shows that name (e.g. the
+ * final harvest of a patch).</li>
+ * <li>{@code xp} alone: any XP drop in that skill, optionally limited to {@code regions} or outside
+ * {@code excludeRegions}. With {@code rollsPer} "essence", it rolls once per essence used that tick.</li>
+ * </ul>
+ * XP drops only confirm that an action happened; their size is never used, so bonus-XP equipment can't skew counts.
+ */
+public class TriggerDefinition
+{
+	/** Activity name shown in the per-activity breakdown, e.g. "Pay-dirt". Derived when missing. */
+	public String label;
+	public String pattern;
+	public String npc;
+	public String loot;
+	/**
+	 * For loot triggers whose Loot Tracker amount counts items used rather than openings: this many make one roll
+	 * (e.g. 100 Vale offerings per rummage).
+	 */
+	public Integer amountPerRoll;
+	/**
+	 * For pattern triggers: only fire when one of these items entered the inventory recently. Picks the right crop
+	 * for "The allotment is now empty." (Strawberry, Potato, ...), whose chance differs per crop.
+	 */
+	public java.util.List<String> requiresRecentItem;
+	/** Menu option, or several separated by "|", e.g. "Pick|Harvest". */
+	public String menuOption;
+	public String menuTarget;
+	/** For menu triggers on a specific object (e.g. a lair chest): its object ids. Matched instead of the target. */
+	public java.util.List<Integer> objectIds;
+	/**
+	 * For menu triggers confirmed by an item leaving the inventory instead of an XP drop, e.g. the Giant key used to
+	 * open Obor's chest.
+	 */
+	public String consumes;
+	public String xp;
+	public Boolean whenEmptied;
+	public String rollsPer;
+	public java.util.List<Integer> regions;
+	public java.util.List<Integer> excludeRegions;
+	public Map<String, RollDefinition> rolls = new LinkedHashMap<>();
+	public Integer rollsGroup;
+	public Boolean verified;
+	public String note;
+}
