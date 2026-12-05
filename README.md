@@ -1,73 +1,92 @@
 # Collection Log Dryness
 
-A RuneLite plugin that tracks how dry you are on collection log items: skilling pets, big fish, skilling
-minigames, Slayer and other monster drops, simple bosses, and clue scroll rewards.
+Tracks how dry you are on collection log items: skilling pets, big fish, skilling minigames, Slayer and other
+monster drops, superiors, simple bosses and clue scroll rewards.
 
 For every item it shows, since your last drop:
 
-- **Rolls**: how many chances you have had.
-- **Rate**: how many drops you would expect by now (e.g. `2.30x` means you have done 2.3 times the drop rate).
-- **%**: the share of players with the same rolls who would have had the item by now.
+- **Rolls**: how many chances you've had (kills, caskets, catches, laps...).
+- **x rate**: how many drops you'd expect by now. `2.30x` means you've done 2.3 times the drop rate.
+- **% would have it**: the share of players with the same rolls who would have had the item by now.
 
-Skilling pet chances depend on your level and on what you are gathering (`1 / (base − 25 × level)`, 15× more often
-with 200m experience), so the plugin adds up the real chance of every roll instead of assuming a single fixed rate.
+Chances that differ per roll are added up roll by roll. A skilling pet's chance depends on your level and on what
+you're gathering (`1 / (base − 25 × level)`, 15× at 200m experience), and every monster has its own rate for an
+item. So the totals are exact, not based on a single average rate.
 
-## How it works
+## The panel
 
-- Rolls are counted from game chat messages, such as `You catch a shark.` or a minigame's kill count message.
-  The messages and rates live in `src/main/resources/com/skillingdryness/sources.json`, so adding a source means
-  adding a JSON entry, not code.
-- **Rift guardian**: a Runecraft XP drop rolls once per essence that left your inventory that tick, with the base
-  chance of the altar you are at (Ourania, Arceuus blood, soul, or any other; Guardians of the Rift gives no pet).
-- **Tangleroot**: clicking *Check-health* on a grown crop, followed by a Farming XP drop, rolls with that crop's base
-  chance. Crops without check-health (herbs, allotments, flowers, hops, seaweed, mushrooms, belladonna) roll on the final
-  harvest, when the patch stops showing the crop. Hespori rolls when killed.
-- XP drops only confirm that an action happened. Their size is never used, so bonus-XP equipment (farmer's outfit,
-  Daeyalt essence, ...) can't skew the counts. Pet chances depend only on your level (and 200m XP).
-- Drops are detected from the collection log chat message (turn on *Settings → Chat → Collection log - New
-  addition notification*), the pet messages, and the item appearing in your inventory right after a roll.
-- Progress is saved per account in your RuneLite profile.
+A collapsible tree in the sidebar, like the collection log's tabs:
+
+- **Group** (Bosses, Clues, Minigames, Skilling, Slayer, Sailing, Other) → **source** (e.g. Mining, Cerberus) →
+  **item** → the **activities** your rolls came from (ores, monsters, chests...), each with its own chance and %.
+- **Order:** your current activity is on top, then the driest groups, sources and items.
+- **Hidden items:** items already in your collection log are hidden once you've opened their page in the collection
+  log. You can turn that off in the settings.
+- **Right-click an item to:**
+  - Add earlier rolls (e.g. 9,000 pay-dirt from before you installed the plugin), or remove them again.
+  - Reset the item.
+  - Mark it as in your collection log yourself.
+- **Import…** adds kill counts you already have, without counting anything twice. It reads them from:
+  - RuneLite's Loot Tracker.
+  - Kill counts shown on collection log pages.
+  - Kill-count chat messages.
+
+An info box shows the dryness of the activity you're doing. When you get an item, a chat message tells you how dry
+you were.
+
+## Setup
+
+- **Keep RuneLite's Loot Tracker plugin enabled.** Chest, crate, reward pool, casket and pickpocket rolls are counted
+  from its events.
+- **Turn on the collection log notification:** in-game Settings → Chat → "Collection log - New addition
+  notification". The plugin uses it to see new drops.
+- **Open the collection log pages you care about once,** so items you already have are hidden.
+
+## How rolls are counted
+
+- **Skilling:**
+  - Game chat messages, such as `You catch a shark.` or `The herb patch is now empty.`
+  - Check-health clicks confirmed by an XP drop.
+  - Runecraft XP drops, counted per essence used.
+  - XP drops only confirm that an action happened. Their size is never used, so bonus-XP equipment doesn't matter.
+- **Monsters:** each kill, including kills that drop nothing. Location-specific drop tables only count where they
+  apply.
+- **Chests, crates, reward pools and caskets:** RuneLite's Loot Tracker events.
+- **Obor's and Bryophyta's chests:** opening the chest with a key.
+
+## Data and privacy
+
+- **Everything stays on your computer.** The plugin makes no network requests. Progress is saved in your RuneLite
+  profile.
+- **Loot Tracker data is read, never changed.** For the import, the plugin reads the kill and opening counts that
+  RuneLite's Loot Tracker has already saved in your RuneLite profile.
+- **Rates come from the Old School RuneScape Wiki.** Drop rates and skilling pet base chances are taken from the wiki
+  (https://oldschool.runescape.wiki), whose content is licensed under CC BY-NC-SA 3.0. The generated data is in
+  `src/main/resources/com/skillingdryness/sources.json`; `tools/` has the scripts and notes.
 
 ## Limitations
 
-- Tracking starts when you install the plugin, and it cannot see your previous attempts.
-- Rolls that produce no chat message (for example a fish going straight into a fish barrel, if the game is silent)
-  are missed.
-- A few rates are approximations; see the `note` fields in `sources.json` and `tools/RESEARCH_NOTES.md`.
-- Superior and other NPC names come from the wiki and may need adjusting if the game reports a different name.
-
-## Panel
-
-The side panel is a collapsible tree: source (e.g. Mining, Slayer) → item → the activities your rolls came from
-(ores, monsters, chests...), each with its own chance and "% would have it". Your current activity is on top,
-then the driest sources and items. Right-click an item to add earlier rolls (e.g. 9,000 pay-dirt from before you
-installed the plugin), remove them again, or reset it. **Import…** brings in kill counts from RuneLite's Loot
-Tracker and from collection log pages and kill-count messages you've seen.
+- **Tracking starts when you install the plugin.** Use Import… or Add earlier rolls to add what came before.
+- **Some sources aren't tracked:**
+  - Raids, Barrows, Doom of Mokhaiotl and Fortis Colosseum: their chances depend on points, waves or levels.
+  - Items that are bought or guaranteed.
+  - `tools/UNTRACKED.md` lists every untracked item and why.
+- **Some rates are approximations:**
+  - Group bosses use your personal share.
+  - Clue rates are converted from per draw to per casket.
+  - The Hallowed Sepulchre lockpick uses the floor 5 rate on every floor.
+  - Each source's `note` field in `sources.json` says how its rate was worked out.
 
 ## Development
 
 ```
-./gradlew test   # unit tests, including validation of sources.json
+./gradlew test   # unit tests, including validation of sources.json and a panel layout check
 ./gradlew run    # starts a RuneLite development client with the plugin loaded
 ```
 
-Use Java 11 to 21 (17 recommended). The Gradle version used by the RuneLite plugin template doesn't run on
-Java 25 ("Unsupported class file major version 69"). On Windows PowerShell, point a session at Java 17 with:
+Use Java 11 to 21; the Gradle version from RuneLite's plugin template doesn't run on Java 25. To regenerate the data
+from the wiki, see `tools/GENERATOR.md`.
 
-```
-$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17...-hotspot"
-$env:Path = "$env:JAVA_HOME\bin;$env:Path"
-```
+## License
 
-## Data
-
-`sources.json` is generated:
-
-1. `tools/researched_sources.json`: hand-researched chat-message triggers (skilling pets, big fish, agility laps,
-   superiors, ...). See `tools/RESEARCH_NOTES.md` for sources and assumptions.
-2. `tools/clog_items.py` + `tools/fetch_drops.py`: pull every item of the collection log's Minigames and Other tabs
-   (plus Wintertodt and Tempoross) and its drop sources from the OSRS Wiki drop database.
-3. `tools/gen_all.py`: turns those into NPC-kill and Loot Tracker triggers and merges everything.
-   `tools/UNTRACKED.md` lists every item that is not tracked and why (bought, guaranteed, or no event to count).
-
-Chest, crate, reward-pool and pickpocket rolls come from RuneLite's **Loot Tracker** plugin, so keep it enabled.
+BSD 2-Clause, see `LICENSE`.
