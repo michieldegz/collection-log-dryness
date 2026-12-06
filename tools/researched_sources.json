@@ -2812,6 +2812,28 @@
      },
      "verified": true,
      "note": "As above; opulent salvage also has Dragon cannon barrel 1/20,000."
+    },
+    {
+     "label": "Trimming sails",
+     "pattern": "^You trim the sails, catching the wind",
+     "rolls": {
+      "Soup": {
+       "oneIn": 120000
+      }
+     },
+     "verified": true,
+     "note": "Message seen in-game ('You trim the sails, catching the wind for a burst of speed!'). Wiki: trimming sails rolls Soup at 1/120,000; crewmate trims give no roll and use no 'You trim' message."
+    },
+    {
+     "label": "Sea charting",
+     "pattern": "^Charting complete:",
+     "rolls": {
+      "Soup": {
+       "oneIn": 30000
+      }
+     },
+     "verified": true,
+     "note": "Message seen in-game ('Charting complete: ...'). Wiki: sea charting rolls Soup at 1/30,000 per chart."
     }
    ],
    "note": "Soup uses FIXED rates (not level-scaled). Not covered (no verified message): port tasks 1/6000-1/3150, sea charting 1/30,000, trimming sails 1/120,000, shipwreck salvaging 1/800,000 (small) .. 1/160,000 (merchant) rolled on collecting salvage, Barracuda Trials Soup 1/16,000-1/3,000 by trial/rank. Barracuda Trials clog items (keys, fabric rolls, wind mote, Heart of Ithell) are GUARANTEED for beating a time - not random. Giant clam pearls depend on the item value you gave the clam - not random. Echo pearl (dolphins/orcas), Broken dragon hook (great white sharks), Dragon cannon barrel (veiled kraken) are also NPC combat drops - not covered. Ghostly sail fabric comes from a secret chest (Prison of Raeun) - not covered."

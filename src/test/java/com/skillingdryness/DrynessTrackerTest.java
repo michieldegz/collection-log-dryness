@@ -576,7 +576,7 @@ public class DrynessTrackerTest
 		assertEquals("Tome of Fire (empty)", t.canonicalName("Tome of fire (empty)"));
 		assertEquals("Giant egg sac(full)", t.canonicalName("Giant egg sac"));
 		assertEquals("exact names still win", "Black full helm (t)", t.canonicalName("Black full helm (t)"));
-		assertEquals("ambiguous names don't guess", null, t.canonicalName("Black full helm"));
+		assertEquals("a plain item is not its trimmed variant", null, t.canonicalName("Black full helm"));
 		assertTrue(t.updateOwned("Trident of the seas (full)", true));
 		assertTrue(t.isOwned("Trident of the Seas"));
 	}
@@ -626,5 +626,21 @@ public class DrynessTrackerTest
 		// The direct kill drop is still its own source
 		t.handleNpcKill("Mithril dragon", 70, 0, level(99, false));
 		assertEquals(1, helm.breakdown.get("Mithril dragon").rolls);
+	}
+
+	@Test
+	public void plainItemsAreNotTheirCollectionLogVariants()
+	{
+		// Seen in-game: a medium casket gave an ordinary Amulet of power and the plugin reported "Amulet of power (t)"
+		String json = "{\"sources\":[{\"id\":\"s\",\"name\":\"S\",\"items\":[\"Amulet of power (t)\",\"Rune helm (h3)\","
+			+ "\"Mystic hat (dusk)\",\"Crawling hand (item)\",\"Trident of the Seas\"],\"triggers\":[]}]}";
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(json, SourceDefinitions.class));
+		assertEquals(null, t.canonicalName("Amulet of power"));
+		assertEquals(null, t.canonicalName("Rune helm"));
+		assertEquals(null, t.canonicalName("Mystic hat"));
+		assertEquals("Amulet of power (t)", t.canonicalName("Amulet of power (t)"));
+		assertEquals("wiki disambiguation still works", "Crawling hand (item)", t.canonicalName("Crawling hand"));
+		assertEquals("state suffix still works", "Trident of the Seas", t.canonicalName("Trident of the seas (full)"));
+		assertEquals("a variant of a tracked item is not that item", null, t.canonicalName("Trident of the seas (e)"));
 	}
 }

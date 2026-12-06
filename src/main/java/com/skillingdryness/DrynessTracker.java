@@ -450,14 +450,23 @@ public class DrynessTracker
 		return null;
 	}
 
-	/** "Name (something)" or "Name(something)" -> "Name"; null when there is no trailing bracket. */
+	/**
+	 * Suffixes that only describe a state or are the wiki's disambiguation, so the item is the same with or without
+	 * them. Anything else, such as (t), (g), (h3) or (dusk), is a different item in the game and must match exactly:
+	 * an ordinary "Amulet of power" is not the collection log's "Amulet of power (t)" (seen in-game).
+	 */
+	private static final Set<String> STATE_SUFFIXES = new HashSet<>(Arrays.asList(
+		"empty", "full", "uncharged", "charged", "inert", "item", "treasure trails", "pet"));
+
+	/** "Name (empty)" or "Name(full)" -> "Name" for state suffixes only; null otherwise. */
 	static String stripSuffix(String name)
 	{
 		int open = name.lastIndexOf('(');
 		if (open > 0 && name.endsWith(")"))
 		{
+			String suffix = name.substring(open + 1, name.length() - 1).trim().toLowerCase(Locale.ROOT);
 			String base = name.substring(0, open).trim();
-			return base.isEmpty() ? null : base;
+			return base.isEmpty() || !STATE_SUFFIXES.contains(suffix) ? null : base;
 		}
 		return null;
 	}
