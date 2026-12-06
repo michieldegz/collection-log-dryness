@@ -308,7 +308,11 @@ public class SkillingDrynessPlugin extends Plugin
 			Map<String, Integer> byKey = new HashMap<>();
 			if (ids != null)
 			{
-				ids.forEach((name, id) -> byKey.put(name.toLowerCase(Locale.ROOT), id));
+				ids.forEach((name, id) ->
+				{
+					byKey.put(name.toLowerCase(Locale.ROOT), id);
+					namesById.put(id, name);
+				});
 			}
 			return byKey;
 		}
@@ -317,6 +321,19 @@ public class SkillingDrynessPlugin extends Plugin
 			log.warn("Unable to load item ids", e);
 			return new HashMap<>();
 		}
+	}
+
+	/** Item id -> tracked item name, from item_ids.json (the reverse of itemIds). */
+	private Map<Integer, String> namesById = new HashMap<>();
+
+	/**
+	 * The name the plugin uses for an item id: the tracked collection log name when the id is known (so "Trident of
+	 * the seas (full)" is recognised as "Trident of the Seas"), otherwise the game's own name.
+	 */
+	private String itemName(int id)
+	{
+		String known = namesById.get(id);
+		return known != null ? known : itemManager.getItemComposition(id).getName();
 	}
 
 	private Integer itemId(String item)
@@ -823,7 +840,7 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		for (net.runelite.client.game.ItemStack stack : items)
 		{
-			String name = itemManager.getItemComposition(stack.getId()).getName();
+			String name = itemName(stack.getId());
 			if (tracker.isTracked(name))
 			{
 				obtained(name, tick);
@@ -886,7 +903,7 @@ public class SkillingDrynessPlugin extends Plugin
 			{
 				continue;
 			}
-			String removedName = itemManager.getItemComposition(entry.getKey()).getName();
+			String removedName = itemName(entry.getKey());
 			removedNames.add(removedName);
 			if (ESSENCE.contains(removedName.toLowerCase(Locale.ROOT)))
 			{
@@ -907,7 +924,7 @@ public class SkillingDrynessPlugin extends Plugin
 			{
 				continue;
 			}
-			String name = itemManager.getItemComposition(entry.getKey()).getName();
+			String name = itemName(entry.getKey());
 			gainedNames.add(name);
 			// Only attribute inventory gains that line up with a roll, so withdrawing from the bank doesn't count
 			if (tracker.isTracked(name))
@@ -955,7 +972,7 @@ public class SkillingDrynessPlugin extends Plugin
 			{
 				continue;
 			}
-			String name = itemManager.getItemComposition(child.getItemId()).getName();
+			String name = itemName(child.getItemId());
 			if (tracker.isTracked(name))
 			{
 				changed |= tracker.updateOwned(name, child.getOpacity() == 0);
@@ -1288,7 +1305,7 @@ public class SkillingDrynessPlugin extends Plugin
 			{
 				for (int i = 0; i + 1 < record.drops.length; i += 2)
 				{
-					items.add(itemManager.getItemComposition(record.drops[i]).getName());
+					items.add(itemName(record.drops[i]));
 				}
 			}
 		}

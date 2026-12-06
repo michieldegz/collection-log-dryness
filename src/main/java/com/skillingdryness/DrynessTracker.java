@@ -424,7 +424,39 @@ public class DrynessTracker
 		}
 		// The wiki disambiguates some names, e.g. "Crawling hand (item)" is "Crawling hand" in the game
 		List<String> byBase = baseNames.get(key(itemName));
-		return byBase != null && byBase.size() == 1 ? byBase.get(0) : null;
+		if (byBase != null && byBase.size() == 1)
+		{
+			return byBase.get(0);
+		}
+		// The other way round: the game adds a state the collection log name doesn't have, e.g. "Trident of the seas
+		// (full)" or "Master scroll book (empty)" for "Trident of the Seas" and "Master scroll book"
+		String stripped = stripSuffix(itemName);
+		if (stripped != null)
+		{
+			exact = trackedItems.get(key(stripped));
+			if (exact != null)
+			{
+				return exact;
+			}
+			byBase = baseNames.get(key(stripped));
+			if (byBase != null && byBase.size() == 1)
+			{
+				return byBase.get(0);
+			}
+		}
+		return null;
+	}
+
+	/** "Name (something)" or "Name(something)" -> "Name"; null when there is no trailing bracket. */
+	static String stripSuffix(String name)
+	{
+		int open = name.lastIndexOf('(');
+		if (open > 0 && name.endsWith(")"))
+		{
+			String base = name.substring(0, open).trim();
+			return base.isEmpty() ? null : base;
+		}
+		return null;
 	}
 
 	/** Lower-case name without a trailing "(...)" -> tracked items with that base name. */
@@ -434,10 +466,10 @@ public class DrynessTracker
 	{
 		for (String item : trackedItems.values())
 		{
-			int paren = item.lastIndexOf(" (");
-			if (paren > 0 && item.endsWith(")"))
+			String stripped = stripSuffix(item);
+			if (stripped != null)
 			{
-				String base = key(item.substring(0, paren));
+				String base = key(stripped);
 				if (!trackedItems.containsKey(base))
 				{
 					baseNames.computeIfAbsent(base, k -> new ArrayList<>()).add(item);

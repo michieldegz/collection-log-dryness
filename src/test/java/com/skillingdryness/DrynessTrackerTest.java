@@ -562,4 +562,22 @@ public class DrynessTrackerTest
 		// "Empty" without a recent harvest (e.g. clearing dead plants) is no roll
 		assertTrue(t.handleMessage("The allotment is now empty.", 400, level(99, false)).isEmpty());
 	}
+
+	@Test
+	public void gameNamesWithAStateMatchTheCollectionLogName()
+	{
+		// Reported in-game: owned items that stayed in the panel because the game's name carries a state
+		String json = "{\"sources\":[{\"id\":\"s\",\"name\":\"S\",\"items\":[\"Trident of the Seas\",\"Master scroll book\","
+			+ "\"Tome of Fire (empty)\",\"Giant egg sac(full)\",\"Black full helm (g)\",\"Black full helm (t)\"],\"triggers\":[]}]}";
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(json, SourceDefinitions.class));
+		assertEquals("Trident of the Seas", t.canonicalName("Trident of the seas (full)"));
+		assertEquals("Master scroll book", t.canonicalName("Master scroll book (empty)"));
+		assertEquals("Tome of Fire (empty)", t.canonicalName("Tome of fire"));
+		assertEquals("Tome of Fire (empty)", t.canonicalName("Tome of fire (empty)"));
+		assertEquals("Giant egg sac(full)", t.canonicalName("Giant egg sac"));
+		assertEquals("exact names still win", "Black full helm (t)", t.canonicalName("Black full helm (t)"));
+		assertEquals("ambiguous names don't guess", null, t.canonicalName("Black full helm"));
+		assertTrue(t.updateOwned("Trident of the seas (full)", true));
+		assertTrue(t.isOwned("Trident of the Seas"));
+	}
 }
