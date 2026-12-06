@@ -22565,6 +22565,18 @@
      },
      "verified": false,
      "note": "Rates from the OSRS Wiki drop tables. One roll per chest opening: an Open click on the chest (object 56380) confirmed by the Giant key leaving the inventory within a few ticks. The wiki: the chest \"can be opened with a giant key after defeating\" the boss, \"once per kill\"."
+    },
+    {
+     "pattern": "^Total spirits laid to rest: [\\d,]+",
+     "consumes": "Chewed bones",
+     "label": "Chewed bones",
+     "rolls": {
+      "Dragon full helm": {
+       "oneIn": 256.0
+      }
+     },
+     "verified": true,
+     "note": "Rates from the OSRS Wiki drop tables. One roll per Chewed bone laid to rest: the message (seen in-game) only counts when a Chewed bone leaves the inventory at the same time."
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",

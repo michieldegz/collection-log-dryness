@@ -599,4 +599,32 @@ public class DrynessTrackerTest
 		assertEquals(1, c.size());
 		assertEquals(278, c.get(0).getCount());
 	}
+
+	@Test
+	public void chewedBonesCountOnlyWithTheBoneUsed()
+	{
+		String json = "{\"sources\":[{\"id\":\"misc\",\"name\":\"Miscellaneous\",\"items\":[\"Dragon full helm\"],\"triggers\":["
+			+ "{\"npc\":\"Mithril dragon\",\"rolls\":{\"Dragon full helm\":{\"oneIn\":32768}}},"
+			+ "{\"label\":\"Chewed bones\",\"pattern\":\"^Total spirits laid to rest: [\\\\d,]+\",\"consumes\":\"Chewed bones\","
+			+ "\"rolls\":{\"Dragon full helm\":{\"oneIn\":256}}}]}]}";
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(json, SourceDefinitions.class));
+		java.util.List<String> bone = java.util.Collections.singletonList("Chewed bones");
+
+		// Bone leaves the inventory first, message right after
+		t.handleItemsRemoved(bone, 10, level(99, false));
+		assertEquals(1, t.handleMessage("Total spirits laid to rest: 1.", 10, level(99, false)).size());
+		// Message first, bone right after
+		t.handleMessage("Total spirits laid to rest: 2.", 20, level(99, false));
+		assertEquals(1, t.handleItemsRemoved(bone, 21, level(99, false)).size());
+		// The same message without a Chewed bone used is no roll
+		assertTrue(t.handleMessage("Total spirits laid to rest: 3.", 40, level(99, false)).isEmpty());
+		t.expirePending(60);
+		assertTrue(t.handleItemsRemoved(java.util.Collections.singletonList("Lobster"), 61, level(99, false)).isEmpty());
+
+		ItemProgress helm = t.progressFor("Dragon full helm");
+		assertEquals(2, helm.breakdown.get("Chewed bones").rolls);
+		// The direct kill drop is still its own source
+		t.handleNpcKill("Mithril dragon", 70, 0, level(99, false));
+		assertEquals(1, helm.breakdown.get("Mithril dragon").rolls);
+	}
 }

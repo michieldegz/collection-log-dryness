@@ -207,6 +207,8 @@ public class DrynessTracker
 	 */
 	@Getter
 	private Map<String, Long> activityCounts = new HashMap<>();
+	/** Lower-case name of any item that left the inventory -> tick, for chat triggers that consume an item. */
+	private final Map<String, Integer> recentRemovals = new HashMap<>();
 	/** Lower-case name of any item that entered the inventory -> tick, for requiresRecentItem. */
 	private final Map<String, Integer> recentGains = new HashMap<>();
 	/** How long an item counts as recently gained (a harvest can take a while). */
@@ -354,6 +356,7 @@ public class DrynessTracker
 		lateRollUsed.clear();
 		lastRollFromLoot.clear();
 		recentGains.clear();
+		recentRemovals.clear();
 		lastPetRolled = null;
 		currentSources.clear();
 		lastActivity = null;
@@ -497,6 +500,22 @@ public class DrynessTracker
 			Matcher m = trigger.pattern.matcher(message);
 			if (!m.find())
 			{
+				continue;
+			}
+			if (trigger.definition.consumes != null)
+			{
+				// A generic message ("Total spirits laid to rest: 12.") only counts when the item it uses left the
+				// inventory now; the inventory change can come just before or just after the message
+				Integer removedAt = recentRemovals.get(key(trigger.definition.consumes));
+				if (removedAt != null && tick - removedAt <= 1)
+				{
+					recentRemovals.remove(key(trigger.definition.consumes));
+					applyRolls(trigger, 1, tick, levels, rolled);
+				}
+				else
+				{
+					pendingActions.add(new PendingAction(trigger, -1, trigger.label, tick));
+				}
 				continue;
 			}
 			if (trigger.definition.requiresRecentItem == null)
@@ -718,6 +737,11 @@ public class DrynessTracker
 	{
 		List<SourceDefinition> rolled = new ArrayList<>();
 		startEvent();
+		for (String name : itemNames)
+		{
+			recentRemovals.put(key(name), tick);
+		}
+		recentRemovals.values().removeIf(t -> tick - t > 1);
 		for (java.util.Iterator<PendingAction> it = pendingActions.iterator(); it.hasNext(); )
 		{
 			PendingAction p = it.next();
@@ -726,6 +750,7 @@ public class DrynessTracker
 				&& itemNames.stream().anyMatch(consumes::equalsIgnoreCase))
 			{
 				applyRolls(p.trigger, 1, tick, levels, rolled);
+				recentRemovals.remove(key(consumes));
 				it.remove();
 			}
 		}

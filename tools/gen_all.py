@@ -720,6 +720,28 @@ for _src in sources.values():
             _t['amountPerRoll'] = AMOUNT_PER_ROLL[_t['loot']]
             _t['note'] = (_t.get('note') or '') + ' One roll per 100 offerings (Rummage uses 100, Hasty-rummage 500 for 5 rolls).'
 
+# Items rolled when an intermediate item is used up, confirmed in-game by its chat message (pattern) plus the item
+# leaving the inventory. Dragon full helm: 1/256 per Chewed bone laid to rest (wiki dropsline "Chewed bones");
+# the bones themselves drop from Mithril dragons (3/128). The direct 1/32,768 kill drop stays on the npc trigger.
+CONSUMED_ITEM_TRIGGERS = [
+    {'section': 'miscellaneous', 'label': 'Chewed bones', 'pattern': '^Total spirits laid to rest: [\\d,]+',
+     'consumes': 'Chewed bones', 'source': 'Chewed bones',
+     'note': ('One roll per Chewed bone laid to rest: the message (seen in-game) only counts when a Chewed bone '
+              'leaves the inventory at the same time.')},
+]
+for spec in CONSUMED_ITEM_TRIGGERS:
+    rolls = {}
+    for item, rows in cache.items():
+        for row in rows:
+            if row.get('Dropped from', '').split('#')[0] == spec['source']:
+                p, _ = parse_rarity(row.get('Rarity'))
+                if p and item in sources[spec['section']]['items']:
+                    rolls[item] = {'oneIn': round(1 / p, 2)}
+    if rolls:
+        sources[spec['section']]['triggers'].append({
+            'pattern': spec['pattern'], 'consumes': spec['consumes'], 'label': spec['label'], 'rolls': rolls,
+            'verified': True, 'note': 'Rates from the OSRS Wiki drop tables. ' + spec['note']})
+
 out = {'sources': [sources[i] for i in order if sources[i]['items']]}
 json.dump(out, open(out_path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
 
