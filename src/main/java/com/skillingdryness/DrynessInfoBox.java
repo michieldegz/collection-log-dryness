@@ -10,8 +10,9 @@ import net.runelite.client.ui.overlay.infobox.InfoBox;
 
 class DrynessInfoBox extends InfoBox
 {
+	/** The item this box shows. */
 	@Getter
-	private final String sourceId;
+	private final String item;
 	@Setter
 	private String text = "";
 	@Setter
@@ -21,10 +22,10 @@ class DrynessInfoBox extends InfoBox
 	@Setter
 	private String title;
 
-	DrynessInfoBox(BufferedImage image, Plugin plugin, String sourceId)
+	DrynessInfoBox(BufferedImage image, Plugin plugin, String item)
 	{
 		super(image, plugin);
-		this.sourceId = sourceId;
+		this.item = item;
 	}
 
 	@Override

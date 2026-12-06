@@ -108,7 +108,20 @@ final class PanelModel
 	 * Groups sources by category. The group with the current source comes first, then the driest; sources inside
 	 * keep the order from {@link #build}.
 	 */
-	static List<GroupNode> group(DrynessTracker tracker, List<SourceNode> sources, String currentSource)
+	/**
+	 * Rank for ordering: 0 = part of the current activity, on a specific page (a boss, Slayer, a skill...);
+	 * 1 = part of the current activity but on the catch-all Miscellaneous/Other pages; 2 = not current.
+	 */
+	static int rank(boolean current, String category)
+	{
+		if (!current)
+		{
+			return 2;
+		}
+		return "Other".equals(groupName(category)) ? 1 : 0;
+	}
+
+	static List<GroupNode> group(DrynessTracker tracker, List<SourceNode> sources, List<String> currentSources)
 	{
 		Map<String, String> categoryOf = new java.util.HashMap<>();
 		for (SourceDefinition s : tracker.getSources())
@@ -125,7 +138,11 @@ final class PanelModel
 			byGroup.get(categoryOf.getOrDefault(source.getId(), "Other")).add(source);
 		}
 		List<GroupNode> result = new ArrayList<>();
-		String currentGroup = currentSource == null ? null : categoryOf.get(currentSource);
+		Set<String> currentGroups = new java.util.HashSet<>();
+		for (String id : currentSources)
+		{
+			currentGroups.add(categoryOf.get(id));
+		}
 		for (Map.Entry<String, List<SourceNode>> e : byGroup.entrySet())
 		{
 			if (!e.getValue().isEmpty())
@@ -134,8 +151,10 @@ final class PanelModel
 				result.add(new GroupNode("group:" + e.getKey(), e.getKey(), e.getValue(), highest));
 			}
 		}
+		// Groups of the current activity first (Other last among them), then driest first
 		result.sort(Comparator
-			.comparing((GroupNode g) -> !g.getName().equals(currentGroup))
+			.comparingInt((GroupNode g) -> !currentGroups.contains(g.getName()) ? 2
+				: "Other".equals(g.getName()) ? 1 : 0)
 			.thenComparing(g -> -g.getHighestChance()));
 		return result;
 	}
@@ -143,17 +162,22 @@ final class PanelModel
 	static List<SourceNode> build(DrynessTracker tracker, Map<String, ItemProgress> progress, Set<String> owned,
 		boolean showUnrolled, boolean hideOwned)
 	{
-		return build(tracker, progress, owned, showUnrolled, hideOwned, tracker.getLastSourceId(),
+		return build(tracker, progress, owned, showUnrolled, hideOwned, tracker.getCurrentSources(),
 			tracker.getLastActivity());
 	}
 
 	/**
-	 * @param currentSource   id of the source rolled most recently, shown first (may be null)
+	 * @param currentSources  ids of the sources the last kill or action rolled for, shown first
 	 * @param currentActivity label of the activity rolled most recently, shown first within its item (may be null)
 	 */
 	static List<SourceNode> build(DrynessTracker tracker, Map<String, ItemProgress> progress, Set<String> owned,
-		boolean showUnrolled, boolean hideOwned, String currentSource, String currentActivity)
+		boolean showUnrolled, boolean hideOwned, List<String> currentSources, String currentActivity)
 	{
+		Map<String, String> categories = new java.util.HashMap<>();
+		for (SourceDefinition s : tracker.getSources())
+		{
+			categories.put(s.id, s.category);
+		}
 		List<SourceNode> result = new ArrayList<>();
 		for (SourceDefinition source : tracker.getSources())
 		{
@@ -195,8 +219,9 @@ final class PanelModel
 			}
 		}
 		// Current activity first, then driest first. The sort is stable, so ties keep the data order.
+		// The current activity's sources first, specific pages before Miscellaneous; then driest first
 		result.sort(Comparator
-			.comparing((SourceNode n) -> !n.getId().equals(currentSource))
+			.comparingInt((SourceNode n) -> rank(currentSources.contains(n.getId()), categories.get(n.getId())))
 			.thenComparing(n -> -n.getHighestChance()));
 		return result;
 	}

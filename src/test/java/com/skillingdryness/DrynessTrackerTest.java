@@ -109,18 +109,25 @@ public class DrynessTrackerTest
 	}
 
 	@Test
-	public void ownedItemsAreTrackedCaseInsensitivelyAndSkippedAsHeadline()
+	public void ownedItemsAreTrackedCaseInsensitively()
 	{
 		DrynessTracker t = tracker();
-		t.handleMessage("You catch a shark.", 1, level(99, false));
-		// Heron (~1/80k) is rarer than a big shark (1/5000), so it is the headline item
-		assertEquals("Heron", t.headlineItem(t.getSources().get(0), level(99, false), true));
 		assertTrue(t.updateOwned("HERON", true));
 		assertTrue(t.isOwned("heron"));
-		assertEquals("Big shark", t.headlineItem(t.getSources().get(0), level(99, false), true));
-		assertEquals("Heron", t.headlineItem(t.getSources().get(0), level(99, false), false));
 		assertTrue(t.updateOwned("Heron", false));
 		assertFalse(t.isOwned("Heron"));
+	}
+
+	@Test
+	public void eventItemsAreTheItemsOfTheLastKillOrAction()
+	{
+		DrynessTracker t = miningTracker();
+		t.handleNpcKill("Greater abyssal demon", 1, 0, level(99, false));
+		assertEquals(java.util.Arrays.asList("Imbued heart", "Long bone"), t.getEventItems());
+		t.handleMessage("You manage to mine some gold.", 2, level(99, false));
+		assertEquals(java.util.Collections.singletonList("Rock golem"), t.getEventItems());
+		t.handleMessage("Nothing relevant happens.", 3, level(99, false));
+		assertTrue("a message that rolls nothing clears the event", t.getEventItems().isEmpty());
 	}
 
 	@Test

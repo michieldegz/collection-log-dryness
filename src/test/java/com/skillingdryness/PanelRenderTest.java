@@ -74,7 +74,7 @@ public class PanelRenderTest
 		Map<String, ItemProgress> snapshot = new HashMap<>();
 		t.getProgress().forEach((k, v) -> snapshot.put(k, v.copy()));
 		List<PanelModel.GroupNode> groups = PanelModel.group(t,
-			PanelModel.build(t, snapshot, new HashSet<>(), false, true), t.getLastSourceId());
+			PanelModel.build(t, snapshot, new HashSet<>(), false, true), t.getCurrentSources());
 		Set<String> expanded = new HashSet<>();
 		for (PanelModel.GroupNode g : groups)
 		{

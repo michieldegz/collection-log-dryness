@@ -71,7 +71,6 @@ import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.NpcLootReceived;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
-import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.plugins.loottracker.LootReceived;
@@ -95,6 +94,8 @@ public class SkillingDrynessPlugin extends Plugin
 	private static final String GAME_COUNTS_KEY = "gameCounts";
 	private static final String IMPORTED_COUNTS_KEY = "importedCounts";
 	private static final String EXPANDED_KEY = "expanded";
+	/** Groups and sources the player collapsed by hand; auto-expand leaves those closed. */
+	private static final String COLLAPSED_KEY = "collapsed";
 	private static final Type COUNTS_TYPE = new TypeToken<HashMap<String, Long>>()
 	{
 	}.getType();
@@ -156,9 +157,6 @@ public class SkillingDrynessPlugin extends Plugin
 	private ItemManager itemManager;
 
 	@Inject
-	private SkillIconManager skillIconManager;
-
-	@Inject
 	private InfoBoxManager infoBoxManager;
 
 	@Inject
@@ -173,6 +171,8 @@ public class SkillingDrynessPlugin extends Plugin
 	private DrynessTracker tracker;
 	/** Expanded source/item ids. Only touched on the Swing thread. */
 	private Set<String> expanded = new HashSet<>();
+	/** Ids the player collapsed by hand. Only touched on the Swing thread. */
+	private Set<String> userCollapsed = new HashSet<>();
 	private volatile List<PanelModel.GroupNode> lastModel = new ArrayList<>();
 	/** The RuneScape profile whose progress is loaded, so it can be saved there when the profile changes. */
 	private String loadedProfile;
@@ -206,8 +206,9 @@ public class SkillingDrynessPlugin extends Plugin
 	}
 	private DrynessPanel panel;
 	private NavigationButton navButton;
+	/** Item name -> its info box. Only items the current kill or action rolls for have one. */
 	private final Map<String, DrynessInfoBox> infoBoxes = new HashMap<>();
-	private final Map<String, Instant> lastActive = new HashMap<>();
+	private Instant lastRollAt;
 	private Map<Integer, Integer> lastInventory;
 	private final Map<Skill, Integer> lastXp = new EnumMap<>(Skill.class);
 	private final Set<Skill> xpGainedThisTick = EnumSet.noneOf(Skill.class);
@@ -246,7 +247,8 @@ public class SkillingDrynessPlugin extends Plugin
 		loadProgress();
 		clientThread.invoke(this::baselineXp);
 
-		expanded = loadExpanded();
+		expanded = loadIdSet(EXPANDED_KEY);
+		userCollapsed = loadIdSet(COLLAPSED_KEY);
 		itemIds = loadItemIds();
 		panel = new DrynessPanel(panelActions, this::applyIcon);
 		navButton = NavigationButton.builder()
@@ -278,7 +280,7 @@ public class SkillingDrynessPlugin extends Plugin
 	/** State that belongs to one login session and one account. */
 	private void clearSessionState()
 	{
-		lastActive.clear();
+		lastRollAt = null;
 		lastInventory = null;
 		lastXp.clear();
 		xpGainedThisTick.clear();
@@ -474,9 +476,9 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 	}
 
-	private Set<String> loadExpanded()
+	private Set<String> loadIdSet(String key)
 	{
-		String json = configManager.getConfiguration(SkillingDrynessConfig.GROUP, EXPANDED_KEY);
+		String json = configManager.getConfiguration(SkillingDrynessConfig.GROUP, key);
 		try
 		{
 			Set<String> set = json == null ? null : gson.fromJson(json, STRING_SET_TYPE);
@@ -492,6 +494,8 @@ public class SkillingDrynessPlugin extends Plugin
 	{
 		configManager.setConfiguration(SkillingDrynessConfig.GROUP, EXPANDED_KEY,
 			gson.toJson(expanded, STRING_SET_TYPE));
+		configManager.setConfiguration(SkillingDrynessConfig.GROUP, COLLAPSED_KEY,
+			gson.toJson(userCollapsed, STRING_SET_TYPE));
 	}
 
 	@Subscribe
@@ -532,6 +536,7 @@ public class SkillingDrynessPlugin extends Plugin
 	{
 		if (SkillingDrynessConfig.GROUP.equals(event.getGroup()) && !PROGRESS_KEY.equals(event.getKey())
 			&& !OWNED_KEY.equals(event.getKey()) && !EXPANDED_KEY.equals(event.getKey())
+			&& !COLLAPSED_KEY.equals(event.getKey())
 			&& !ACTIVITY_COUNTS_KEY.equals(event.getKey()) && !GAME_COUNTS_KEY.equals(event.getKey())
 			&& !IMPORTED_COUNTS_KEY.equals(event.getKey()))
 		{
@@ -567,16 +572,11 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 
 		Instant cutoff = Instant.now().minus(Duration.ofMinutes(config.infoBoxTimeout()));
-		infoBoxes.values().removeIf(box ->
+		if (!infoBoxes.isEmpty() && (lastRollAt == null || lastRollAt.isBefore(cutoff)))
 		{
-			Instant last = lastActive.get(box.getSourceId());
-			if (last == null || last.isBefore(cutoff))
-			{
-				infoBoxManager.removeInfoBox(box);
-				return true;
-			}
-			return false;
-		});
+			infoBoxes.values().forEach(infoBoxManager::removeInfoBox);
+			infoBoxes.clear();
+		}
 	}
 
 	@Subscribe
@@ -838,17 +838,20 @@ public class SkillingDrynessPlugin extends Plugin
 			return;
 		}
 		dirty = true;
+		lastRollAt = Instant.now();
+		showInfoBoxes(tracker.getEventItems());
 		for (SourceDefinition source : rolled)
 		{
-			lastActive.put(source.id, Instant.now());
-			updateInfoBox(source);
 			if (config.autoExpand())
 			{
 				String id = source.id;
 				String groupId = "group:" + PanelModel.groupName(source.category);
 				SwingUtilities.invokeLater(() ->
 				{
-					if (expanded.add(groupId) | expanded.add(id))
+					// Never reopen what the player collapsed by hand
+					boolean opened = !userCollapsed.contains(groupId) && expanded.add(groupId);
+					opened |= !userCollapsed.contains(id) && expanded.add(id);
+					if (opened)
 					{
 						saveExpanded();
 						rerender();
@@ -1101,12 +1104,19 @@ public class SkillingDrynessPlugin extends Plugin
 				.runeLiteFormattedMessage(text)
 				.build());
 		}
-		// The info boxes of every source that can give this item now show the reset streak
-		for (SourceDefinition source : tracker.getSources())
+		// The item's info box now shows the reset streak, or goes away once the item is in the collection log
+		String name = tracker.canonicalName(item);
+		DrynessInfoBox box = name == null ? null : infoBoxes.get(name);
+		if (box != null)
 		{
-			if (infoBoxes.containsKey(source.id) && tracker.itemsOf(source).contains(tracker.canonicalName(item)))
+			if (config.hideOwned() && tracker.isOwned(name))
 			{
-				updateInfoBox(source);
+				infoBoxManager.removeInfoBox(box);
+				infoBoxes.remove(name);
+			}
+			else
+			{
+				updateInfoBox(box);
 			}
 		}
 		panelDirty = true;
@@ -1117,7 +1127,9 @@ public class SkillingDrynessPlugin extends Plugin
 		@Override
 		public void setExpanded(String id, boolean open)
 		{
-			if (open ? expanded.add(id) : expanded.remove(id))
+			boolean changed = open ? expanded.add(id) : expanded.remove(id);
+			changed |= open ? userCollapsed.remove(id) : userCollapsed.add(id);
+			if (changed)
 			{
 				saveExpanded();
 			}
@@ -1140,6 +1152,7 @@ public class SkillingDrynessPlugin extends Plugin
 				}
 			}
 			lastModel.forEach(g -> expanded.add(g.getId()));
+			userCollapsed.clear();
 			saveExpanded();
 			rerender();
 		}
@@ -1147,6 +1160,12 @@ public class SkillingDrynessPlugin extends Plugin
 		@Override
 		public void collapseAll()
 		{
+			// Collapsing everything by hand: keep it that way until the player opens something again
+			for (PanelModel.GroupNode group : lastModel)
+			{
+				userCollapsed.add(group.getId());
+				group.getSources().forEach(source -> userCollapsed.add(source.getId()));
+			}
 			expanded.clear();
 			saveExpanded();
 			rerender();
@@ -1283,91 +1302,89 @@ public class SkillingDrynessPlugin extends Plugin
 		refreshPanel();
 	}
 
-	private void updateInfoBox(SourceDefinition source)
+	/**
+	 * Shows one info box per item the current kill or action rolled for (driest first, owned items left out), and
+	 * removes the boxes of items from the previous activity.
+	 */
+	private void showInfoBoxes(List<String> items)
 	{
-		if (!config.showInfoBox())
+		if (!config.showInfoBox() || items.isEmpty())
 		{
 			return;
 		}
-		String headline = tracker.headlineItem(source, levels, config.hideOwned());
-		DrynessInfoBox box = infoBoxes.get(source.id);
-		if (headline == null)
+		List<String> shown = new ArrayList<>();
+		for (String item : items)
 		{
-			// Everything this source can give is already in the collection log
-			if (box != null)
+			ItemProgress p = tracker.getProgress().get(item);
+			if (p != null && p.rolls > 0 && !(config.hideOwned() && tracker.isOwned(item)))
 			{
-				infoBoxManager.removeInfoBox(box);
-				infoBoxes.remove(source.id);
+				shown.add(item);
 			}
-			return;
 		}
-
-		if (box == null)
+		shown.sort((a, b) -> Double.compare(tracker.progressFor(b).chanceToHaveByNow(),
+			tracker.progressFor(a).chanceToHaveByNow()));
+		if (shown.size() > config.infoBoxLimit())
 		{
-			Integer id = itemId(headline);
-			box = new DrynessInfoBox(id != null ? itemManager.getImage(id) : iconFor(source), this, source.id);
-			infoBoxes.put(source.id, box);
-			infoBoxManager.addInfoBox(box);
+			shown = new ArrayList<>(shown.subList(0, config.infoBoxLimit()));
 		}
 
-		ItemProgress p = tracker.progressFor(headline);
+		Set<String> keep = new HashSet<>(shown);
+		infoBoxes.entrySet().removeIf(e ->
+		{
+			if (!keep.contains(e.getKey()))
+			{
+				infoBoxManager.removeInfoBox(e.getValue());
+				return true;
+			}
+			return false;
+		});
+		for (String item : shown)
+		{
+			DrynessInfoBox box = infoBoxes.get(item);
+			if (box == null)
+			{
+				Integer id = itemId(item);
+				box = new DrynessInfoBox(id != null ? itemManager.getImage(id) : navIcon(), this, item);
+				infoBoxes.put(item, box);
+				infoBoxManager.addInfoBox(box);
+			}
+			updateInfoBox(box);
+		}
+	}
+
+	private void updateInfoBox(DrynessInfoBox box)
+	{
+		ItemProgress p = tracker.progressFor(box.getItem());
 		box.setText(Format.infoBox(p.rolls, p.expected, p.chanceToHaveByNow()));
 		box.setChance(p.chanceToHaveByNow());
-		box.setTitle(source.name);
-		box.setLines(infoBoxLines(source));
+		box.setTitle(box.getItem());
+		box.setLines(infoBoxLines(p));
 	}
 
-	/** Tooltip lines: one per item, then up to 5 activities when the rolls came from more than one. */
-	private List<String> infoBoxLines(SourceDefinition source)
+	/** Tooltip: the item's totals, then where the rolls came from (up to 5 activities). */
+	private static List<String> infoBoxLines(ItemProgress p)
 	{
 		List<String> lines = new ArrayList<>();
-		for (String item : tracker.itemsOf(source))
+		lines.add(Format.count(p.rolls, "roll") + " · " + Format.rate(p.expected) + " rate · "
+			+ Format.percent(p.chanceToHaveByNow()) + " would have it");
+		Map<String, ActivityProgress> breakdown = p.breakdownForDisplay();
+		if (breakdown.size() < 2)
 		{
-			ItemProgress ip = tracker.getProgress().get(item);
-			if (ip == null || ip.lifetimeRolls == 0 || (config.hideOwned() && tracker.isOwned(item)))
-			{
-				continue;
-			}
-			lines.add(item + ": " + Format.rolls(ip.rolls) + " · " + Format.rate(ip.expected) + " · "
-				+ Format.percent(ip.chanceToHaveByNow()));
-			Map<String, ActivityProgress> breakdown = ip.breakdownForDisplay();
-			if (breakdown.size() < 2)
-			{
-				continue;
-			}
-			List<Map.Entry<String, ActivityProgress>> sorted = new ArrayList<>(breakdown.entrySet());
-			sorted.sort((a, b) -> Long.compare(b.getValue().rolls, a.getValue().rolls));
-			for (int i = 0; i < sorted.size() && i < 5; i++)
-			{
-				ActivityProgress a = sorted.get(i).getValue();
-				lines.add("  " + sorted.get(i).getKey() + ": " + Format.rolls(a.rolls) + " ("
-					+ Format.oneIn(a.averageOneIn()) + ") · " + Format.percent(a.chanceToHaveByNow()));
-			}
-			if (sorted.size() > 5)
-			{
-				lines.add("  + " + (sorted.size() - 5) + " more");
-			}
+			return lines;
+		}
+		List<Map.Entry<String, ActivityProgress>> sorted = new ArrayList<>(breakdown.entrySet());
+		sorted.sort((a, b) -> Long.compare(b.getValue().rolls, a.getValue().rolls));
+		for (int i = 0; i < sorted.size() && i < 5; i++)
+		{
+			ActivityProgress a = sorted.get(i).getValue();
+			lines.add("  " + sorted.get(i).getKey() + ": " + Format.rolls(a.rolls) + " ("
+				+ Format.oneIn(a.averageOneIn()) + ") · " + Format.percent(a.chanceToHaveByNow()));
+		}
+		if (sorted.size() > 5)
+		{
+			lines.add("  + " + (sorted.size() - 5) + " more");
 		}
 		return lines;
-	}
-
-	private BufferedImage iconFor(SourceDefinition source)
-	{
-		Skill skill = skill(source.iconSkill);
-		if (skill == null)
-		{
-			for (TriggerDefinition trigger : source.triggers)
-			{
-				for (RollDefinition roll : trigger.rolls.values())
-				{
-					if (skill == null)
-					{
-						skill = skill(roll.skill);
-					}
-				}
-			}
-		}
-		return skill == null ? navIcon() : skillIconManager.getSkillImage(skill, false);
 	}
 
 	/** Rebuilds the panel model from the tracker (on the client thread) and renders it on the Swing thread. */
@@ -1388,7 +1405,7 @@ public class SkillingDrynessPlugin extends Plugin
 			Map<String, ItemProgress> snapshot = new HashMap<>();
 			t.getProgress().forEach((item, progress) -> snapshot.put(item, progress.copy()));
 			lastModel = PanelModel.group(t, PanelModel.build(t, snapshot, new HashSet<>(t.getOwned()),
-				config.showUnrolled(), config.hideOwned()), t.getLastSourceId());
+				config.showUnrolled(), config.hideOwned()), t.getCurrentSources());
 			rerender();
 		});
 	}

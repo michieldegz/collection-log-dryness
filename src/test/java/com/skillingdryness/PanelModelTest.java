@@ -120,12 +120,59 @@ public class PanelModelTest
 	{
 		DrynessTracker t = tracker();
 		// Current activity is pay-dirt (Skilling), although Slayer is drier
-		List<PanelModel.GroupNode> groups = PanelModel.group(t, model(t), t.getLastSourceId());
+		List<PanelModel.GroupNode> groups = PanelModel.group(t, model(t), t.getCurrentSources());
 		assertEquals("Skilling", groups.get(0).getName());
 		assertEquals(2, groups.get(0).getSources().size());
 		assertEquals("Slayer", groups.get(1).getName());
 		assertEquals(2, groups.get(0).itemCount());
 		assertEquals(2, groups.get(1).itemCount());
 		assertEquals("group:Slayer", groups.get(1).getId());
+	}
+
+	@Test
+	public void aKillPutsSlayerAboveMiscellaneous()
+	{
+		// One Warped Jelly kill rolls Slayer (Mithril boots), Skotizo (Ancient shard) and Miscellaneous (dark totem);
+		// Miscellaneous is driest but goes last of the three, everything else after them.
+		String json = "{\"sources\":["
+			+ "{\"id\":\"misc\",\"name\":\"Miscellaneous\",\"category\":\"Other\",\"items\":[\"Dark totem base\"],\"triggers\":["
+			+ "{\"npc\":\"Warped Jelly\",\"rolls\":{\"Dark totem base\":{\"oneIn\":2}}}]},"
+			+ "{\"id\":\"fishing\",\"name\":\"Fishing\",\"category\":\"Skilling\",\"items\":[\"Big shark\"],\"triggers\":["
+			+ "{\"label\":\"Shark\",\"pattern\":\"shark\",\"rolls\":{\"Big shark\":{\"oneIn\":3}}}]},"
+			+ "{\"id\":\"slayer\",\"name\":\"Slayer\",\"category\":\"Slayer\",\"items\":[\"Mithril boots\"],\"triggers\":["
+			+ "{\"npc\":\"Warped Jelly\",\"rolls\":{\"Mithril boots\":{\"oneIn\":64}}}]},"
+			+ "{\"id\":\"skotizo\",\"name\":\"Skotizo\",\"category\":\"Boss\",\"items\":[\"Ancient shard\"],\"triggers\":["
+			+ "{\"npc\":\"Warped Jelly\",\"rolls\":{\"Ancient shard\":{\"oneIn\":240}}}]}"
+			+ "]}";
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(json, SourceDefinitions.class));
+		for (int i = 0; i < 20; i++)
+		{
+			t.handleMessage("shark", i, LEVELS);
+		}
+		t.handleNpcKill("Warped Jelly", 100, 0, LEVELS);
+
+		List<PanelModel.SourceNode> sources = model(t);
+		assertEquals("slayer", sources.get(0).getId().equals("skotizo") ? sources.get(1).getId() : sources.get(0).getId());
+		int slayer = indexOf(sources, "slayer");
+		int misc = indexOf(sources, "misc");
+		int fishing = indexOf(sources, "fishing");
+		assertTrue("Slayer above Miscellaneous", slayer < misc);
+		assertTrue("the kill's sources above unrelated ones", misc < fishing);
+
+		List<PanelModel.GroupNode> groups = PanelModel.group(t, sources, t.getCurrentSources());
+		assertEquals("Other", groups.get(2).getName());
+		assertEquals("Skilling", groups.get(3).getName());
+	}
+
+	private static int indexOf(List<PanelModel.SourceNode> sources, String id)
+	{
+		for (int i = 0; i < sources.size(); i++)
+		{
+			if (sources.get(i).getId().equals(id))
+			{
+				return i;
+			}
+		}
+		return -1;
 	}
 }

@@ -19,7 +19,9 @@ A collapsible tree in the sidebar, like the collection log's tabs:
 
 - **Group** (Bosses, Clues, Minigames, Skilling, Slayer, Sailing, Other) → **source** (e.g. Mining, Cerberus) →
   **item** → the **activities** your rolls came from (ores, monsters, chests...), each with its own chance and %.
-- **Order:** your current activity is on top, then the driest groups, sources and items.
+- **Order:** everything your last kill or action rolled for is on top (specific pages such as Slayer or a boss
+  before Miscellaneous), then the driest groups, sources and items. Auto-expand opens the current activity, but
+  never reopens what you collapsed yourself.
 - **Hidden items:** items already in your collection log are hidden once you've opened their page in the collection
   log. You can turn that off in the settings.
 - **Right-click an item to:**
@@ -31,7 +33,8 @@ A collapsible tree in the sidebar, like the collection log's tabs:
   - Kill counts shown on collection log pages.
   - Kill-count chat messages.
 
-An info box shows the dryness of the activity you're doing. When you get an item, a chat message tells you how dry
+Info boxes show the items your current kill or action rolls for (driest first, items you own left out, at most 4
+by default). When you get an item, a chat message tells you how dry
 you were.
 
 ## Setup

@@ -215,6 +215,8 @@ public class DrynessTracker
 	private final Set<String> lastRollFromLoot = new HashSet<>();
 	/** A roll this many ticks after a drop of the same item belongs to that drop (reported late). */
 	private static final int LATE_ROLL_WINDOW = 5;
+	/** Items rolled in the current event (one kill, one chest, one catch...), for the info boxes. */
+	private final Set<String> eventItems = new java.util.LinkedHashSet<>();
 	/** Activity labels already counted in the current event, so one kill counts once across sources. */
 	private final Set<String> countedThisEvent = new HashSet<>();
 	/** Activity labels whose rolls are kills (shown as "kills" instead of "rolls"). */
@@ -224,9 +226,10 @@ public class DrynessTracker
 	private final Map<String, Integer> lastObtainTick = new HashMap<>();
 	/** Items whose one late roll after a drop has been used (see LATE_ROLL_WINDOW). */
 	private final Set<String> lateRollUsed = new HashSet<>();
-	/** The source and activity of the most recent roll: the player's current activity. */
-	@Getter
-	private String lastSourceId;
+	/** The sources and activity of the most recent roll: the player's current activity. */
+	private final List<String> currentSources = new ArrayList<>();
+	/** Whether the current event has rolled anything yet (the first roll replaces the current sources). */
+	private boolean eventHasRolled;
 	@Getter
 	private String lastActivity;
 	private String lastPetRolled;
@@ -352,7 +355,7 @@ public class DrynessTracker
 		lastRollFromLoot.clear();
 		recentGains.clear();
 		lastPetRolled = null;
-		lastSourceId = null;
+		currentSources.clear();
 		lastActivity = null;
 	}
 
@@ -451,7 +454,7 @@ public class DrynessTracker
 	public List<SourceDefinition> handleMessage(String message, int tick, Levels levels)
 	{
 		List<SourceDefinition> rolled = new ArrayList<>();
-		countedThisEvent.clear();
+		startEvent();
 		// Of the triggers that need a recent item (e.g. one per allotment crop), only the one whose item came in last
 		// fires, and its items are used up: the next patch needs its own harvest.
 		CompiledTrigger byItem = null;
@@ -522,7 +525,7 @@ public class DrynessTracker
 		{
 			return rolled;
 		}
-		countedThisEvent.clear();
+		startEvent();
 		List<CompiledTrigger> candidates = npcTriggers.getOrDefault(key(npcName), Collections.emptyList());
 		// A location-specific drop table replaces the default rate for its items while inside its regions
 		Set<String> regional = new HashSet<>();
@@ -556,7 +559,7 @@ public class DrynessTracker
 		{
 			return rolled;
 		}
-		countedThisEvent.clear();
+		startEvent();
 		for (CompiledTrigger trigger : lootTriggers.getOrDefault(key(eventName), Collections.emptyList()))
 		{
 			Integer per = trigger.definition.amountPerRoll;
@@ -594,7 +597,7 @@ public class DrynessTracker
 		{
 			return rolled;
 		}
-		countedThisEvent.clear();
+		startEvent();
 		for (CompiledTrigger trigger : matched)
 		{
 			// At 200m experience no XP drop follows, so the click itself has to do
@@ -634,7 +637,7 @@ public class DrynessTracker
 	{
 		List<SourceDefinition> rolled = new ArrayList<>();
 		String skillKey = skill.toUpperCase(Locale.ROOT);
-		countedThisEvent.clear();
+		startEvent();
 
 		for (java.util.Iterator<PendingAction> it = pendingActions.iterator(); it.hasNext(); )
 		{
@@ -682,7 +685,7 @@ public class DrynessTracker
 	public List<SourceDefinition> handleItemsRemoved(java.util.Collection<String> itemNames, int tick, Levels levels)
 	{
 		List<SourceDefinition> rolled = new ArrayList<>();
-		countedThisEvent.clear();
+		startEvent();
 		for (java.util.Iterator<PendingAction> it = pendingActions.iterator(); it.hasNext(); )
 		{
 			PendingAction p = it.next();
@@ -715,7 +718,7 @@ public class DrynessTracker
 	public List<SourceDefinition> harvestEmptied(PendingAction action, int tick, Levels levels)
 	{
 		List<SourceDefinition> rolled = new ArrayList<>();
-		countedThisEvent.clear();
+		startEvent();
 		if (pendingActions.remove(action))
 		{
 			applyRolls(action.trigger, 1, tick, levels, rolled);
@@ -729,6 +732,28 @@ public class DrynessTracker
 		pendingActions.removeIf(p -> Boolean.TRUE.equals(p.trigger.definition.whenEmptied)
 			? tick - p.lastTick > HARVEST_IDLE_TIMEOUT
 			: tick - p.lastTick > (p.trigger.definition.consumes != null ? CONSUME_WINDOW : MENU_XP_WINDOW));
+	}
+
+	private void startEvent()
+	{
+		countedThisEvent.clear();
+		eventItems.clear();
+		eventHasRolled = false;
+	}
+
+	/**
+	 * Every source the last kill or action rolled for, e.g. Slayer, Skotizo and Miscellaneous for one Warped Jelly.
+	 * They are the player's current activity and go first in the panel.
+	 */
+	public List<String> getCurrentSources()
+	{
+		return new ArrayList<>(currentSources);
+	}
+
+	/** The items the last handled event rolled for, e.g. everything one Warped Jelly kill can drop. */
+	public List<String> getEventItems()
+	{
+		return new ArrayList<>(eventItems);
 	}
 
 	private void applyRolls(CompiledTrigger trigger, int count, int tick, Levels levels,
@@ -778,6 +803,7 @@ public class DrynessTracker
 				lastRollFromLoot.remove(key(item));
 			}
 			lastRollTick.put(key(item), tick);
+			eventItems.add(item);
 			if (petItems.contains(item))
 			{
 				lastPetRolled = item;
@@ -788,7 +814,15 @@ public class DrynessTracker
 		{
 			rolled.add(trigger.source);
 		}
-		lastSourceId = trigger.source.id;
+		if (!eventHasRolled)
+		{
+			currentSources.clear();
+			eventHasRolled = true;
+		}
+		if (!currentSources.contains(trigger.source.id))
+		{
+			currentSources.add(trigger.source.id);
+		}
 		lastActivity = trigger.label;
 	}
 
@@ -1082,28 +1116,6 @@ public class DrynessTracker
 		itemProgress.markObtained();
 		owned.add(item);
 		return before;
-	}
-
-	/** The rarest item a source can roll, used as the headline item for the info box. */
-	public String headlineItem(SourceDefinition source, Levels levels, boolean skipOwned)
-	{
-		String best = null;
-		double bestP = Double.MAX_VALUE;
-		for (TriggerDefinition trigger : source.triggers)
-		{
-			for (Map.Entry<String, RollDefinition> roll : trigger.rolls.entrySet())
-			{
-				double p = probability(roll.getValue(), levels);
-				ItemProgress itemProgress = progress.get(roll.getKey());
-				if (p > 0 && p < bestP && itemProgress != null && itemProgress.lifetimeRolls > 0
-					&& !(skipOwned && owned.contains(roll.getKey())))
-				{
-					bestP = p;
-					best = roll.getKey();
-				}
-			}
-		}
-		return best;
 	}
 
 	public List<String> itemsOf(SourceDefinition source)

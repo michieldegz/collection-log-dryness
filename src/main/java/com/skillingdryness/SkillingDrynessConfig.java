@@ -3,6 +3,7 @@ package com.skillingdryness;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.Range;
 import net.runelite.client.config.Units;
 
 @ConfigGroup(SkillingDrynessConfig.GROUP)
@@ -13,7 +14,7 @@ public interface SkillingDrynessConfig extends Config
 	@ConfigItem(
 		keyName = "showInfoBox",
 		name = "Show info box",
-		description = "Show an info box with your dryness for the activity you are currently doing",
+		description = "Show info boxes for the items your current kill or action rolls for",
 		position = 1
 	)
 	default boolean showInfoBox()
@@ -24,7 +25,7 @@ public interface SkillingDrynessConfig extends Config
 	@ConfigItem(
 		keyName = "infoBoxTimeout",
 		name = "Info box timeout",
-		description = "Hide the info box after this many minutes without a roll",
+		description = "Hide the info boxes after this many minutes without a roll",
 		position = 2
 	)
 	@Units(Units.MINUTES)
@@ -76,5 +77,17 @@ public interface SkillingDrynessConfig extends Config
 	default boolean autoExpand()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+		keyName = "infoBoxLimit",
+		name = "Max info boxes",
+		description = "Info boxes show the items your current kill or action rolls for, driest first; at most this many",
+		position = 7
+	)
+	@Range(min = 1, max = 10)
+	default int infoBoxLimit()
+	{
+		return 4;
 	}
 }
