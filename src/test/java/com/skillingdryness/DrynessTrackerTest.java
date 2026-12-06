@@ -580,4 +580,23 @@ public class DrynessTrackerTest
 		assertTrue(t.updateOwned("Trident of the seas (full)", true));
 		assertTrue(t.isOwned("Trident of the Seas"));
 	}
+
+	@Test
+	public void chestOpeningCounterIsReadAndImportsTheDifference()
+	{
+		// Seen in-game: the Loot Tracker knew 228 openings, the game's own counter 506
+		java.util.regex.Matcher m = SkillingDrynessPlugin.CHEST_COUNT.matcher("You have opened the Brimstone chest 506 times.");
+		assertTrue(m.find());
+		assertEquals("Brimstone chest", m.group(1));
+		assertEquals("506", m.group(2));
+
+		String json = "{\"sources\":[{\"id\":\"slayer\",\"name\":\"Slayer\",\"items\":[\"Broken dragon hasta\"],\"triggers\":["
+			+ "{\"loot\":\"Brimstone Chest\",\"rolls\":{\"Broken dragon hasta\":{\"oneIn\":200}}}]}]}";
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(json, SourceDefinitions.class));
+		t.applyImports(t.importCandidates(java.util.Collections.singletonMap("Brimstone Chest", 228L), null, "Loot Tracker", level(99, false)));
+		java.util.List<DrynessTracker.ImportCandidate> c = t.importCandidates(
+			java.util.Collections.singletonMap(m.group(1), 506L), null, "game", level(99, false));
+		assertEquals(1, c.size());
+		assertEquals(278, c.get(0).getCount());
+	}
 }

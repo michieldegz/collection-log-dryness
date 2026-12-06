@@ -107,6 +107,9 @@ public class SkillingDrynessPlugin extends Plugin
 	/** "Your Zulrah kill count is: 124." and the other count messages. */
 	private static final Pattern KILL_COUNT = Pattern.compile(
 		"Your (.+?) (?:kill|harvest|lap|completion|success|subdued \\w+) count is: ([\\d,]+)");
+	/** "You have opened the Brimstone chest 506 times." (seen in-game) and other chests with an opening counter. */
+	static final Pattern CHEST_COUNT = Pattern.compile(
+		"You have opened (?:the )?(.+?) ([\\d,]+) times?", Pattern.CASE_INSENSITIVE);
 	private static final Pattern CLUE_COUNT = Pattern.compile(
 		"You have completed ([\\d,]+) (beginner|easy|medium|hard|elite|master) Treasure Trails?", Pattern.CASE_INSENSITIVE);
 	/** Count lines in a collection log page header, e.g. "Zulrah kills: 123" or "Easy clues completed: 45". */
@@ -697,6 +700,13 @@ public class SkillingDrynessPlugin extends Plugin
 			gameCounts.put(kc.group(1), parseCount(kc.group(2)));
 			dirty = true;
 		}
+		Matcher chest = CHEST_COUNT.matcher(message);
+		if (chest.find())
+		{
+			// Matched case-insensitively against Loot Tracker event names such as "Brimstone Chest" on import
+			gameCounts.put(chest.group(1), parseCount(chest.group(2)));
+			dirty = true;
+		}
 		Matcher clue = CLUE_COUNT.matcher(message);
 		if (clue.find())
 		{
@@ -1251,8 +1261,9 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			clientThread.invoke(() ->
 			{
-				Map<String, Long> counts = new HashMap<>();
-				Map<String, Set<String>> received = new HashMap<>();
+				// Names differ in case between sources ("Brimstone Chest" / "Brimstone chest"): merge them, highest count wins
+				Map<String, Long> counts = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+				Map<String, Set<String>> received = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 				List<String> skipped = new ArrayList<>();
 				readLootTracker(counts, received, skipped);
 				// Counts seen in the game are lifetime counts too; keep the highest per name
