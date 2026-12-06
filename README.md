@@ -1,4 +1,4 @@
-# Collection Log Dryness
+# Collection Log Dryness ![Plugin Installs](https://img.shields.io/endpoint?url=https://i.pluginhub.info/shields/installs/plugin/collection-log-dryness)
 
 Tracks how dry you are on collection log items: skilling pets, big fish, skilling minigames, Slayer and other
 monster drops, superiors, simple bosses and clue scroll rewards.
@@ -79,6 +79,12 @@ you were.
   - Clue rates are converted from per draw to per casket.
   - The Hallowed Sepulchre lockpick uses the floor 5 rate on every floor.
   - Each source's `note` field in `sources.json` says how its rate was worked out.
+
+## Feedback
+
+Found something that isn't counted, or counted wrongly? Please open an issue at
+https://github.com/michieldegz/collection-log-dryness/issues with what you did and the exact chat message or menu
+text. Several chat messages (some fishing spots, agility courses, thieving targets) still need confirming in-game.
 
 ## Development
 
