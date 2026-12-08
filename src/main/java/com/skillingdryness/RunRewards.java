@@ -1,6 +1,7 @@
 package com.skillingdryness;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -156,9 +157,9 @@ final class RunRewards
 		}
 		double gotUnique = Math.min(1, mine);
 		chances.put("Olmlet", gotUnique / 53);
-		// Without a unique: two rolls on the common table, 1/33 each for these
-		chances.put("Torn prayer scroll", (1 - gotUnique) * atLeastOnce(1.0 / 33, 2));
-		chances.put("Dark relic", (1 - gotUnique) * atLeastOnce(1.0 / 33, 2));
+		// Without a unique: two rolls on a 33-entry table that "cannot end on the same drop" (wiki)
+		chances.put("Torn prayer scroll", (1 - gotUnique) * 2.0 / 33);
+		chances.put("Dark relic", (1 - gotUnique) * 2.0 / 33);
 		if (challengeMode && durationSec > 0 && durationSec <= coxCmTimeLimit(teamSize))
 		{
 			chances.put("Metamorphic dust", 1.0 / 400);
@@ -254,10 +255,18 @@ final class RunRewards
 		Set<String> owned)
 	{
 		Map<String, Double> chances = new LinkedHashMap<>();
-		if (personalPoints <= 0)
+		// Without the points (started mid-raid, a relog, a Rewards Niche reclaim) only the uniques and the pet
+		// can't be worked out: thread and jewels depend on completions only
+		if (personalPoints > 0)
 		{
-			return chances;
+			toaUniques(chances, raidLevel, teamSize, personalPoints);
 		}
+		toaRest(chances, completions, owned);
+		return chances;
+	}
+
+	private static void toaUniques(Map<String, Double> chances, int raidLevel, int teamSize, double personalPoints)
+	{
 		int n = Math.max(1, teamSize);
 		double perPercent = 10_500 - 20 * toaUniqueLevel(raidLevel);
 		// The party chance is capped at 55%; other players' points are unknown, so the party is assumed to have
@@ -273,6 +282,10 @@ final class RunRewards
 			chances.put(TOA_UNIQUES[i], gated ? p / 50 : p);
 		}
 		chances.put("Tumeken's guardian", Math.min(1, personalPoints / (100 * (350_000 - 700 * toaPetLevel(raidLevel)))));
+	}
+
+	private static void toaRest(Map<String, Double> chances, long completions, Set<String> owned)
+	{
 		double boost = 1 + 2.0 * Math.min(completions, 15) / 15;
 		chances.put("Thread of Elidinis", owned.contains("Thread of Elidinis") ? 1.0 / 50 : Math.min(1, boost / 10));
 		int missing = 0;
@@ -296,7 +309,6 @@ final class RunRewards
 				chances.put(jewel, Math.min(1, 4.0 / 50 * jewelBoost) / missing);
 			}
 		}
-		return chances;
 	}
 
 	static double[] toaShares(int raidLevel)
@@ -398,6 +410,21 @@ final class RunRewards
 
 	static Map<String, Double> fortis(int lastWaveCompleted)
 	{
+		return fortis(lastWaveCompleted, Collections.emptySet());
+	}
+
+	/** Wiki Sunfire fanatic armour: "Players will receive one of each piece before receiving duplicates." */
+	static Map<String, Double> fortis(int lastWaveCompleted, Set<String> owned)
+	{
+		int missingArmour = 0;
+		for (String piece : SUNFIRE)
+		{
+			if (!owned.contains(piece))
+			{
+				missingArmour++;
+			}
+		}
+		int split = missingArmour == 0 ? SUNFIRE.length : missingArmour;
 		double crystal = 1;
 		double armourPiece = 1;
 		double tonalztics = 1;
@@ -407,12 +434,12 @@ final class RunRewards
 			if (wave <= 6)
 			{
 				crystal *= 1 - unique * 4 / 10;
-				armourPiece *= 1 - unique * 6 / 10 / 3;
+				armourPiece *= 1 - unique * 6 / 10 / split;
 			}
 			else
 			{
 				crystal *= 1 - unique * 6 / 16;
-				armourPiece *= 1 - unique * 9 / 16 / 3;
+				armourPiece *= 1 - unique * 9 / 16 / split;
 				tonalztics *= 1 - unique / 16;
 			}
 		}
@@ -420,12 +447,17 @@ final class RunRewards
 		putIfPositive(chances, "Echo crystal", 1 - crystal);
 		for (String piece : SUNFIRE)
 		{
-			putIfPositive(chances, piece, 1 - armourPiece);
+			if (missingArmour == 0 || !owned.contains(piece))
+			{
+				putIfPositive(chances, piece, 1 - armourPiece);
+			}
 		}
 		putIfPositive(chances, "Tonalztics of Ralos (uncharged)", 1 - tonalztics);
 		if (lastWaveCompleted >= 12)
 		{
 			chances.put("Smol Heredit", 1.0 / 200);
+			// Only the wave 12 chest has it (wiki Rewards Chest (Fortis Colosseum))
+			chances.put("Uncut onyx", 110.0 / 4800);
 		}
 		return chances;
 	}
@@ -528,11 +560,8 @@ final class RunRewards
 		}
 		for (String f : TFA_FRAGMENTS)
 		{
-			if (missing == 0)
-			{
-				chances.put(f, 1.0 / 56);
-			}
-			else if (!owned.contains(f))
+			// Wiki: "Once all four fragments have been obtained, they will no longer drop."
+			if (!owned.contains(f))
 			{
 				chances.put(f, 1.0 / 14 / missing);
 			}

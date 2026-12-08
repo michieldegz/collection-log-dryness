@@ -584,6 +584,7 @@ public class DrynessTracker
 				if (now != null && !now.equals(saved) && !this.progress.containsKey(now))
 				{
 					this.progress.put(now, this.progress.remove(saved));
+					touched.add(now);
 				}
 			}
 		}
@@ -658,8 +659,27 @@ public class DrynessTracker
 
 	public ItemProgress progressFor(String item)
 	{
+		// Every change goes through here: those items are the ones to save
+		touched.add(item);
 		return progress.computeIfAbsent(item, k -> new ItemProgress());
 	}
+
+	/** An activity that happened without its own rolls (e.g. a destroyed Araxxor), so counts don't import it again. */
+	public void countActivity(String label)
+	{
+		CompiledTrigger t = byLabel.getOrDefault(key(label), Collections.emptyList()).stream().findFirst().orElse(null);
+		activityCounts.merge(t != null ? t.label : label, 1L, Long::sum);
+	}
+
+	/** Items whose progress may have changed since the last call (a superset: reads through progressFor count too). */
+	public Set<String> takeTouched()
+	{
+		Set<String> t = new HashSet<>(touched);
+		touched.clear();
+		return t;
+	}
+
+	private final Set<String> touched = new HashSet<>();
 
 	/** The tracked item a player typed, ignoring case; an exact name first, else the only name containing it. */
 	public String findItem(String query)
@@ -1242,7 +1262,10 @@ public class DrynessTracker
 
 	/** The activities with collection log items on free-to-play worlds; nothing else rolls there. */
 	static final Set<String> F2P_ACTIVITIES = new HashSet<>(Arrays.asList("Obor", "Obor's chest", "Bryophyta",
-		"Bryophyta's chest", "Hill Giant", "Moss giant", "Clue Scroll (Beginner)"));
+		"Bryophyta's chest", "Hill Giant", "Moss giant", "Clue Scroll (Beginner)", "Scurrius"));
+	/** Members' items on those tables: they can't drop on a free-to-play world. */
+	static final Set<String> MEMBERS_ITEMS = new HashSet<>(Arrays.asList("Long bone", "Curved bone",
+		"Giant champion scroll", "Dragon spear", "Shield left half", "Scurry"));
 
 	private boolean membersWorld = true;
 
@@ -1432,6 +1455,12 @@ public class DrynessTracker
 		{
 			// Pets and members' items can't be rolled on a free-to-play world (e.g. a swordfish caught there)
 			return;
+		}
+		if (!membersWorld)
+		{
+			Set<String> skip = new HashSet<>(skipItems);
+			skip.addAll(MEMBERS_ITEMS);
+			skipItems = skip;
 		}
 		Map<String, RollDefinition> rollsNow = rollsNow(trigger.definition, levels);
 		if (trigger.definition.varbit != null && rollsNow.isEmpty())

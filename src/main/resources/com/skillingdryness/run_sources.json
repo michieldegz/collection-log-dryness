@@ -385,7 +385,8 @@
     "Sunfire fanatic cuirass",
     "Sunfire fanatic chausses",
     "Tonalztics of Ralos (uncharged)",
-    "Smol Heredit"
+    "Smol Heredit",
+    "Uncut onyx"
    ],
    "triggers": [
     {
@@ -410,10 +411,13 @@
       },
       "Smol Heredit": {
        "oneIn": 200.0
+      },
+      "Uncut onyx": {
+       "oneIn": 43.64
       }
      },
      "verified": false,
-     "note": "Chances from the last wave completed (the wave chat messages, as the fortis-colosseum plugin reads them): every wave from 4 rolls a unique at 1/(124 - 14(wave - 4)); waves 4-6 give the crystal 4/10 or armour 6/10, waves 7-12 the crystal 6/16, armour 9/16 or Tonalztics 1/16 (wiki 'Rewards Chest (Fortis Colosseum)'). Armour pieces are assumed equally likely (the game prefers missing ones). Smol Heredit 1/200 for completing wave 12. Rates shown: a full run."
+     "note": "Chances from the last wave completed (the wave chat messages, as the fortis-colosseum plugin reads them): every wave from 4 rolls a unique at 1/(124 - 14(wave - 4)); waves 4-6 give the crystal 4/10 or armour 6/10, waves 7-12 the crystal 6/16, armour 9/16 or Tonalztics 1/16 (wiki 'Rewards Chest (Fortis Colosseum)'). Armour pieces are assumed equally likely (the game prefers missing ones). Smol Heredit 1/200 for completing wave 12. Rates shown: a full run. Uncut onyx: 110/4,800 from the wave 12 chest (wiki Rewards Chest (Fortis Colosseum))."
     }
    ],
    "note": "Each claim is rolled for every wave completed. Rates shown are for a full run."

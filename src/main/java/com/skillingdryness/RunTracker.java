@@ -69,6 +69,7 @@ class RunTracker
 		CONTRIBUTION_FIGHTS.put("eldric the ice king", "royal titans");
 		// Scurry goes to the top-damage player (wiki); the damage share gives the right average in a group
 		CONTRIBUTION_FIGHTS.put("scurrius", "scurrius");
+		CONTRIBUTION_FIGHTS.put("yama", "yama");
 	}
 
 	/** Fight -> {own damage, all damage}. */
@@ -84,7 +85,9 @@ class RunTracker
 	/** "Congratulations - your raid is complete! Team size: 3 players Duration: 25:30 ..." (ChatCommandsPlugin). */
 	private static final Pattern COX_DURATION = Pattern.compile(
 		"Congratulations - your raid is complete!.*?Duration: ?([0-9:.]+)");
-	private static final Pattern TOA_COUNT = Pattern.compile("^Your completed Tombs of Amascut.*? count is: ?([\\d,]+)");
+	/** "Your completed Tombs of Amascut: Expert Mode count is: 1." (ChatCommandsPluginTest): one count per mode. */
+	private static final Pattern TOA_COUNT = Pattern.compile(
+		"^Your completed Tombs of Amascut(?:: (\\w+) Mode)? count is: ?([\\d,]+)");
 	/** Fortis Colosseum (fortis-colosseum plugin): wave starts contain "Wave: N", completions "Wave N completed!". */
 	private static final Pattern FORTIS_WAVE_START = Pattern.compile("Wave: (\\d+)");
 	private static final Pattern FORTIS_WAVE_DONE = Pattern.compile("^Wave (\\d+) completed!");
@@ -131,7 +134,34 @@ class RunTracker
 
 	private double toaTotalPoints = 5000;
 	private double toaRoomPoints;
-	private long toaCompletions;
+	/** Completions per mode ("", "entry", "expert"), from chat or RuneLite's saved kill counts. */
+	private final Map<String, Long> toaModeCounts = new HashMap<>();
+
+	/** RuneLite's saved kill counts ("tombs of amascut", "... entry mode", "... expert mode") at login. */
+	void seedToaCounts(Map<String, Long> savedKillCounts)
+	{
+		String[][] keys = {{"tombs of amascut", ""}, {"tombs of amascut entry mode", "entry"},
+			{"tombs of amascut expert mode", "expert"}};
+		for (String[] k : keys)
+		{
+			Long n = savedKillCounts.get(k[0]);
+			if (n != null)
+			{
+				toaModeCounts.merge(k[1], n, Math::max);
+			}
+		}
+	}
+
+	/** Another account: its completions come from its own counts. */
+	void clearAccount()
+	{
+		toaModeCounts.clear();
+	}
+
+	private long toaCompletions()
+	{
+		return toaModeCounts.values().stream().mapToLong(Long::longValue).sum();
+	}
 	private int[] toaMetadata;
 
 	private int fortisWaveStarted;
@@ -150,13 +180,14 @@ class RunTracker
 		tobHard = false;
 		tobEntry = false;
 		tobDeaths = 0;
+		tobRewardRolled = false;
+		tobTeamSeen = 0;
 		coxDurationSec = -1;
 		resetToa();
 		fortisWaveStarted = 0;
 		fortisWaveCompleted = 0;
 		doomLevel = 0;
 		eggOneIn = 0;
-		toaCompletions = 0;
 		// Unknown again after logging in: the first values read are a baseline, not completions
 		java.util.Arrays.fill(btCounts, -1);
 		btRank = 0;
@@ -193,7 +224,9 @@ class RunTracker
 		Matcher toaCount = TOA_COUNT.matcher(message);
 		if (toaCount.find())
 		{
-			toaCompletions = Long.parseLong(toaCount.group(1).replace(",", ""));
+			// The wiki's bad-luck protection counts "the player's total raid completion count": all modes
+			String mode = toaCount.group(1) == null ? "" : toaCount.group(1).toLowerCase(java.util.Locale.ROOT);
+			toaModeCounts.put(mode, Long.parseLong(toaCount.group(2).replace(",", "")));
 		}
 		if (message.startsWith("You enter the Tombs of Amascut"))
 		{
@@ -288,6 +321,7 @@ class RunTracker
 		if (region == TOB_MAIDEN_REGION && lastRegion != TOB_MAIDEN_REGION && !TOB_REGIONS.contains(lastRegion))
 		{
 			tobDeaths = 0;
+			tobRewardRolled = false;
 		}
 		lastRegion = region;
 	}
@@ -448,12 +482,33 @@ class RunTracker
 	}
 
 	/** After a reward was rolled: its run is over. */
+	/** A reward of this run was rolled already: a second one (a reclaim) is the same run. */
+	boolean alreadyRolled(String model)
+	{
+		return TOB.equals(model) && tobRewardRolled;
+	}
+
+	/** The ToB party size while in the raid (TOB_CLIENT_P* varbits), kept for a reward claimed outside it. */
+	void onTobParty(int size)
+	{
+		if (size > 0)
+		{
+			tobTeamSeen = size;
+		}
+	}
+
+	private boolean tobRewardRolled;
+	private int tobTeamSeen;
+
 	void onRewardRolled(String model)
 	{
 		switch (model)
 		{
 			case TOB:
 				tobDeaths = 0;
+				// Rewards left in the vault can be claimed again outside the bank (wiki Monumental chest): the
+				// same raid, not another roll
+				tobRewardRolled = true;
 				break;
 			case COX:
 				coxDurationSec = -1;
@@ -537,7 +592,8 @@ class RunTracker
 						team++;
 					}
 				}
-				return RunRewards.tob(tobHard, Math.max(1, team), tobDeaths);
+				// Outside the raid (the reclaim chest) the party varbits are empty: the team seen in the raid
+				return RunRewards.tob(tobHard, Math.max(1, team > 0 ? team : tobTeamSeen), tobDeaths);
 			}
 			case TOA:
 			{
@@ -545,7 +601,7 @@ class RunTracker
 				int team = toaMetadata != null ? toaMetadata[1] : 1;
 				// Room points of a room that didn't print "Challenge complete" yet (the Wardens) still count
 				double points = Math.min(64_000, toaTotalPoints + Math.min(20_000, toaRoomPoints)) - 5000;
-				return RunRewards.toa(raidLevel, team, points, toaCompletions, owned);
+				return RunRewards.toa(raidLevel, team, points, toaCompletions(), owned);
 			}
 			case DOOM:
 				return RunRewards.doom(doomLevel);
@@ -553,7 +609,7 @@ class RunTracker
 			{
 				// Claiming after Sol Heredit (wave 12) is only possible once he is defeated
 				int last = fortisWaveStarted >= 12 ? 12 : fortisWaveCompleted;
-				return RunRewards.fortis(last);
+				return RunRewards.fortis(last, owned);
 			}
 			case MAGGOT_EGG:
 				return RunRewards.maggotEgg(eggOneIn);

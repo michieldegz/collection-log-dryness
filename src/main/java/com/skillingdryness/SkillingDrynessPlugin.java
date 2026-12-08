@@ -35,6 +35,7 @@ import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
+import net.runelite.api.Experience;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.NPC;
@@ -79,7 +80,6 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.NpcLootReceived;
-import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.events.ServerNpcLoot;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
@@ -197,23 +197,29 @@ public class SkillingDrynessPlugin extends Plugin
 	private int awakenedTick = -100;
 
 	/** Ticks to wait for ground loot or a death before a game loot report alone counts as a kill. */
-	private static final int SERVER_LOOT_WAIT = 10;
-	/** How far apart the reports of one kill can be. */
-	private static final int KILL_MATCH_WINDOW = 20;
+	private static final int SERVER_LOOT_WAIT = 15;
+	/** How far apart the reports of one kill can be (The Nightmare's ground loot comes 10 ticks after it dies). */
+	private static final int KILL_MATCH_WINDOW = 15;
+	/** "You pick the man's pocket." (LootTrackerPlugin): the game reports pickpockets as NPC loot too. */
+	private static final Pattern PICKPOCKET = Pattern.compile("^You pick (?:the )?(.+)'s? pocket");
 	private static final Set<String> ROYAL_TITANS = new HashSet<>(Arrays.asList("Branda the Fire Queen",
 		"Eldric the Ice King"));
 	/** The Loot Tracker-style event the Araxxor "Destroy" trigger listens to (Nid at 1/1,500, wiki Araxxor). */
 	static final String ARAXXOR_DESTROY = "Araxxor (Destroy)";
 
+	/** A kill already counted from one report, waiting for its other report. */
 	private static final class KillNote
 	{
 		final String name;
 		final int tick;
+		/** The loot of the report it was counted from; null for a death without loot. */
+		final java.util.Collection<net.runelite.client.game.ItemStack> items;
 
-		KillNote(String name, int tick)
+		KillNote(String name, int tick, java.util.Collection<net.runelite.client.game.ItemStack> items)
 		{
 			this.name = name;
 			this.tick = tick;
+			this.items = items;
 		}
 	}
 
@@ -234,16 +240,23 @@ public class SkillingDrynessPlugin extends Plugin
 	}
 
 	private final List<KillNote> recentKills = new ArrayList<>();
+	/** Kills counted from the game's loot report alone: a ground loot report that comes later is the same kill. */
+	private final List<KillNote> serverOnlyKills = new ArrayList<>();
+	private int pickpocketTick = -100;
 	private final List<ServerLoot> pendingServerLoot = new ArrayList<>();
 	/** The unseen-items count the login hint last showed (-1: not shown yet this run). */
 	private long unseenHinted = -1;
 	/** A casket whose Loot Tracker event may not come (counts of 1,000 and more). */
-	private String pendingClueEvent;
-	private int pendingClueTick;
+	private final List<KillNote> pendingClueEvents = new ArrayList<>();
 	private static final int CLUE_EVENT_WAIT = 10;
 	private int araxxorDestroyTick = -1;
 	private int araxxorGoneTick = -1;
 	private int araxxorLootTick = -1;
+	/** A clue-only kill after Destroy was counted as an Araxxor kill already. */
+	private int araxxorKillCountedTick = -1;
+
+	private static final int[] TOB_PARTY_SLOTS = {VarbitID.TOB_CLIENT_P0, VarbitID.TOB_CLIENT_P1,
+		VarbitID.TOB_CLIENT_P2, VarbitID.TOB_CLIENT_P3, VarbitID.TOB_CLIENT_P4};
 
 	/** The message of every reward from the Wintertodt cart, the Tempoross pool and the Rewards Guardian. */
 	private static final String REWARD_LOOT_MESSAGE = "You found some loot: ";
@@ -389,6 +402,10 @@ public class SkillingDrynessPlugin extends Plugin
 	private final Set<Skill> xpGainedThisTick = EnumSet.noneOf(Skill.class);
 	private int essenceUsedThisTick;
 	private boolean dirty;
+	/** A drop came this tick: save at the end of it. */
+	private boolean saveSoon;
+	/** Write every item on the next save (after moving from the old single "progress" key). */
+	private boolean saveAllItems;
 	private int ticksSinceSave;
 	private int ticksSincePanel;
 
@@ -405,7 +422,7 @@ public class SkillingDrynessPlugin extends Plugin
 		public boolean hasMaxExperience(String skill)
 		{
 			Skill s = skill(skill);
-			return s != null && client.getSkillExperience(s) >= 200_000_000;
+			return s != null && client.getSkillExperience(s) >= Experience.MAX_SKILL_XP;
 		}
 
 		@Override
@@ -481,6 +498,9 @@ public class SkillingDrynessPlugin extends Plugin
 			if (tracker != null)
 			{
 				loadProgress();
+				// Enabled on a world already: no LOGGED_IN will tell which kind
+				tracker.setMembersWorld(client.getGameState() != GameState.LOGGED_IN
+					|| client.getWorldType().contains(WorldType.MEMBERS));
 				refreshPanel();
 			}
 		});
@@ -570,12 +590,13 @@ public class SkillingDrynessPlugin extends Plugin
 		pendingClogItems.clear();
 		petMessageTick = -1;
 		recentKills.clear();
+		serverOnlyKills.clear();
 		pendingServerLoot.clear();
 		araxxorDestroyTick = -1;
 		araxxorGoneTick = -1;
 		rewardMessages = 0;
 		awakenedBoss = null;
-		pendingClueEvent = null;
+		pendingClueEvents.clear();
 	}
 
 	/** Item name -> item id, for icons (generated by tools/fetch_item_ids.py). */
@@ -618,6 +639,10 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 	}
 
+	private String lastSlayerTask;
+	private int lastSlayerTaskTick = -100;
+	private static final int SLAYER_TASK_GRACE = 20;
+
 	/** "The Leviathan" -> "Leviathan": kill count messages and NPC names don't agree on the article. */
 	private static String withoutThe(String name)
 	{
@@ -627,16 +652,21 @@ public class SkillingDrynessPlugin extends Plugin
 	/** The current Slayer task's name ("Drakes"), the way RuneLite's Slayer plugin reads it; null without one. */
 	private String currentSlayerTask()
 	{
+		int tick = client.getTickCount();
 		if (client.getVarpValue(VarPlayerID.SLAYER_COUNT) <= 0)
 		{
-			return null;
+			// The task's last kill: the count is already 0 when its loot arrives
+			return tick - lastSlayerTaskTick <= SLAYER_TASK_GRACE ? lastSlayerTask : null;
 		}
 		try
 		{
 			List<Integer> rows = client.getDBRowsByValue(DBTableID.SlayerTask.ID, DBTableID.SlayerTask.COL_ID, 0,
 				client.getVarpValue(VarPlayerID.SLAYER_TARGET));
-			return rows.isEmpty() ? null
+			String task = rows.isEmpty() ? null
 				: (String) client.getDBTableField(rows.get(0), DBTableID.SlayerTask.COL_NAME_UPPERCASE, 0)[0];
+			lastSlayerTask = task;
+			lastSlayerTaskTick = tick;
+			return task;
 		}
 		catch (RuntimeException e)
 		{
@@ -770,6 +800,9 @@ public class SkillingDrynessPlugin extends Plugin
 		loadFailed = false;
 		failedKeys.clear();
 		loadedProfile = configManager.getRSProfileKey();
+		saveAllItems = false;
+		// Changes noted for the previous account's items aren't this account's; renames made while loading are
+		tracker.takeTouched();
 		tracker.setProgress(loadItemProgress());
 		tracker.setOwned(readJson(OWNED_KEY, OWNED_TYPE));
 		tracker.setLogSeen(readJson(LOG_SEEN_KEY, OWNED_TYPE));
@@ -794,10 +827,16 @@ public class SkillingDrynessPlugin extends Plugin
 		// Save to the profile the progress was loaded from, even if the client has switched profiles already.
 		// One key per item (like the Loot Tracker's records): small values, only changed ones are written, and two
 		// clients on one account only overwrite the items both of them changed.
+		// Only the items that changed: serialising every item is slow with long histories
+		Set<String> touched = tracker.takeTouched();
 		for (Map.Entry<String, ItemProgress> e : tracker.getProgress().entrySet())
 		{
-			saveJson(itemKey(e.getKey()), () -> gson.toJson(e.getValue()));
+			if (saveAllItems || touched.contains(e.getKey()))
+			{
+				saveJson(itemKey(e.getKey()), () -> gson.toJson(e.getValue()));
+			}
 		}
+		saveAllItems = false;
 		for (String stale : staleItemKeys)
 		{
 			configManager.unsetConfiguration(SkillingDrynessConfig.GROUP, loadedProfile, stale);
@@ -848,6 +887,7 @@ public class SkillingDrynessPlugin extends Plugin
 		if (legacy != null)
 		{
 			progress.putAll(legacy);
+			saveAllItems = true;
 		}
 		if (loadedProfile != null)
 		{
@@ -933,30 +973,6 @@ public class SkillingDrynessPlugin extends Plugin
 			gson.toJson(userCollapsed, STRING_SET_TYPE));
 	}
 
-	/**
-	 * Switching RuneLite profile keeps the plugin running, but the saved progress now comes from the other profile:
-	 * the progress in memory belongs to the old one and must not be saved into the new one.
-	 */
-	@Subscribe
-	public void onProfileChanged(ProfileChanged event)
-	{
-		clientThread.invoke(() ->
-		{
-			if (tracker == null)
-			{
-				return;
-			}
-			infoBoxes.values().forEach(infoBoxManager::removeInfoBox);
-			infoBoxes.clear();
-			clearSessionState();
-			tracker.clearSession(true);
-			loadProgress();
-			unseenHinted = -1;
-			catchUpPending = configManager.getRSProfileKey() != null;
-			refreshPanel();
-		});
-	}
-
 	@Subscribe
 	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
 	{
@@ -972,6 +988,7 @@ public class SkillingDrynessPlugin extends Plugin
 			infoBoxes.clear();
 			clearSessionState();
 			tracker.clearSession();
+			runTracker.clearAccount();
 			loadProgress();
 			unseenHinted = -1;
 			// Logged out (no profile), or levels and varbits not loaded yet: catch up on the first logged-in tick
@@ -1075,6 +1092,8 @@ public class SkillingDrynessPlugin extends Plugin
 		// Raid modes are saved separately ("tombs of amascut expert mode"): one chest activity for all of them
 		// RuneLite saves "guardians of the rift" from "Amount of Rifts you have closed": not the reward searches
 		saved.remove("guardians of the rift");
+		// The thread and jewel protection counts every ToA mode together
+		runTracker.seedToaCounts(saved);
 		DrynessTracker.combineRaidModes(saved).forEach((key, n) ->
 		{
 			if (tracker.hasActivity(key))
@@ -1148,6 +1167,12 @@ public class SkillingDrynessPlugin extends Plugin
 			{
 				inRaid |= client.getVarbitValue(id) > 0;
 			}
+			int tobParty = 0;
+			for (int id : TOB_PARTY_SLOTS)
+			{
+				tobParty += client.getVarbitValue(id) > 0 ? 1 : 0;
+			}
+			runTracker.onTobParty(tobParty);
 			if (inRaid && !inFractured)
 			{
 				runTracker.onFracturedStart();
@@ -1166,9 +1191,10 @@ public class SkillingDrynessPlugin extends Plugin
 			refreshPanel();
 		}
 
-		if (++ticksSinceSave >= SAVE_EVERY_TICKS)
+		if (saveSoon || ++ticksSinceSave >= SAVE_EVERY_TICKS)
 		{
 			ticksSinceSave = 0;
+			saveSoon = false;
 			saveProgress();
 		}
 
@@ -1256,7 +1282,7 @@ public class SkillingDrynessPlugin extends Plugin
 		// At 200m experience there is no XP drop; crafting still uses essence
 		// (only when runes came in too: banking, dropping or filling pouches also takes essence out)
 		if (essenceUsedThisTick > 0 && runesGainedThisTick && !xpGainedThisTick.contains(Skill.RUNECRAFT)
-			&& client.getSkillExperience(Skill.RUNECRAFT) >= 200_000_000)
+			&& client.getSkillExperience(Skill.RUNECRAFT) >= Experience.MAX_SKILL_XP)
 		{
 			xpGainedThisTick.add(Skill.RUNECRAFT);
 		}
@@ -1325,6 +1351,10 @@ public class SkillingDrynessPlugin extends Plugin
 		int tick = client.getTickCount();
 
 		runTracker.onChat(message);
+		if (PICKPOCKET.matcher(message).find())
+		{
+			pickpocketTick = tick;
+		}
 		if (message.startsWith(REWARD_LOOT_MESSAGE))
 		{
 			// One message per reward: a Big-search takes 5, which the Loot Tracker reports as one event
@@ -1362,8 +1392,7 @@ public class SkillingDrynessPlugin extends Plugin
 			if (clues >= 1000)
 			{
 				// The Loot Tracker reads this message with "[0-9]+", so "1,234" gets no casket event from it
-				pendingClueEvent = clueEvent(clue.group(2));
-				pendingClueTick = tick;
+				pendingClueEvents.add(new KillNote(clueEvent(clue.group(2)), tick, null));
 			}
 		}
 		if (!countsSeen.isEmpty())
@@ -1454,7 +1483,7 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		NPC npc = event.getNpc();
 		int tick = client.getTickCount();
-		if ("Araxxor".equals(npc.getName()))
+		if ("Araxxor".equals(npc.getName()) && !onlyTertiaries(event.getItems()))
 		{
 			araxxorLootTick = tick;
 		}
@@ -1467,11 +1496,62 @@ public class SkillingDrynessPlugin extends Plugin
 			obtainedFromLoot(event.getItems(), tick);
 			return;
 		}
+		KillNote serverOnly = takeNote(serverOnlyKills, npc.getName(), tick);
+		if (serverOnly != null)
+		{
+			// Counted from the game's report already (e.g. The Nightmare's ground loot comes late)
+			obtainedFromLoot(extraItems(event.getItems(), serverOnly.items), tick);
+			return;
+		}
 		onRolled(tracker.handleNpcKill(npc.getName(), tick, currentRegion(), levels, lootOnly(npc.getName(),
 			event.getItems())));
-		noteKillCounted(npc.getName(), tick);
+		noteKillCounted(npc.getName(), tick, event.getItems());
 		runTracker.onBossLoot(npc.getName(), tick);
 		obtainedFromLoot(event.getItems(), tick);
+	}
+
+	private static KillNote takeNote(List<KillNote> notes, String name, int tick)
+	{
+		for (java.util.Iterator<KillNote> it = notes.iterator(); it.hasNext(); )
+		{
+			KillNote k = it.next();
+			if (name != null && k.name.equalsIgnoreCase(name) && tick - k.tick <= KILL_MATCH_WINDOW)
+			{
+				it.remove();
+				return k;
+			}
+		}
+		return null;
+	}
+
+	/** The stacks of one report of a kill that the other report didn't have (e.g. loot that went to the inventory). */
+	private static java.util.Collection<net.runelite.client.game.ItemStack> extraItems(
+		java.util.Collection<net.runelite.client.game.ItemStack> items,
+		java.util.Collection<net.runelite.client.game.ItemStack> already)
+	{
+		if (items == null || already == null)
+		{
+			return items;
+		}
+		Map<Integer, Integer> left = new HashMap<>();
+		for (net.runelite.client.game.ItemStack stack : already)
+		{
+			left.merge(stack.getId(), 1, Integer::sum);
+		}
+		List<net.runelite.client.game.ItemStack> extra = new ArrayList<>();
+		for (net.runelite.client.game.ItemStack stack : items)
+		{
+			Integer n = left.get(stack.getId());
+			if (n != null && n > 0)
+			{
+				left.put(stack.getId(), n - 1);
+			}
+			else
+			{
+				extra.add(stack);
+			}
+		}
+		return extra;
 	}
 
 	/**
@@ -1488,35 +1568,39 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		String name = event.getComposition().getName();
 		int tick = client.getTickCount();
-		if ("Araxxor".equals(name))
+		if (tick - pickpocketTick <= 1)
+		{
+			// Pickpocket loot (LootTrackerPlugin ignores it the same way): counted from its Loot Tracker event
+			return;
+		}
+		if ("Araxxor".equals(name) && !onlyTertiaries(event.getItems()))
 		{
 			araxxorLootTick = tick;
 		}
-		obtainedFromLoot(event.getItems(), tick);
-		for (java.util.Iterator<KillNote> it = recentKills.iterator(); it.hasNext(); )
+		KillNote counted = takeNote(recentKills, name, tick);
+		if (counted != null)
 		{
-			KillNote k = it.next();
-			if (k.name.equalsIgnoreCase(name) && tick - k.tick <= KILL_MATCH_WINDOW)
-			{
-				it.remove();
-				return;
-			}
+			// The same kill: only what its other report didn't have (e.g. loot that went to the inventory)
+			obtainedFromLoot(extraItems(event.getItems(), counted.items), tick);
+			return;
 		}
 		pendingServerLoot.add(new ServerLoot(name, event.getItems(), tick, currentRegion()));
 	}
 
 	/** A kill counted from its ground loot or its death: a game loot report for it is then not counted again. */
-	private void noteKillCounted(String name, int tick)
+	private void noteKillCounted(String name, int tick, java.util.Collection<net.runelite.client.game.ItemStack> items)
 	{
 		for (java.util.Iterator<ServerLoot> it = pendingServerLoot.iterator(); it.hasNext(); )
 		{
-			if (it.next().name.equalsIgnoreCase(name))
+			ServerLoot loot = it.next();
+			if (loot.name.equalsIgnoreCase(name))
 			{
 				it.remove();
+				obtainedFromLoot(extraItems(loot.items, items), tick);
 				return;
 			}
 		}
-		recentKills.add(new KillNote(name, tick));
+		recentKills.add(new KillNote(name, tick, items));
 	}
 
 	/**
@@ -1525,7 +1609,17 @@ public class SkillingDrynessPlugin extends Plugin
 	 */
 	private Set<String> lootOnly(String npc, java.util.Collection<net.runelite.client.game.ItemStack> items)
 	{
-		if (npc == null || !ROYAL_TITANS.contains(npc) || items == null || items.isEmpty())
+		if (npc == null || items == null || items.isEmpty())
+		{
+			return null;
+		}
+		if ("Araxxor".equals(npc) && araxxorDestroyTick >= 0 && onlyTertiaries(items))
+		{
+			// Destroyed: the elite clue is still rolled; Nid is rolled by the Destroy itself
+			araxxorKillCountedTick = client.getTickCount();
+			return Collections.emptySet();
+		}
+		if (!ROYAL_TITANS.contains(npc))
 		{
 			return null;
 		}
@@ -1542,7 +1636,22 @@ public class SkillingDrynessPlugin extends Plugin
 				return null;
 			}
 		}
-		return pages ? Collections.singleton("Bran") : null;
+		// Take pages: only the pet rolls. Sacrifice (only a clue): nothing, the sacrifice message rolls the pet
+		return pages ? Collections.singleton("Bran") : Collections.emptySet();
+	}
+
+	/** Only clue scrolls (and pets): what a kill gives when its loot was given up. */
+	private boolean onlyTertiaries(java.util.Collection<net.runelite.client.game.ItemStack> items)
+	{
+		for (net.runelite.client.game.ItemStack stack : items)
+		{
+			String name = itemName(stack.getId());
+			if (!name.startsWith("Clue scroll") && !"Nid".equals(name) && !"Bran".equals(name))
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	@Subscribe
@@ -1700,9 +1809,11 @@ public class SkillingDrynessPlugin extends Plugin
 		for (ServerLoot loot : pendingServerLoot)
 		{
 			onRolled(tracker.handleNpcKill(loot.name, tick, loot.region, levels, lootOnly(loot.name, loot.items)));
+			obtainedFromLoot(loot.items, tick);
 		}
 		pendingServerLoot.clear();
 		recentKills.clear();
+		serverOnlyKills.clear();
 	}
 
 	/** Closing RuneLite doesn't stop plugins: save what changed since the last save. */
@@ -1741,7 +1852,7 @@ public class SkillingDrynessPlugin extends Plugin
 				it.remove();
 				countedWithoutLoot.put(e.getKey(), tick);
 				onRolled(tracker.handleNpcKill(death.name, tick, death.region, levels));
-				noteKillCounted(death.name, tick);
+				noteKillCounted(death.name, tick, null);
 			}
 		}
 		for (java.util.Iterator<ServerLoot> it = pendingServerLoot.iterator(); it.hasNext(); )
@@ -1753,13 +1864,20 @@ public class SkillingDrynessPlugin extends Plugin
 				it.remove();
 				onRolled(tracker.handleNpcKill(loot.name, tick, loot.region, levels, lootOnly(loot.name, loot.items)));
 				runTracker.onBossLoot(loot.name, tick);
+				obtainedFromLoot(loot.items, tick);
+				serverOnlyKills.add(new KillNote(loot.name, tick, loot.items));
 			}
 		}
 		recentKills.removeIf(k -> tick - k.tick > KILL_MATCH_WINDOW);
-		if (pendingClueEvent != null && tick - pendingClueTick >= CLUE_EVENT_WAIT)
+		serverOnlyKills.removeIf(k -> tick - k.tick > KILL_MATCH_WINDOW);
+		for (java.util.Iterator<KillNote> it = pendingClueEvents.iterator(); it.hasNext(); )
 		{
-			onRolled(tracker.handleLoot(pendingClueEvent, 1, tick, levels));
-			pendingClueEvent = null;
+			KillNote clue = it.next();
+			if (tick - clue.tick >= CLUE_EVENT_WAIT)
+			{
+				it.remove();
+				onRolled(tracker.handleLoot(clue.name, 1, tick, levels));
+			}
 		}
 		if (araxxorDestroyTick >= 0 && araxxorGoneTick >= 0 && tick - araxxorGoneTick >= 2)
 		{
@@ -1767,6 +1885,11 @@ public class SkillingDrynessPlugin extends Plugin
 			if (araxxorLootTick < araxxorDestroyTick)
 			{
 				onRolled(tracker.handleLoot(ARAXXOR_DESTROY, 1, tick, levels));
+				if (araxxorKillCountedTick < araxxorDestroyTick)
+				{
+					// Still a kill (its kill count goes up): catching up from the count mustn't add it again
+					tracker.countActivity("Araxxor");
+				}
 			}
 			araxxorDestroyTick = -1;
 			araxxorGoneTick = -1;
@@ -1791,9 +1914,13 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		int tick = client.getTickCount();
 		runTracker.onLootMetadata(event.getName(), event.getMetadata());
-		if (event.getName().equals(pendingClueEvent))
+		for (java.util.Iterator<KillNote> it = pendingClueEvents.iterator(); it.hasNext(); )
 		{
-			pendingClueEvent = null;
+			if (it.next().name.equals(event.getName()))
+			{
+				it.remove();
+				break;
+			}
 		}
 		int amount = event.getAmount();
 		if (REWARD_SEARCH_EVENTS.contains(event.getName()))
@@ -1805,8 +1932,14 @@ public class SkillingDrynessPlugin extends Plugin
 			}
 			rewardMessages = 0;
 		}
-		onRolled(tracker.handleLoot(event.getName(), amount, tick, levels));
 		String model = RUN_EVENTS.get(event.getName());
+		if (model != null && runTracker.alreadyRolled(model))
+		{
+			// The same raid's reward claimed again (the chest outside the bank): its drops count, not a new roll
+			obtainedFromLoot(event.getItems(), tick);
+			return;
+		}
+		onRolled(tracker.handleLoot(event.getName(), amount, tick, levels));
 		if (model != null)
 		{
 			runTracker.onRewardRolled(model);
@@ -1942,7 +2075,8 @@ public class SkillingDrynessPlugin extends Plugin
 	@Subscribe
 	public void onScriptPreFired(ScriptPreFired event)
 	{
-		if (!tracksThisWorld())
+		if ((event.getScriptId() != ScriptID.NOTIFICATION_START && event.getScriptId() != ScriptID.NOTIFICATION_DELAY)
+			|| !tracksThisWorld())
 		{
 			return;
 		}
@@ -1985,11 +2119,8 @@ public class SkillingDrynessPlugin extends Plugin
 	@Subscribe
 	public void onScriptPostFired(ScriptPostFired event)
 	{
-		if (!tracksThisWorld())
-		{
-			return;
-		}
-		if (event.getScriptId() != ScriptID.COLLECTION_DRAW_LIST || tracker == null)
+		// The id first: scripts fire constantly
+		if (event.getScriptId() != ScriptID.COLLECTION_DRAW_LIST || tracker == null || !tracksThisWorld())
 		{
 			return;
 		}
@@ -2118,7 +2249,7 @@ public class SkillingDrynessPlugin extends Plugin
 				gameCounts.put(name, count);
 				dirty = true;
 				// A kill still waiting for its loot is in the game's count but not counted yet
-				catchUp(name, count, !pendingDeaths.isEmpty());
+				catchUp(name, count, !pendingDeaths.isEmpty() || !pendingServerLoot.isEmpty());
 			}
 		}
 	}
@@ -2163,9 +2294,9 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return;
 		}
-		// Drops are rare and matter most: saved straight away (only changed items are written)
+		// Drops are rare and matter most: saved at the end of this tick (once, for a chest with several items)
 		dirty = true;
-		saveProgress();
+		saveSoon = true;
 
 		// Common items (e.g. clue casket rewards) would post a line almost every time
 		if (config.chatOnObtain() && before.rolls > 0 && before.averageOneIn() >= config.chatMinOneIn())
@@ -2638,8 +2769,14 @@ public class SkillingDrynessPlugin extends Plugin
 			// Copy the progress so the Swing thread never reads state the client thread is changing
 			Map<String, ItemProgress> snapshot = new HashMap<>();
 			t.getProgress().forEach((item, progress) -> snapshot.put(item, progress.copy()));
-			lastModel = PanelModel.group(t, PanelModel.build(t, snapshot, new HashSet<>(t.getOwned()),
+			Set<String> owned = new HashSet<>(t.getOwned());
+			lastModel = PanelModel.group(t, PanelModel.build(t, snapshot, owned,
 				config.showUnrolled(), config.hideOwned()), t.getCurrentSources());
+			boolean hides = config.hideOwned();
+			// For the empty panel's message: items with rolls that are hidden because they're owned
+			boolean anyHidden = hides && snapshot.entrySet().stream()
+				.anyMatch(e -> e.getValue().rolls > 0 && owned.contains(e.getKey()));
+			SwingUtilities.invokeLater(() -> shown.setHidesOwned(hides, anyHidden));
 			rerender();
 		});
 	}

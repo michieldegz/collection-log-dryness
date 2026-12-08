@@ -106,10 +106,13 @@ public class RealDataFarmingTest
 	}
 
 	@Test
-	public void courierTaskIsOneRollWhateverTheRewardQuantity() throws Exception
+	public void anyPortTaskRollsSharkPaintOnce() throws Exception
 	{
 		DrynessTracker t = tracker();
+		// Wiki Bounty tasks: "1 in 36 from completing any Port Task"; the courier reward event no longer rolls it
 		t.handleLoot("Courier tasks", 2500, 1, LEVELS);
+		assertEquals(0, t.progressFor("Shark paint").rolls);
+		t.handleMessage("You have finished the Bounty: Giant crabs port task.", 2, LEVELS);
 		assertEquals(1, t.progressFor("Shark paint").rolls);
 	}
 

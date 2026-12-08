@@ -137,8 +137,11 @@ public class Batch2FixesTest
 		t.setMembersWorld(false);
 		t.handleMessage("You catch a swordfish.", 1, levels);
 		assertEquals(0, t.progressFor("Heron").rolls);
-		t.handleNpcKill("Obor", 10, 0, levels);
-		assertEquals(1, t.progressFor("Giant champion scroll").rolls);
+		t.handleNpcKill("Scurrius", 10, 0, levels);
+		assertEquals(1, t.progressFor("Scurrius' spine").rolls);
+		// Members' items on a free-to-play table don't roll there
+		t.handleNpcKill("Obor", 12, 0, levels);
+		assertEquals(0, t.progressFor("Giant champion scroll").rolls);
 		t.setMembersWorld(true);
 		t.handleMessage("You catch a swordfish.", 20, levels);
 		assertEquals(1, t.progressFor("Heron").rolls);
@@ -261,5 +264,56 @@ public class Batch2FixesTest
 		DrynessTracker t = tracker();
 		assertEquals(true, t.hasActivity("Hole in the wall"));
 		assertEquals(100, line(importOf(t, "Hole in the wall", 100), "Mystic hat (light)").getCount());
+	}
+
+	@Test
+	public void raidModelFixes()
+	{
+		java.util.Set<String> none = java.util.Collections.emptySet();
+		// TFA: no fragments once all four are owned
+		java.util.Set<String> fragments = new java.util.HashSet<>(RunRewards.TFA_FRAGMENTS);
+		for (String f : RunRewards.TFA_FRAGMENTS)
+		{
+			assertNull(RunRewards.tfa(4, 0.25, fragments).get(f));
+		}
+		// Fortis: missing armour pieces first
+		java.util.Set<String> twoPieces = new java.util.HashSet<>(java.util.Arrays.asList("Sunfire fanatic helm",
+			"Sunfire fanatic cuirass"));
+		double missingOne = RunRewards.fortis(12, twoPieces).get("Sunfire fanatic chausses");
+		double split = RunRewards.fortis(12, none).get("Sunfire fanatic chausses");
+		assertEquals(true, missingOne > 2.5 * split);
+		assertNull(RunRewards.fortis(12, twoPieces).get("Sunfire fanatic helm"));
+		assertEquals(110.0 / 4800, RunRewards.fortis(12, none).get("Uncut onyx"), 1e-12);
+		// ToA without points: thread and jewels still roll
+		Map<String, Double> toa = RunRewards.toa(300, 1, 0, 0, none);
+		assertEquals(0.1, toa.get("Thread of Elidinis"), 1e-12);
+		assertNull(toa.get("Tumeken's guardian"));
+		// CoX: two different common drops out of 33
+		Map<String, Double> cox = RunRewards.cox(30_000, 30_000, false, 1, -1);
+		assertEquals((1 - cox.get("Olmlet") * 53) * 2.0 / 33, cox.get("Dark relic"), 1e-12);
+	}
+
+	@Test
+	public void toaProtectionCountsEveryMode()
+	{
+		RunTracker rt = new RunTracker();
+		rt.onChat("Your completed Tombs of Amascut count is: 10.");
+		rt.onChat("Your completed Tombs of Amascut: Expert Mode count is: 5.");
+		java.util.function.IntUnaryOperator none = id -> 0;
+		// 15 completions: the thread's chance is at its best (3/10)
+		assertEquals(0.3, rt.chances(RunTracker.TOA, none, none, java.util.Collections.emptySet())
+			.get("Thread of Elidinis"), 1e-12);
+	}
+
+	@Test
+	public void tobRewardClaimedAgainIsTheSameRaid()
+	{
+		RunTracker rt = new RunTracker();
+		rt.onTobParty(5);
+		rt.onRewardRolled(RunTracker.TOB);
+		assertEquals(true, rt.alreadyRolled(RunTracker.TOB));
+		java.util.function.IntUnaryOperator none = id -> 0;
+		rt.onRegion(12613);
+		assertEquals(false, rt.alreadyRolled(RunTracker.TOB));
 	}
 }

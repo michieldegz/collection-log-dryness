@@ -99,6 +99,9 @@ LOOT_EVENTS = {
     'Herbiboar': 'Herbiboar',
     "Zombie Pirate's Locker": "Zombie Pirate's Locker",
     'Courier tasks': 'Courier tasks',
+    # LootTrackerPlugin names opened items after the item ("(port)" stripped for the reward bags)
+    'Huge port reward bag': 'Huge port reward bag',
+    'Forgotten lockbox': 'Forgotten lockbox',
     'Golem (sunstone)': 'Golem Crafting',
     'Fishing Trawler': 'Fishing Trawler',
     "Hunters' loot sack (basic)": "Hunters' loot sack (basic)",
@@ -826,6 +829,8 @@ CONTRIBUTION_ITEMS = {
     'The Hueycoatl': ['Dragon hunter wand', 'Tome of Earth (empty)', 'Hueycoatl hide', 'Huberte'],
     'Branda the Fire Queen': ['Fire element staff crown', 'Mystic vigour prayer scroll'],
     'Eldric the Ice King': ['Ice element staff crown', 'Deadeye prayer scroll'],
+    # wiki Yama: the unique roll and the dossier "scale with contribution"
+    'Yama': ['Soulflame horn', 'Oathplate helm', 'Oathplate chest', 'Oathplate legs', 'Dossier'],
     # wiki Scurrius: the pet is only rolled for the player who did the most damage
     'Scurrius': ['Scurry'],
 }

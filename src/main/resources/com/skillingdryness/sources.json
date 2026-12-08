@@ -4179,7 +4179,8 @@
     "Swift marlin",
     "Sailors' amulet",
     "Dragon cannon barrel",
-    "Angler's paint"
+    "Angler's paint",
+    "Shark paint"
    ],
    "triggers": [
     {
@@ -4512,15 +4513,18 @@
      "note": "Message seen in-game ('Charting complete: ...'). Wiki: sea charting rolls Soup at 1/30,000 per chart."
     },
     {
-     "pattern": "^You have finished the .+ port task",
+     "pattern": "You have finished the .+ port task",
      "label": "Port task",
      "rolls": {
       "Soup": {
        "oneIn": 4575
+      },
+      "Shark paint": {
+       "oneIn": 36
       }
      },
      "verified": false,
-     "note": "Soup per port task (courier and bounty): 1/(6000 - 2850/98 x (task level - 1)), from 1/6,000 to 1/3,150 (wiki 'Soup'). The task's level isn't in the message, so a level 50 task (1/4,575) is assumed. Message from the port-tasks plugin."
+     "note": "Soup per port task (courier and bounty): 1/(6000 - 2850/98 x (task level - 1)), from 1/6,000 to 1/3,150 (wiki 'Soup'). The task's level isn't in the message, so a level 50 task (1/4,575) is assumed. Message from the port-tasks plugin. Shark paint: wiki Bounty tasks, \"1 in 36 from completing any Port Task\" (courier and bounty tasks). The message is matched anywhere in the line, as the port-tasks hub plugin does (contains \"You have finished the \" and \"port task\")."
     },
     {
      "pattern": "^You reel in some salvage",
@@ -4633,9 +4637,20 @@
      },
      "verified": true,
      "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Merchant shipwreck 1/160,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Opulent salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table."
+    },
+    {
+     "npc": "Veiled kraken",
+     "label": "Veiled kraken",
+     "rolls": {
+      "Dragon cannon barrel": {
+       "oneIn": 500
+      }
+     },
+     "verified": true,
+     "note": "Wiki Veiled kraken: Dragon cannon barrel 1/500 (1/250 on a bounty task, not modelled); its main source."
     }
    ],
-   "note": "Soup uses FIXED rates (not level-scaled). Not covered (no verified message): port tasks 1/6000-1/3150, sea charting 1/30,000, trimming sails 1/120,000, shipwreck salvaging 1/800,000 (small) .. 1/160,000 (merchant) rolled on collecting salvage, Barracuda Trials Soup 1/16,000-1/3,000 by trial/rank. Barracuda Trials clog items (keys, fabric rolls, wind mote, Heart of Ithell) are GUARANTEED for beating a time - not random. Giant clam pearls depend on the item value you gave the clam - not random. Echo pearl (dolphins/orcas), Broken dragon hook (great white sharks), Dragon cannon barrel (veiled kraken) are also NPC combat drops - not covered. Ghostly sail fabric comes from a secret chest (Prison of Raeun) - not covered."
+   "note": "Soup uses fixed rates (not level-scaled); port tasks at the level-50 task rate (1/4,575). Port tasks, sea charting, trimming sails, shipwreck salvaging and Barracuda Trials are tracked (see each trigger and run_sources.json). Barracuda Trials clog items (keys, fabric rolls, wind mote, Heart of Ithell) are guaranteed for beating a time, not random. Giant clam pearls depend on the item value given to the clam, not random. Echo pearl, Broken dragon hook and Dragon cannon barrel are also rolled as creature drops (sailing_miscellaneous and the Veiled kraken here). Ghostly sail fabric is always in its chest (Prison of Raeun): guaranteed."
   },
   {
    "id": "shooting_stars",
@@ -9780,6 +9795,26 @@
      "note": "Rates from the OSRS Wiki drop tables."
     },
     {
+     "loot": "Forgotten lockbox",
+     "label": "Forgotten lockbox",
+     "rolls": {
+      "Oathplate chest": {
+       "oneIn": 403.0
+      },
+      "Oathplate helm": {
+       "oneIn": 403.0
+      },
+      "Oathplate legs": {
+       "oneIn": 403.0
+      },
+      "Oathplate shards": {
+       "oneIn": 3.66
+      }
+     },
+     "verified": true,
+     "note": "Rates from the OSRS Wiki drop tables."
+    },
+    {
      "npc": "Yama",
      "label": "Yama",
      "rolls": {
@@ -9815,7 +9850,14 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Rates shown are for doing all the damage: Soulflame horn, Oathplate helm, Oathplate chest, Oathplate legs, Dossier scale with your share of the damage on the boss.",
+     "contributionItems": [
+      "Soulflame horn",
+      "Oathplate helm",
+      "Oathplate chest",
+      "Oathplate legs",
+      "Dossier"
+     ]
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -9833,9 +9875,21 @@
     "Serpentine visage",
     "Tanzanite fang",
     "Zul-andra teleport",
-    "Uncut onyx"
+    "Uncut onyx",
+    "Zulrah's scales"
    ],
    "triggers": [
+    {
+     "loot": "Huge port reward bag",
+     "label": "Huge port reward bag",
+     "rolls": {
+      "Zulrah's scales": {
+       "oneIn": 75.0
+      }
+     },
+     "verified": true,
+     "note": "Rates from the OSRS Wiki drop tables."
+    },
     {
      "npc": "Zulrah",
      "label": "Zulrah",
@@ -13230,18 +13284,6 @@
    ],
    "triggers": [
     {
-     "loot": "Courier tasks",
-     "label": "Courier tasks",
-     "onePerEvent": true,
-     "rolls": {
-      "Shark paint": {
-       "oneIn": 36.0
-      }
-     },
-     "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
-    },
-    {
      "loot": "Martial salvage",
      "label": "Martial salvage",
      "rolls": {
@@ -15360,6 +15402,23 @@
      "rolls": {
       "Facility bottle (empty)": {
        "oneIn": 500.0
+      }
+     },
+     "verified": true,
+     "note": "Rates from the OSRS Wiki drop tables."
+    },
+    {
+     "loot": "Huge port reward bag",
+     "label": "Huge port reward bag",
+     "rolls": {
+      "Dragon cannonball": {
+       "oneIn": 37.5
+      },
+      "Dragon metal sheet": {
+       "oneIn": 225.0
+      },
+      "Dragon nails": {
+       "oneIn": 56.25
       }
      },
      "verified": true,

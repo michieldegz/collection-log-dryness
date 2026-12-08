@@ -73,14 +73,15 @@ you were.
 - **Runs:** the chance is worked out when the reward arrives, from the wiki's reward mechanics:
   - Barrows: brothers killed and reward potential.
   - Chambers of Xeric: your points and the team's (Challenge Mode dust and kit within the time limit).
-  - Theatre of Blood: team size, mode and your deaths. MVP points can't be seen, so your share is estimated.
+  - Theatre of Blood: team size, mode and your deaths. MVP points can't be seen, so your share is estimated. A reward
+    left in the vault and claimed outside the bank is the same raid, not another roll.
   - Tombs of Amascut: raid level, team size and your points, estimated from your own damage; other players are
     assumed to score like you.
   - Doom of Mokhaiotl: every delve level up to the one you claim. Fortis Colosseum: every wave you completed.
   - Maggot King: Open-stomach for the uniques, and every egg you pop for the pet, by egg type.
   - The Fractured Archive: team size and your share of the damage.
-- **Group bosses:** Nex, The Nightmare, The Hueycoatl and Royal Titans uniques, and the Scurrius pet (top damage
-  only), scale with your share of the damage, measured from your own and everyone's hits on the boss.
+- **Group bosses:** Nex, The Nightmare, The Hueycoatl and Royal Titans uniques, Yama's uniques and dossier, and the Scurrius pet
+  (top damage only), scale with your share of the damage, measured from your own and everyone's hits on the boss.
 - **Slayer:** on a Drakes, Wyrms, Hydras, Aquanites, Araxytes, Gryphons or Basilisks task, those monsters' on-task
   rates are used (read from the current task, like RuneLite's Slayer plugin).
 - **Awakened Desert Treasure II bosses:** the unique table is 3 times as likely, when the kill count message names the
@@ -90,7 +91,8 @@ you were.
 - **Reward searches:** a Big-search at Wintertodt, Tempoross or Guardians of the Rift counts every reward it gives.
 - **Pyramid Plunder:** chests and sarcophagi at the rate of the room you're in.
 - Nothing is counted on Leagues, Deadman, tournament, beta and other special worlds. On free-to-play worlds only
-  Obor, Bryophyta, their chests, Hill and Moss giants and beginner clues count (pets need membership).
+  Obor, Bryophyta, Scurrius, their chests, Hill and Moss giants and beginner clues count, without members' items (pets
+  need membership).
 
 - **Two clients:** each RuneLite keeps its own copy of the saved progress. Close the other client before logging the
   same account in elsewhere, or the older copy is saved over the newer one.

@@ -342,13 +342,17 @@ class DrynessPanel extends PluginPanel
 		box.add(row);
 
 		row.setToolTipText(tooltip(p, expandable, compact, item.isKills()));
-		JPopupMenu menu = itemMenu(item.getName(), null, p, item.isKills());
-		menu.addSeparator();
-		JMenuItem own = new JMenuItem(item.isOwned() ? "Mark as not in my collection log"
-			: "Mark as in my collection log" + (hidesOwned ? " (hide)" : ""));
-		own.addActionListener(e -> actions.setOwned(item.getName(), !item.isOwned()));
-		menu.add(own);
-		row.setComponentPopupMenu(menu);
+		boolean hides = hidesOwned;
+		row.setComponentPopupMenu(lazyMenu(() ->
+		{
+			JPopupMenu menu = itemMenu(item.getName(), null, p, item.isKills());
+			menu.addSeparator();
+			JMenuItem own = new JMenuItem(item.isOwned() ? "Mark as not in my collection log"
+				: "Mark as in my collection log" + (hides ? " (hide)" : ""));
+			own.addActionListener(e -> actions.setOwned(item.getName(), !item.isOwned()));
+			menu.add(own);
+			return menu;
+		}));
 		inherit(row);
 		if (expandable)
 		{
@@ -387,7 +391,7 @@ class DrynessPanel extends PluginPanel
 		row.setBorder(BorderFactory.createCompoundBorder(row.getBorder(), new EmptyBorder(1, 0, 1, 0)));
 		if (!ItemProgress.NO_BREAKDOWN.equals(activity.getLabel()))
 		{
-			row.setComponentPopupMenu(itemMenu(item, activity.getLabel(), itemProgress));
+			row.setComponentPopupMenu(lazyMenu(() -> itemMenu(item, activity.getLabel(), itemProgress)));
 			inherit(row);
 		}
 		return row;
@@ -502,6 +506,37 @@ class DrynessPanel extends PluginPanel
 		p.setOpaque(false);
 		p.setAlignmentX(Component.LEFT_ALIGNMENT);
 		return p;
+	}
+
+	/** A right-click menu built when it is first opened: building one per row on every redraw is slow. */
+	private static JPopupMenu lazyMenu(java.util.function.Supplier<JPopupMenu> build)
+	{
+		JPopupMenu menu = new JPopupMenu();
+		menu.addPopupMenuListener(new javax.swing.event.PopupMenuListener()
+		{
+			@Override
+			public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e)
+			{
+				if (menu.getComponentCount() == 0)
+				{
+					for (Component c : build.get().getComponents())
+					{
+						menu.add(c);
+					}
+				}
+			}
+
+			@Override
+			public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e)
+			{
+			}
+
+			@Override
+			public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e)
+			{
+			}
+		});
+		return menu;
 	}
 
 	private JPopupMenu itemMenu(String item, String activity, ItemProgress p)

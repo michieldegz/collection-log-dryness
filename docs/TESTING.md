@@ -123,8 +123,11 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | E33 | Wall beast | Kill a wall beast | Mystic hat (light) +1 under "Wall beast" |
 | E34 | Sepulchre lockpick | Search coffins on floors 1 and 3 | Lockpick rate 1/200 on floor 1, 1/90 on floor 3 |
 | E35 | Free-to-play world | Fish or mine on a free-to-play world | Nothing counts; Obor still does |
-| E36 | RuneLite profile switch | Switch RuneLite profile while logged in | The panel shows that profile's progress; switching back shows the first profile's unchanged |
 | E37 | 1,000+ clues | Open a casket of a tier with 1,000+ completions | That tier's items +1 (the Loot Tracker misses these counts) |
+| E38 | Port tasks | Finish a courier task and a bounty task | Shark paint +1 and Soup +1 for each, from "You have finished the ... port task." |
+| E39 | Sailing rewards | Open a Huge port reward bag; kill a Veiled kraken; open a Forgotten lockbox | Dragon cannonball/nails/metal sheet +1; Dragon cannon barrel +1; Oathplate pieces +1 |
+| E40 | ToB reclaim | Open the vault chest, leave the loot, claim it from the chest outside the bank | Raid items +1 once, not twice |
+| E41 | Pickpocketing | Pickpocket a Paladin a few times | No Paladin kills counted (only the pickpocket rolls) |
 
 ## Found in testing
 
