@@ -107,7 +107,8 @@ public interface SkillingDrynessConfig extends Config
 	@ConfigItem(
 		keyName = "dryCommand",
 		name = "!dry command",
-		description = "Type !dry <item> in chat to see how dry you are on it (only you see the answer)",
+		description = "Type !dry <item>, or just !dry for your driest item, in any chat. Others see what you typed; "
+			+ "only you see the answer",
 		position = 8
 	)
 	default boolean dryCommand()
@@ -117,7 +118,7 @@ public interface SkillingDrynessConfig extends Config
 
 	@ConfigItem(
 		keyName = "checkInCollectionLog",
-		name = "Dryness on collection log Check",
+		name = "Dryness when you Check a log item",
 		description = "When you Check an item in the collection log, post how dry you are on it",
 		position = 9
 	)
@@ -129,8 +130,9 @@ public interface SkillingDrynessConfig extends Config
 	@ConfigItem(
 		keyName = "catchUpFromCounts",
 		name = "Add missed rolls from game counts",
-		description = "When the game shows a kill, lap or chest count that is higher than what is tracked (e.g. kills "
-			+ "from before you installed the plugin, or on mobile), add the difference as earlier rolls",
+		description = "When the game shows a kill, lap, chest or clue count that is higher than what is tracked (from "
+			+ "before you installed the plugin, or on mobile), add the difference as earlier rolls. Only for items the "
+			+ "collection log shows you don't have; skilling without a count can't be filled in",
 		position = 10
 	)
 	default boolean catchUpFromCounts()

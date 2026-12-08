@@ -65,7 +65,7 @@ final class Dialogs
 				activity.setSelectedItem(o);
 			}
 		}
-		JSpinner count = new JSpinner(new SpinnerNumberModel(1000L, 1L, 100_000_000L, 100L));
+		JSpinner count = new JSpinner(new SpinnerNumberModel(0L, 0L, 100_000_000L, 100L));
 		JSpinner level = new JSpinner(new SpinnerNumberModel(99, 1, 99, 1));
 		JLabel levelLabel = new JLabel("Level at the time");
 		Runnable updateLevel = () ->
@@ -94,12 +94,12 @@ final class Dialogs
 		c.gridy = 3;
 		c.gridwidth = 2;
 		form.add(new JLabel("<html><body style='width:260px'>Only enter rolls since your last " + item
-			+ " (all of them if you never had it). If your level changed during the grind, use an average."
-			+ "</body></html>"), c);
+			+ " (all of them if you never had it). If your level changed during the grind, use an average. Not sure "
+			+ "how many? For skilling, divide the experience you gained by the experience per action.</body></html>"), c);
 
 		int result = JOptionPane.showConfirmDialog(parent, form, "Add earlier rolls: " + item,
 			JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-		if (result == JOptionPane.OK_OPTION)
+		if (result == JOptionPane.OK_OPTION && ((Number) count.getValue()).longValue() > 0)
 		{
 			onOk.accept(new EarlierRolls((DrynessTracker.ActivityOption) activity.getSelectedItem(),
 				((Number) count.getValue()).longValue(), (Integer) level.getValue()));
@@ -139,9 +139,10 @@ final class Dialogs
 		List<JCheckBox> boxes = new ArrayList<>();
 		for (DrynessTracker.ImportCandidate c : candidates)
 		{
-			String text = c.getItem() + " · " + c.getLabel() + " · " + Format.rolls(c.getCount()) + " ("
-				+ c.getOrigin() + ")" + (c.isAlreadyHave() ? " (you already have it)" : "")
-				+ (c.isTypicalRate() ? " (at a typical rate: the chance depends on each run)" : "")
+			String text = c.getItem() + " · " + c.getLabel() + " · " + Format.rolls(c.getCount())
+				+ (c.isAlreadyHave() ? " (you already have it)" : "")
+				+ (c.isNotSeenInLog() ? " (open its collection log page first: it isn't known if you have it)" : "")
+				+ (c.isTypicalRate() ? " (estimated: past runs' points, team or kill counts aren't known)" : "")
 				+ (c.isRemovedBefore() ? " (you removed these before)" : "");
 			JCheckBox box = new JCheckBox(text, c.suggested());
 			boxes.add(box);
@@ -155,14 +156,23 @@ final class Dialogs
 		}
 
 		JPanel content = new JPanel(new BorderLayout(0, 6));
-		content.add(new JLabel("<html><body style='width:420px'>Ticked lines are added as earlier rolls. Items you "
-			+ "already have are unticked: ticking them adds the count to their lifetime total only, because the "
-			+ "rolls since your last drop are unknown. RuneLite's Loot Tracker doesn't save kills that dropped nothing, so "
+		content.add(new JLabel("<html><body style='width:420px'>Ticked lines are added as earlier rolls (counts from "
+			+ "the Loot Tracker, the collection log and kill-count messages). Items you already have are unticked: "
+			+ "ticking them adds the count to their lifetime total only, because the rolls since your last drop are "
+			+ "unknown. Items whose collection log page you haven't opened are unticked too. RuneLite's Loot Tracker doesn't save kills that dropped nothing, so "
 			+ "for monsters that can drop nothing (e.g. jellies) its counts are a minimum.</body></html>"),
 			BorderLayout.NORTH);
 		JScrollPane scroll = new JScrollPane(rows);
 		scroll.setPreferredSize(new Dimension(520, 360));
 		content.add(scroll, BorderLayout.CENTER);
+		JPanel all = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
+		javax.swing.JButton tickAll = new javax.swing.JButton("Tick all");
+		tickAll.addActionListener(e -> boxes.forEach(b -> b.setSelected(true)));
+		javax.swing.JButton tickNone = new javax.swing.JButton("Tick none");
+		tickNone.addActionListener(e -> boxes.forEach(b -> b.setSelected(false)));
+		all.add(tickAll);
+		all.add(tickNone);
+		content.add(all, BorderLayout.SOUTH);
 
 		int result = JOptionPane.showConfirmDialog(parent, content, "Import earlier rolls",
 			JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);

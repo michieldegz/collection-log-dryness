@@ -60,9 +60,8 @@ class CollectionLogOverlay extends WidgetItemOverlay
 		int y = r.y + r.height;
 		graphics.setColor(Color.BLACK);
 		graphics.drawString(text, x + 1, y + 1);
-		// Green while luckier than most, then yellow, red when drier than 90% of players
-		graphics.setColor(chance < 0.5 ? new Color(120, 220, 120) : chance < 0.9 ? new Color(240, 210, 90)
-			: new Color(240, 100, 90));
+		// The same colours as the panel and info boxes
+		graphics.setColor(DrynessPanel.colorFor(chance));
 		graphics.drawString(text, x, y);
 	}
 }

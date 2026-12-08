@@ -122,7 +122,8 @@ class DrynessPanel extends PluginPanel
 
 		JPanel buttons = new JPanel(new GridLayout(1, 3, 4, 0));
 		buttons.add(button("Expand", "Expand everything", actions::expandAll));
-		buttons.add(button("Collapse", "Collapse everything", actions::collapseAll));
+		buttons.add(button("Collapse", "Collapse everything. Auto-expand won't reopen them until you open them again",
+			actions::collapseAll));
 		buttons.add(button("Import…", "Import earlier kill counts from the Loot Tracker and your collection log",
 			actions::importCounts));
 		top.add(buttons, BorderLayout.SOUTH);
@@ -246,8 +247,8 @@ class DrynessPanel extends PluginPanel
 		}
 		else
 		{
-			lines.add(new Line(Format.count(p.rolls, item.isKills() ? "kill" : "roll") + " · avg "
-				+ Format.oneInRounded(p.averageOneIn()), Color.WHITE, null));
+			lines.add(new Line(Format.count(p.rolls, item.isKills() ? "kill" : "roll") + " · about "
+				+ Format.oneInRounded(p.averageOneIn()) + " each", Color.WHITE, null));
 			lines.add(new Line(Format.rate(p.expected) + " rate · " + Format.percent(p.chanceToHaveByNow())
 				+ " would have it", colorFor(p.chanceToHaveByNow()), null));
 		}
@@ -351,7 +352,7 @@ class DrynessPanel extends PluginPanel
 		lines.add(new Line(title, titleColor, FontManager.getRunescapeBoldFont()));
 		if (!compact)
 		{
-			lines.add(new Line(subtitle + " · driest", Color.GRAY, null));
+			lines.add(new Line(subtitle + " · driest item:", Color.GRAY, null));
 		}
 		JPanel row = row(indent, iconItem, HEADER_ICON, HEADER_ICON, PERCENT_COLUMN, lines);
 
@@ -455,11 +456,20 @@ class DrynessPanel extends PluginPanel
 		{
 			menu.addSeparator();
 			JMenuItem reset = new JMenuItem("Reset " + item);
-			reset.addActionListener(e -> actions.reset(item));
+			reset.addActionListener(e ->
+			{
+				String what = p == null || p.rolls == 0 ? "" : " This clears " + Format.count(p.rolls, "roll")
+					+ " since your last drop and can't be undone.";
+				if (javax.swing.JOptionPane.showConfirmDialog(this, "Reset " + item + "?" + what, "Reset " + item,
+					javax.swing.JOptionPane.OK_CANCEL_OPTION) == javax.swing.JOptionPane.OK_OPTION)
+				{
+					actions.reset(item);
+				}
+			});
 			menu.add(reset);
 		}
 		menu.addSeparator();
-		JMenuItem report = new JMenuItem("Report a problem with this item…");
+		JMenuItem report = new JMenuItem("Report a problem with this item (opens GitHub)…");
 		report.addActionListener(e -> LinkBrowser.browse(issueUrl(item, activity, p)));
 		menu.add(report);
 		return menu;
@@ -495,8 +505,8 @@ class DrynessPanel extends PluginPanel
 		if (compact && p != null && p.rolls > 0)
 		{
 			// What compact mode leaves out of the row
-			tip.append(escape(Format.count(p.rolls, kills ? "kill" : "roll") + " · avg "
-				+ Format.oneInRounded(p.averageOneIn()))).append("<br>")
+			tip.append(escape(Format.count(p.rolls, kills ? "kill" : "roll") + " · about "
+				+ Format.oneInRounded(p.averageOneIn()) + " each")).append("<br>")
 				.append(escape(Format.rate(p.expected) + " rate · " + Format.percent(p.chanceToHaveByNow())
 					+ " would have it"));
 			if (expandable || !p.history.isEmpty())
@@ -506,8 +516,8 @@ class DrynessPanel extends PluginPanel
 		}
 		if (expandable)
 		{
-			tip.append("Click to show where your rolls came from.<br>The %s per source don't add up: the total is "
-				+ "1 − (1 − a)(1 − b)…");
+			tip.append("Click to see where your rolls came from.<br>Each line's % is for that activity alone, so they "
+				+ "don't add up to the total.");
 		}
 		if (p != null && !p.history.isEmpty())
 		{

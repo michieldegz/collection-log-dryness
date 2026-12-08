@@ -714,12 +714,25 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return;
 		}
-		if (tracker.getLogSeen().isEmpty())
+		long unseen = tracker.getProgress().entrySet().stream()
+			.filter(e -> e.getValue().rolls > 0 && !tracker.getLogSeen().contains(e.getKey()))
+			.count();
+		if (tracker.getLogSeen().isEmpty() || unseen > 0)
 		{
 			chatMessageManager.queue(QueuedMessage.builder()
 				.type(ChatMessageType.CONSOLE)
-				.runeLiteFormattedMessage("Collection Log Dryness: open your collection log pages once, so rolls from "
-					+ "before you installed the plugin can be added for the items you don't have yet.")
+				.runeLiteFormattedMessage("Collection Log Dryness: open each collection log page you're working on once "
+					+ "(bosses, Slayer, clues...)" + (unseen > 0 ? ": " + unseen + " items with rolls haven't been seen yet" : "")
+					+ ". Then items you already have are hidden, and earlier kills can be added for the others.")
+				.build());
+		}
+		if ("false".equals(configManager.getConfiguration("runelite", "loottrackerplugin")))
+		{
+			// Chests, caskets, crates, reward pools and pickpockets are counted from its events
+			chatMessageManager.queue(QueuedMessage.builder()
+				.type(ChatMessageType.CONSOLE)
+				.runeLiteFormattedMessage("Collection Log Dryness: turn on RuneLite's Loot Tracker plugin, or clue "
+					+ "caskets, chests, raids and reward pools won't be counted.")
 				.build());
 		}
 		Map<String, Long> counts = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);

@@ -161,6 +161,9 @@ public class DrynessTracker
 		/** The player removed these earlier rolls before. */
 		@Getter
 		final boolean removedBefore;
+		/** The item's collection log slot hasn't been read: the player may have it. */
+		@Getter
+		boolean notSeenInLog;
 
 		ImportCandidate(String item, String label, long count, double p, boolean alreadyHave, String origin)
 		{
@@ -183,7 +186,7 @@ public class DrynessTracker
 		/** Ticked in the Import dialog unless there's a reason to look first. */
 		public boolean suggested()
 		{
-			return !alreadyHave && !typicalRate && !removedBefore;
+			return !alreadyHave && !typicalRate && !removedBefore && !notSeenInLog;
 		}
 	}
 
@@ -1564,11 +1567,14 @@ public class DrynessTracker
 					}
 					boolean have = isOwned(item) || (got != null && got.stream().anyMatch(item::equalsIgnoreCase));
 					// Past rolls weren't at 200m experience (15x pet chance), whatever the player has now
-					result.add(new ImportCandidate(item, trigger.label, missing, probability(roll.getValue(), past),
+					ImportCandidate candidate = new ImportCandidate(item, trigger.label, missing,
+						probability(roll.getValue(), past),
 						// Group bosses (team kills) and kill-count scaled rates can't be known for past kills either
 						have, origin, trigger.definition.computed != null || trigger.definition.contributionItems != null
 							|| trigger.definition.badLuckProtection != null,
-						importedCounts.containsKey(item + "|" + trigger.label + DISMISSED)));
+						importedCounts.containsKey(item + "|" + trigger.label + DISMISSED));
+					candidate.notSeenInLog = !have && !logSeen.contains(item);
+					result.add(candidate);
 				}
 			}
 		}
