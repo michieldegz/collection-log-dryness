@@ -328,13 +328,16 @@ public class RunRewardsTest
 	public void groupBossUniquesScaleWithTheDamageShare() throws Exception
 	{
 		RunTracker run = new RunTracker();
-		run.onHit("Nex", 300, true, false);
-		run.onHit("Nex", 700, false, false);
+		run.onHit("Nex", 300, true, false, false, 1);
+		run.onHit("Nex", 700, false, true, false, 1);
+		run.onHit("Nex", 500, false, false, false, 1);
 		assertEquals(0.3, run.contribution("Nex"), 1e-12);
-		run.onHit("Branda the Fire Queen", 100, true, false);
-		run.onHit("Eldric the Ice King", 300, false, false);
+		run.onHit("Branda the Fire Queen", 100, true, false, false, 1);
+		run.onHit("Eldric the Ice King", 300, false, true, false, 1);
 		assertEquals("both Titans together", 0.25, run.contribution("Eldric the Ice King"), 1e-12);
-		run.onBossLoot("Nex");
+		run.onBossLoot("Nex", 10);
+		assertEquals("still this fight right after the loot", 0.3, run.contribution("Nex"), 1e-12);
+		run.onHit("Nex", 50, true, false, false, 100);
 		assertEquals("next fight starts from zero", 1, run.contribution("Nex"), 1e-12);
 
 		DrynessTracker t;

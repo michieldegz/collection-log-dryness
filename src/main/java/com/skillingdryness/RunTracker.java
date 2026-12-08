@@ -62,6 +62,9 @@ class RunTracker
 
 	/** Fight -> {own damage, all damage}. */
 	private final Map<String, long[]> fightDamage = new HashMap<>();
+	/** Fight -> tick its loot came; hits more than FIGHT_END_DELAY ticks later are a new fight. */
+	private final Map<String, Integer> fightEnded = new HashMap<>();
+	private static final int FIGHT_END_DELAY = 10;
 	/** The Fractured Archive: own and all damage on NPCs during the raid. */
 	private final long[] tfaDamage = new long[2];
 
@@ -129,6 +132,7 @@ class RunTracker
 	void reset()
 	{
 		fightDamage.clear();
+		fightEnded.clear();
 		tfaDamage[0] = 0;
 		tfaDamage[1] = 0;
 		tobHard = false;
@@ -232,15 +236,23 @@ class RunTracker
 		for (int i = 0; i < BT_COUNT_VARPS.length; i++)
 		{
 			int count = varp.applyAsInt(BT_COUNT_VARPS[i]);
-			if (btCounts[i] >= 0 && count > btCounts[i])
+			if (btCounts[i] >= 0 && count > btCounts[i] && btRank > 0)
 			{
+				// Only after a run was seen (a count that loads after login isn't a completion)
 				btTrialCompleted = i;
 				completed = true;
 			}
 			btCounts[i] = count;
 		}
+		if (completed && rank == 0)
+		{
+			// Read by chances() right after; the next run sets it again
+			pendingRankClear = true;
+		}
 		return completed;
 	}
+
+	private boolean pendingRankClear;
 
 	/** The player's map region, every tick. A new Theatre of Blood run starts in the Maiden's room. */
 	void onRegion(int region)
@@ -260,6 +272,7 @@ class RunTracker
 
 	void onLocalPlayerDeath()
 	{
+		endFights();
 		if (TOB_REGIONS.contains(lastRegion))
 		{
 			tobDeaths++;
@@ -272,15 +285,23 @@ class RunTracker
 	 *
 	 * @param inFractured whether the player is in a Fractured Archive raid
 	 */
-	void onHit(String npcName, int amount, boolean mine, boolean inFractured)
+	void onHit(String npcName, int amount, boolean mine, boolean others, boolean inFractured, int tick)
 	{
-		if (amount <= 0 || npcName == null)
+		// Only players' hits: heals, venom, poison and burn splats aren't anyone's share
+		if (amount <= 0 || npcName == null || (!mine && !others))
 		{
 			return;
 		}
 		String fight = CONTRIBUTION_FIGHTS.get(npcName.toLowerCase(java.util.Locale.ROOT));
 		if (fight != null)
 		{
+			Integer ended = fightEnded.get(fight);
+			if (ended != null && tick - ended > FIGHT_END_DELAY)
+			{
+				// A new fight
+				fightEnded.remove(fight);
+				fightDamage.remove(fight);
+			}
 			long[] d = fightDamage.computeIfAbsent(fight, k -> new long[2]);
 			d[1] += amount;
 			if (mine)
@@ -306,14 +327,40 @@ class RunTracker
 		return d == null || d[1] <= 0 ? 1 : (double) d[0] / d[1];
 	}
 
-	/** After a group boss's loot was rolled: the next fight starts from zero. */
-	void onBossLoot(String npcName)
+	/**
+	 * After a group boss's loot was rolled: the next fight starts from zero. Not straight away: both Royal Titans
+	 * drop loot for one fight.
+	 */
+	void onBossLoot(String npcName, int tick)
 	{
 		String fight = npcName == null ? null : CONTRIBUTION_FIGHTS.get(npcName.toLowerCase(java.util.Locale.ROOT));
 		if (fight != null)
 		{
+			fightEnded.putIfAbsent(fight, tick);
+		}
+	}
+
+	/** The player died, or a boss left without dying: that fight's damage doesn't belong to the next one. */
+	void endFights()
+	{
+		fightDamage.clear();
+		fightEnded.clear();
+	}
+
+	void onBossGone(String npcName)
+	{
+		String fight = npcName == null ? null : CONTRIBUTION_FIGHTS.get(npcName.toLowerCase(java.util.Locale.ROOT));
+		if (fight != null && !fightEnded.containsKey(fight))
+		{
 			fightDamage.remove(fight);
 		}
+	}
+
+	/** Entering a Fractured Archive raid: earlier raids' damage doesn't count. */
+	void onFracturedStart()
+	{
+		tfaDamage[0] = 0;
+		tfaDamage[1] = 0;
 	}
 
 	/** A hitsplat the player dealt to an NPC: in the Tombs of Amascut damage earns room points. */
@@ -483,7 +530,15 @@ class RunTracker
 			case MAGGOT_STOMACH:
 				return RunRewards.maggotStomach();
 			case BARRACUDA_TRIAL:
-				return RunRewards.barracudaTrial(btTrialCompleted, btRank, BT_SOUP, BT_PAINT);
+			{
+				Map<String, Double> c = RunRewards.barracudaTrial(btTrialCompleted, btRank, BT_SOUP, BT_PAINT);
+				if (pendingRankClear)
+				{
+					btRank = 0;
+					pendingRankClear = false;
+				}
+				return c;
+			}
 			case FOUNTAIN_OF_RUNE:
 				return Collections.singletonMap("Amulet of eternal glory", 1.0 / 25_000);
 			case HOUSE_ON_THE_HILL:

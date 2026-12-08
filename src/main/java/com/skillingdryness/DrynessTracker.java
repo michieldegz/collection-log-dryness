@@ -1539,7 +1539,9 @@ public class DrynessTracker
 					boolean have = isOwned(item) || (got != null && got.stream().anyMatch(item::equalsIgnoreCase));
 					// Past rolls weren't at 200m experience (15x pet chance), whatever the player has now
 					result.add(new ImportCandidate(item, trigger.label, missing, probability(roll.getValue(), past),
-						have, origin, trigger.definition.computed != null,
+						// Group bosses (team kills) and kill-count scaled rates can't be known for past kills either
+						have, origin, trigger.definition.computed != null || trigger.definition.contributionItems != null
+							|| trigger.definition.badLuckProtection != null,
 						importedCounts.containsKey(item + "|" + trigger.label + DISMISSED)));
 				}
 			}

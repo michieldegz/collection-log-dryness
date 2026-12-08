@@ -62,8 +62,10 @@ import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.ScriptID;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.callback.ClientThread;
@@ -170,9 +172,12 @@ public class SkillingDrynessPlugin extends Plugin
 	private static final int ROLL_WINDOW = 5;
 	private static final int DEDUPE_WINDOW = 10;
 	private static final String DRY_COMMAND = "!dry";
-	/** Amulet of glory with 0-5 charges, trimmed or not (6 is full and doesn't roll). */
-	private static final Pattern CHARGEABLE_GLORY = Pattern.compile("^Amulet of glory(?: ?\\(t\\))?(?: ?\\(t?[1-5]\\))?$",
-		Pattern.CASE_INSENSITIVE);
+	/** Amulets of glory with 0-5 charges, trimmed or not (6 charges is full and doesn't roll). */
+	private static final Set<Integer> CHARGEABLE_GLORIES = new HashSet<>(Arrays.asList(ItemID.AMULET_OF_GLORY,
+		ItemID.AMULET_OF_GLORY_1, ItemID.AMULET_OF_GLORY_2, ItemID.AMULET_OF_GLORY_3, ItemID.AMULET_OF_GLORY_4,
+		ItemID.AMULET_OF_GLORY_5, ItemID.TRAIL_AMULET_OF_GLORY, ItemID.TRAIL_AMULET_OF_GLORY_1,
+		ItemID.TRAIL_AMULET_OF_GLORY_2, ItemID.TRAIL_AMULET_OF_GLORY_3, ItemID.TRAIL_AMULET_OF_GLORY_4,
+		ItemID.TRAIL_AMULET_OF_GLORY_5));
 	/** Loot Tracker events whose chances come from the run: the run is over once they are rolled. */
 	private static final Map<String, String> RUN_EVENTS = new HashMap<>();
 
@@ -264,6 +269,9 @@ public class SkillingDrynessPlugin extends Plugin
 	private volatile boolean panelStale = true;
 	private final RunTracker runTracker = new RunTracker();
 	private int lastStomachTick = -100;
+	/** In a Fractured Archive raid (any party slot varbit set). */
+	private boolean inFractured;
+	private int lastGloryTick = -1;
 
 	private static final class PendingDeath
 	{
@@ -316,14 +324,25 @@ public class SkillingDrynessPlugin extends Plugin
 		@Override
 		public long killCount(String npc)
 		{
+			long best = -1;
 			for (Map.Entry<String, Long> e : gameCounts.entrySet())
 			{
 				if (e.getKey().equalsIgnoreCase(npc) || ("the " + e.getKey()).equalsIgnoreCase(npc))
 				{
-					return e.getValue();
+					best = Math.max(best, e.getValue());
 				}
 			}
-			return -1;
+			// RuneLite's chat commands plugin saves the last count it saw, lower-case and without "The"
+			String name = npc.toLowerCase(Locale.ROOT);
+			for (String key : new String[]{name, name.startsWith("the ") ? name.substring(4) : "the " + name})
+			{
+				String saved = configManager.getRSProfileConfiguration(CORE_KILLCOUNT_GROUP, key);
+				if (saved != null && saved.trim().matches("\\d+"))
+				{
+					best = Math.max(best, Long.parseLong(saved.trim()));
+				}
+			}
+			return best;
 		}
 
 		@Override
@@ -784,6 +803,16 @@ public class SkillingDrynessPlugin extends Plugin
 		if (tracksThisWorld())
 		{
 			runTracker.onRegion(currentRegion());
+			boolean inRaid = false;
+			for (int id = VarbitID.TFA_CLIENT_P0; id <= VarbitID.TFA_CLIENT_P7 && !inRaid; id++)
+			{
+				inRaid = client.getVarbitValue(id) > 0;
+			}
+			if (inRaid && !inFractured)
+			{
+				runTracker.onFracturedStart();
+			}
+			inFractured = inRaid;
 		}
 		readAdventureLogOwner();
 		processXpDrops();
@@ -981,9 +1010,12 @@ public class SkillingDrynessPlugin extends Plugin
 			return;
 		}
 
-		if (message.startsWith("You hold your jewellery against the fountain")
+		if ((message.startsWith("You hold your jewellery against the fountain")
 			|| message.startsWith("The power of the fountain is transferred into an amulet of eternal glory"))
+			&& lastGloryTick != tick)
 		{
+			// Both messages can come for one charge
+			lastGloryTick = tick;
 			onRolled(tracker.handleComputed(RunTracker.FOUNTAIN_OF_RUNE, chargeableGlories(), tick, levels));
 		}
 
@@ -1057,7 +1089,7 @@ public class SkillingDrynessPlugin extends Plugin
 			return;
 		}
 		onRolled(tracker.handleNpcKill(npc.getName(), tick, currentRegion(), levels));
-		runTracker.onBossLoot(npc.getName());
+		runTracker.onBossLoot(npc.getName(), tick);
 		obtainedFromLoot(event.getItems(), tick);
 	}
 
@@ -1079,7 +1111,7 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			// Everyone's hits count towards the damage share at group bosses and in the Fractured Archive
 			runTracker.onHit(((NPC) event.getActor()).getName(), event.getHitsplat().getAmount(),
-				event.getHitsplat().isMine(), client.getVarbitValue(VarbitID.TFA_CLIENT_P0) > 0);
+				event.getHitsplat().isMine(), event.getHitsplat().isOthers(), inFractured, client.getTickCount());
 		}
 		if (event.getActor() instanceof NPC && event.getHitsplat().isMine())
 		{
@@ -1094,6 +1126,14 @@ public class SkillingDrynessPlugin extends Plugin
 	public void onVarbitChanged(VarbitChanged event)
 	{
 		if (tracker == null || !tracksThisWorld() || client.getGameState() != GameState.LOGGED_IN)
+		{
+			return;
+		}
+		int varp = event.getVarpId();
+		if (event.getVarbitId() != VarbitID.SAILING_BT_IN_TRIAL
+			&& varp != VarPlayerID.SAILING_BT_TRIAL_TEMPOR_TANTRUM_COMPLETED
+			&& varp != VarPlayerID.SAILING_BT_TRIAL_JUBBLY_JIVE_COMPLETED
+			&& varp != VarPlayerID.SAILING_BT_TRIAL_GWENITH_GLIDE_COMPLETED)
 		{
 			return;
 		}
@@ -1112,6 +1152,8 @@ public class SkillingDrynessPlugin extends Plugin
 		if (!npc.isDead())
 		{
 			engaged.remove(npc.getIndex());
+			// A group boss that left without dying (the player left, or the boss reset)
+			runTracker.onBossGone(npc.getName());
 		}
 	}
 
@@ -1842,8 +1884,9 @@ public class SkillingDrynessPlugin extends Plugin
 			}
 			for (Item item : container.getItems())
 			{
-				if (item.getId() > 0 && CHARGEABLE_GLORY.matcher(itemName(item.getId())).matches())
+				if (CHARGEABLE_GLORIES.contains(item.getId()))
 				{
+					// Unnoted only (noted ones are other ids), each counts once
 					count += item.getQuantity();
 				}
 			}
