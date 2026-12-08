@@ -228,8 +228,8 @@ EXCLUDED_DROP_SOURCES = {
 }
 
 # Bosses whose loot is shared or goes to one player in a group: the rate is per kill where you receive loot
-DT2_AWAKENED = ('Awakened kills (from an awakener\'s orb) use the same NPC name; their higher unique rates are '
-                'not modelled.')
+DT2_AWAKENED = ('Awakened kills (from an awakener\'s orb) use the same NPC name; the kill count message tells them '
+                'apart.')
 NPC_NOTES = {
     'Duke Sucellus': DT2_AWAKENED, 'The Leviathan': DT2_AWAKENED, 'The Whisperer': DT2_AWAKENED,
     'Vardorvis': DT2_AWAKENED,
@@ -679,8 +679,10 @@ for trigger, per_item in found.items():
                 resolved[key][item] = (t['p'], t['table'])
 
 generated_items = {item for per_item in resolved.values() for item in per_item}
+RUN_ITEMS = set().union(*RUN_SOURCE_ITEMS.values()) if RUN_SOURCE_ITEMS else set()
 for item in all_items:
-    if item in covered or item in generated_items:
+    # Items rolled by a run model (run_sources.json) are tracked even when their section isn't a run section
+    if item in covered or item in generated_items or item in RUN_ITEMS:
         continue
     if item in ITEM_REASONS:
         untracked[ITEM_REASONS[item]].add(item)
@@ -1086,6 +1088,8 @@ with open(report_path, 'w', encoding='utf-8') as f:
     f.write('\n## Items without a usable source\n\n')
     f.write('Items in tracked sections that no trigger rolls for, grouped by the first reason found.\n\n')
     for reason, items in sorted(untracked.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        if not items:
+            continue
         f.write('### %s (%d)\n\n%s\n\n' % (reason, len(items), ', '.join(sorted(items))))
     f.write('## Location-specific drops that were dropped\n\n')
     f.write('Drops that only come from a location variant of an NPC\'s drop table (e.g. `Jelly#Wilderness Slayer '
@@ -1097,8 +1101,10 @@ with open(report_path, 'w', encoding='utf-8') as f:
     f.write('- Elite and master clue items: Mimic bonus loot is not counted (rolled per Mimic kill, only with '
             'Mimics enabled) except the Ring of 3rd Age and the 3rd age pieces, which are rolled per Mimic kill. The regular casket draws are counted.\n')
     f.write('- Fight Caves and Inferno: the pets are tracked per completion; the capes are guaranteed.\n')
-    f.write('- Location-specific drops of items that also drop from the NPC\'s default table use the default rate '
-            'everywhere (%d wiki rows).\n' % variant_stats['location rows ignored: item also on the default table'])
+    f.write('- Location-specific drops: their rate is used inside the location\'s regions (%d tables), replacing the '
+            'default rate there. Where a location\'s table has the same item at the default table\'s rate, the row is '
+            'not repeated (%d wiki rows).\n' % (variant_stats['location rows with their own rate inside their regions'],
+                                                 variant_stats['location rows ignored: item also on the default table']))
 
 n_triggers = sum(len(s['triggers']) for s in out['sources'])
 print('sources', len(out['sources']), 'triggers', n_triggers,

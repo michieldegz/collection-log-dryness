@@ -721,6 +721,23 @@ public class DrynessTracker
 		return driest;
 	}
 
+	/** Whether any trigger can roll this item (a source can list items nothing rolls, e.g. bought ones). */
+	public boolean canRoll(String item)
+	{
+		if (rollable == null)
+		{
+			Set<String> all = new HashSet<>();
+			for (CompiledTrigger t : allTriggers())
+			{
+				all.addAll(t.definition.rolls.keySet());
+			}
+			rollable = all;
+		}
+		return rollable.contains(item);
+	}
+
+	private Set<String> rollable;
+
 	public boolean isTracked(String itemName)
 	{
 		return canonicalName(itemName) != null;
@@ -1765,6 +1782,24 @@ public class DrynessTracker
 	/** The most rolls imported or entered for any item of this activity. */
 
 	/** Every activity that can roll this item, for entering earlier rolls by hand. */
+	/** An outfit piece's rate when it is the piece that can come next: the set's chance, not the average. */
+	private static RollDefinition pieceRate(TriggerDefinition d, String item, RollDefinition roll)
+	{
+		if (d.pieceSets != null)
+		{
+			for (TriggerDefinition.PieceSet set : d.pieceSets)
+			{
+				if (set.items != null && set.items.contains(item) && set.oneIn > 0)
+				{
+					RollDefinition r = new RollDefinition();
+					r.oneIn = set.anyUnowned ? set.oneIn * set.items.size() : set.oneIn;
+					return r;
+				}
+			}
+		}
+		return roll;
+	}
+
 	public List<ActivityOption> activitiesFor(String itemName)
 	{
 		String item = canonicalName(itemName);
@@ -1774,7 +1809,8 @@ public class DrynessTracker
 			RollDefinition roll = trigger.definition.rolls.get(item);
 			if (roll != null)
 			{
-				options.putIfAbsent(trigger.label, new ActivityOption(trigger.label, roll));
+				options.putIfAbsent(trigger.label, new ActivityOption(trigger.label, pieceRate(trigger.definition, item,
+					roll)));
 			}
 		}
 		return new ArrayList<>(options.values());

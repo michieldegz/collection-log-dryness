@@ -95,7 +95,7 @@ import net.runelite.client.util.Text;
 @Slf4j
 @PluginDescriptor(
 	name = "Collection Log Dryness",
-	description = "How dry you are on every collection log item: pets, bosses, raids, clues, Slayer and minigames",
+	description = "How dry you are on collection log items: pets, bosses, raids, clues, Slayer and minigames",
 	tags = {"collection", "log", "clog", "dry", "dryness", "luck", "pet", "drop", "rate", "chance", "skilling",
 		"slayer", "boss", "raid", "clue", "barrows"}
 )
@@ -2628,7 +2628,7 @@ public class SkillingDrynessPlugin extends Plugin
 		String item = query.isEmpty() ? tracker.driestItem() : tracker.findItem(query);
 		String response = item == null
 			? new ChatMessageBuilder().append(ChatColorType.NORMAL)
-			.append(query.isEmpty() ? "No dryness tracked yet." : "Not tracked: " + query).build()
+			.append(query.isEmpty() ? "Nothing you're missing has rolls yet." : "Not tracked: " + query).build()
 			: drynessLine(item);
 		chatMessage.getMessageNode().setRuneLiteFormatMessage(response);
 		client.refreshChat();
@@ -2648,7 +2648,8 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		String since = p.obtained > 0 ? " since your last one" : tracker.isOwned(item) ? " since tracking started" : "";
 		return b.append(": " + Format.count(p.rolls, tracker.rollNoun(p)) + since + ", " + Format.rate(p.expected) + " the rate, "
-			+ Format.percent(p.chanceToHaveByNow()) + " of players would have it by now.").build();
+			+ Format.percent(p.chanceToHaveByNow()) + " of players would have "
+			+ (p.obtained > 0 || tracker.isOwned(item) ? "another" : "it") + " by now.").build();
 	}
 
 	/** Progress changed outside of normal rolls: save and redraw. */

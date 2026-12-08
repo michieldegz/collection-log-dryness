@@ -22,11 +22,11 @@ A collapsible tree in the sidebar, like the collection log's tabs:
 
 - **Group** (Bosses, Clues, Minigames, Skilling, Slayer, Sailing, Other) → **source** (e.g. Mining, Cerberus) →
   **item** → the **activities** your rolls came from (ores, monsters, chests...), each with its own chance and %.
-- **Order:** everything your last kill or action rolled for is on top (specific pages such as Slayer or a boss
-  before Miscellaneous), then the driest groups, sources and items. Auto-expand opens the current activity, but
-  never reopens what you collapsed yourself.
+- **Order:** the groups and sources your last kill or action rolled for are on top (specific pages such as Slayer
+  or a boss before Miscellaneous), then the driest; items within a source are driest first. Auto-expand opens the
+  current group and source, but never reopens what you collapsed yourself.
 - **Hidden items:** items already in your collection log are hidden once you've opened their page in the collection
-  log. You can turn that off in the settings.
+  log, and as soon as you get one. You can turn that off in the settings.
 - **Right-click an item to:**
   - Add earlier rolls (e.g. 9,000 pay-dirt from before you installed the plugin), or remove them again.
   - Reset the item.
@@ -35,26 +35,29 @@ A collapsible tree in the sidebar, like the collection log's tabs:
   collection log page headers and the counts RuneLite's chat commands plugin saved. That covers what you did before
   installing the plugin, and on mobile, for everything the game counts (boss kills, laps, chest openings, clues), the
   next time RuneLite sees that count. Skilling without a count (mining, fishing, woodcutting…) and ordinary Slayer
-  kills can't be filled in that way: use Add earlier rolls… for those. This only happens for items the collection log shows you don't have, so open
-  your collection log pages once. Items you already have are left alone. Raids and Barrows are left to Import…,
-  because past runs can only be counted at a typical rate. You can turn this off.
+  kills can't be filled in that way: use Add earlier rolls… for those. This only happens for items the collection log
+  shows you don't have, so open your collection log pages once. Items you already have are left alone. Left to
+  Import…, because the chance of past rolls isn't known: run rewards (raids, Barrows, Doom, Colosseum, Fractured
+  Archive), group-boss uniques and Scurry, Desert Treasure II quartz, on-task Slayer rates and pieces of a partly
+  collected outfit. You can turn this off.
 - **Import…** does the same on request, and also reads RuneLite's Loot Tracker, without counting anything twice.
 - **Compact panel (opt-in):** one line per item with the % on the right; the rolls and x rate are in the tooltip.
-- **Collection log slots (opt-in):** turn on "Dryness on collection log slots" in the settings to see, on every
-  slot you don't have yet, how many players would have had it by now (or the x rate).
+- **Collection log slots (opt-in):** turn on "Dryness on collection log slots" in the settings to see, on each
+  tracked slot you don't have yet and have rolls for, how many players would have had it by now (or the x rate).
 - **Chat:** type `!dryness <item>` (or `!dryness` for your driest item), or Check an item in the collection log, to see how
   dry you are on it. Others see what you typed; only you see the answer.
 
 **Colours:** white until 63% of players would have it (what "1x the rate" means), orange from 63%, red from 90%.
 
 Info boxes show the items your current kill or action rolls for (driest first, items you own left out, at most 4
-by default). When you get an item, a chat message tells you how dry
-you were.
+by default). Their text is the roll count while under 1% would have it, then the %, then the x rate from 63%.
+When you get an item, a chat message tells you how dry you were (for items rarer than 1 in 50 by default; see the
+settings).
 
 ## Setup
 
-- **Keep RuneLite's Loot Tracker plugin enabled.** Chest, crate, reward pool, casket and pickpocket rolls are counted
-  from its events.
+- **Keep RuneLite's Loot Tracker plugin enabled.** Raid, Barrows, Colosseum and Doom rewards, chests, crates, reward
+  pools, salvage, caskets and some pickpocket loot are counted from its events.
 - **Keep the collection log notification on** (the chat message or the pop-up): in-game Settings → Chat →
   "Collection log - New addition notification". The plugin uses it to see new drops.
 - **Open the collection log pages you care about once,** so items you already have are hidden.
@@ -78,7 +81,7 @@ you were.
   - Tombs of Amascut: raid level, team size and your points, estimated from your own damage; other players are
     assumed to score like you.
   - Doom of Mokhaiotl: every delve level up to the one you claim. Fortis Colosseum: every wave you completed.
-  - Maggot King: Open-stomach for the uniques, and every egg you pop for the pet, by egg type.
+  - Maggot King: Open-stomach for the uniques and the pet, and every egg you pop for the pet, by egg type.
   - The Fractured Archive: team size and your share of the damage.
 - **Group bosses:** Nex, The Nightmare, The Hueycoatl and Royal Titans uniques, Yama's uniques and dossier, and the Scurrius pet
   (top damage only), scale with your share of the damage, measured from your own and everyone's hits on the boss.
@@ -109,13 +112,16 @@ you were.
 
 ## Limitations
 
-- **Tracking starts when you install the plugin.** Use Import… or Add earlier rolls to add what came before.
+- **Tracking starts when you install the plugin.** Earlier kills and laps are filled in from the game's counts
+  (see the panel section); use Import… or Add earlier rolls for the rest.
 - **Some sources aren't tracked:**
-  - Guaranteed raid rewards (kits, phalanx, remnants, shrouds), and items you buy with points or currency
+  - Guaranteed raid rewards (Tombs of Amascut kits, phalanx, remnants, shrouds), and items you buy with points or currency
     (`tools/UNTRACKED_AUDIT.md` has the item-by-item check).
   - `tools/UNTRACKED.md` lists every untracked item and why.
 - **Some rates are approximations:**
-  - Group bosses use your personal share. Theatre of Blood and Tombs of Amascut points are estimates.
+  - Group bosses use your share of the damage. Zalcano isn't scaled, so in a team its rates are overstated. Theatre
+    of Blood and Tombs of Amascut points are estimates.
+  - Barracuda paint is rolled at every Marlin-rank completion; the target time isn't checked.
   - Clue rates are converted from per draw to per casket.
   - The Hallowed Sepulchre lockpick uses the floor from the floor-completion messages (floor 5 when the plugin
     started mid-run).
@@ -125,7 +131,7 @@ you were.
 ## Feedback
 
 Found something that isn't counted, or counted wrongly? Right-click the item in the panel and choose "Report a
-problem with this item…": it opens a GitHub issue with the item filled in. Or open an issue at
+problem with this item (opens GitHub)…": it opens a GitHub issue with the item filled in. Or open an issue at
 https://github.com/michieldegz/collection-log-dryness/issues with what you did and the exact chat message or menu
 text. Several chat messages (some fishing spots, agility courses, thieving targets) still need confirming in-game.
 

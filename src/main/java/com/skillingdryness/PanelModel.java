@@ -194,6 +194,11 @@ final class PanelModel
 				{
 					continue;
 				}
+				if ((p == null || p.lifetimeRolls == 0) && !tracker.canRoll(item))
+				{
+					// Listed on its page but nothing rolls it (bought, guaranteed)
+					continue;
+				}
 				List<ActivityNode> activities = new ArrayList<>();
 				boolean allKills = p != null && p.rolls > 0;
 				if (p != null)

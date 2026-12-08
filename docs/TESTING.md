@@ -12,16 +12,16 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | # | What's unsure | How to test | Expected | If not, send |
 |---|---|---|---|---|
 | A1 ✅ | Reading owned items from the collection log | Open a few clog pages (e.g. Slayer, Amoxliatl) | Items you have (Frozen tear, Adamant boots, Long bone, Tea flask) disappear from the panel | Which item, which page |
-| A2 ✅ | Reading kill counts from clog page headers | Open a boss page (e.g. Brutus), then Import… | That boss's kills appear in the import list | The exact header text on that page |
-| A3 ✅ | Kill-count chat messages | Kill a boss, then Import… | Its count is known (nothing extra offered if already counted) | The exact chat message |
+| A2 ✅ | Reading kill counts from clog page headers | Open a boss page (e.g. Brutus) | A chat line adds the earlier kills for items you don't have (10 or more); with "Add missed rolls" off they appear in Import… instead | The exact header text on that page |
+| A3 ✅ | Kill-count chat messages | Kill a boss | Its count is known: earlier kills are added as in A2, and Import… offers nothing extra | The exact chat message |
 | A4 ✅ | Importing from the Loot Tracker | Import… | Sensible counts; items you own unticked | A screenshot of the list |
 | A5 ✅ | Panel layout with the real fonts | Open the panel, expand everything | Nothing cut off; long names wrap; % right of headers | Screenshot |
 | A6 ✅ | Item icons | Same | Icons next to groups, sources and items | Which items have no icon |
-| A7 ✅ | Info box | Do any tracked activity | Box with the item icon; count → % → x as you get drier; tooltip lists activities | Screenshot |
+| A7 ✅ | Info box | Do any tracked activity | Box with the item icon; count → % → x as you get drier; tooltip lists activities when there are two or more | Screenshot |
 | A8 ✅ | Right-click menu | Right-click an item | Add/Remove earlier rolls, Reset, Mark as in my collection log | — |
 | A9 ✅ | Expand state | Expand some groups, restart the client | Same groups still expanded | — |
 | A10 ✅ | Saved progress | Restart the client | Counts are kept | — |
-| A11 | Progress from the first version | Open the panel | Old rolls show as "Earlier rolls (no breakdown)" under an item | — |
+| A11 | Progress from the first version | Open the panel | Old rolls show as "Earlier rolls (no breakdown)" under an item once it also has new rolls | — |
 | A12 | Someone else's collection log | View another player's log via their Adventure Log | Your owned items don't change | — |
 
 ## B. Specific sources
@@ -40,7 +40,7 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 
 | # | What's unsure | How to test | Expected |
 |---|---|---|---|
-| B6 (trees ✅; guessed names still open) | Farming crop names. Assumed: "Herbs", "Potatoes", "Onions", "Cabbages", "Tomatoes", "Sweetcorn", "Strawberries", "Watermelons", "Snape grass", "Marigold", "Rosemary", "Nasturtium", "Woad", "Limpwurt", "White lily", hops ("Barley", "Hammerstone hops", "Asgarnian hops", "Jute", "Yanillian hops", "Krandorian hops", "Wildblood hops"), bushes ("Redberry bush", "Cadavaberry bush", "Dwellberry bush", "Jangerberry bush", "Whiteberry bush", "Poison ivy bush"), fruit trees ("Pineapple plant", "Apple tree" …), "Bittercap mushrooms", "Belladonna", "Potato cactus", "Calquat tree", "Crystal tree", "Celastrus tree" | Check-health a tree/bush, harvest a herb patch to the end | Tangleroot +1 each. If not: **the exact name after "Check-health" / "Pick" in the right-click menu** |
+| B6 (trees ✅) | Check-health names for trees, fruit trees, bushes, cacti, Calquat, Crystal and Celastrus trees (other patches use the "...is now empty." message, see B7) | Check-health a bush or cactus | Tangleroot +1. If not: **the exact name after "Check-health" in the right-click menu** |
 | B7 (herb patch ✅; allotments/hops still open) | Patches without check-health: the "The ... is now empty." message (seen in-game for herb patches); crop from the harvested produce | Harvest a herb patch, then an allotment (e.g. strawberries) until empty | Tangleroot +1 per patch, under "Herb patch" / "Strawberries" |
 | B8 ✅ | Rift guardian, normal altars | One trip, including emptying pouches | Rolls = essence crafted |
 | B9 | Rift guardian, Ourania (ZMI) | One trip | Rolls at the Ourania rate |
@@ -48,8 +48,8 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | B11 | Unverified fishing messages: dark crab, sacred eel, minnows, swordtip squid, leechfin | Catch one | Heron +1 |
 | B12 | Unverified woodcutting messages: camphor, ironwood, rosewood, jatoba, bloodwood | Chop one log | Beaver +1 |
 | B13 | Unverified mining messages: lovakite, nickel, volcanic ash, barronite shards, stardust, Volcanic Mine fragments | Mine one | Rock golem +1 |
-| B14 | Agility lap messages for 13 courses (names from RuneLite's !kc list) and the Brimhaven ticket | One lap | Giant squirrel +1 |
-| B15 | Thieving messages (9 of 11 unverified) and Hunter chinchompas | Pickpocket/catch one | Rocky / Baby chinchompa +1 |
+| B14 | The Brimhaven Agility Arena ticket (the course lap messages are verified) | Collect a ticket | Giant squirrel +1 |
+| B15 | Pickpocket messages for Watchman, Paladin, Gnome and TzHaar-Hur, and Hunter chinchompas | Pickpocket/catch one | Rocky / Baby chinchompa +1 |
 
 ### Loot Tracker events
 
@@ -59,15 +59,16 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | B17 | Wintertodt: one event per reward? | One game | Rolls = rewards, not 1 per game |
 | B18 | Tempoross / Guardians of the Rift per reward | One game | Rolls = reward rolls |
 | B19 | Hunters' loot sack event names per tier | Open a sack | Quetzin (expert/master) and outfit rolls go up |
-| B20 | "Dossier", Royal Titans, Lunar Chest event names | Open/loot one | Rolls go up |
+| B20 | "Dossier" and Lunar Chest event names; Royal Titans kills (NPC loot of Branda and Eldric) | Open/loot one | Rolls go up |
 | B21 ✅ | Clue caskets | Open a casket | +1 per casket for that tier |
 
 ## C. Known approximations (no test needed, just be aware)
 
-- **Hallowed Sepulchre:** the lockpick uses the floor 5 rate on every floor; squirrel runs that stop before floor 5 aren't counted.
+- **Hallowed Sepulchre:** the lockpick's floor is read from the floor-completion messages (floor 5 if the plugin started mid-run).
 - **Bloodwood trees:** the Beaver chance is per swing, not per log, so dryness is understated there.
 - **Hespori seed:** assumes one high-tier roll per seed pack.
-- **Group bosses (Nex, Nightmare, Royal Titans, Hueycoatl, Zalcano):** personal estimate; in groups your real chance is lower.
+- **Group bosses:** uniques use your measured damage share. Zalcano's tool seed and onyx aren't scaled, so in a team they're overstated.
+- **Barracuda paint:** rolled at every Marlin-rank completion; the target-time condition isn't checked.
 - **Clue rates:** converted from per draw to per casket using the average number of draws.
 - **200m XP:** a click or the essence used counts instead of an XP drop (not testable unless you're 200m).
 - **Obor/Bryophyta:** if the chest gives a new key in the same tick yours is used, that opening is missed (about 1 in 16).
@@ -92,10 +93,10 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | E2 | CoX per points | Finish a raid, open the chest | Uniques +1 at a rate that matches your points (hover the item) |
 | E3 | ToB / ToA estimates | Finish a raid | Uniques +1; Entry Mode ToB adds nothing |
 | E4 | Doom / Fortis | Claim at a delve level / after some waves | Rolls +1, higher rate at deeper levels / more waves |
-| E5 | Maggot King | Open-stomach once; Take-eggs and Pop an egg | Fang/kisten +1; Maggot marquess +1 per egg |
+| E5 | Maggot King | Open-stomach once; Take-eggs and Pop an egg | Fang/kisten/Maggot marquess +1; Maggot marquess +1 per egg |
 | E6 | Pyramid Plunder | Search a Grand Gold Chest in a room | Sceptre and Rocky +1 at that room's rate |
 | E7 | Sepulchre partial runs | Stop after floor 2 | Giant squirrel rolls for floors 1 and 2 |
-| E8 | Automatic catch-up | Do a lap (or kill) after logging in | If you did laps before (or on mobile), a chat line says how many earlier rolls were added |
+| E8 | Automatic catch-up | Do a lap (or kill) after logging in | With the item's collection log page opened once and the item not owned: if you did laps before (or on mobile), a chat line says how many earlier rolls were added (10 or more; fewer are added silently) |
 | E9 | `!dryness` and Check | Type `!dryness tangleroot`; Check an item in the log | Your own chat line shows its dryness |
 | E10 | Thieving stalls | Steal from a stall | Rocky +1 (stall messages are no longer used) |
 | E12 | Group boss damage share | Kill Nex / Nightmare / Hueycoatl / Royal Titans in a team | Unique rates in the tooltip are lower than solo, by your share |
@@ -107,9 +108,9 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | E18 | Barracuda Trials | Finish a ranked trial | Soup +1 at that trial's and rank's rate; Barracuda paint +1 at Marlin |
 | E19 | Fountain of Rune | Charge glories at the fountain | Amulet of eternal glory + one roll per glory charged |
 | E20 | Port tasks | Finish a port task | Soup +1 ("You have finished the ... port task." unconfirmed) |
-| E21 | DT2 quartz | Kill Vardorvis/Duke/Leviathan/Whisperer with a known kill count | Quartz rate between 1/200 and 1/50 by kill count |
+| E21 | DT2 quartz | Kill Vardorvis/Duke/Leviathan/Whisperer with a known kill count | Quartz rate between the base rate (about 1/205) and 1/50 by kill count |
 | E22 | Collection log overlay | Turn on "Dryness on collection log slots", open a log page | % (or x rate) on slots you don't have, coloured white/orange/red like the panel; nothing on owned slots or on someone else's log |
-| E23 | Report a problem | Right-click an item, "Report a problem with this item…" | Browser opens a new GitHub issue with the item filled in |
+| E23 | Report a problem | Right-click an item, "Report a problem with this item (opens GitHub)…" | Browser opens a new GitHub issue with the item filled in |
 | E24 | Shipwreck salvage | Salvage a shipwreck yourself ("You reel in some salvage.") | Soup +1 per salvage at that wreck's rate; nothing for "watching your crew work" |
 | E25 | Compact panel | Turn on "Compact panel" | One line per item, % on the right; hovering shows rolls and x rate; nothing cut off |
 | E11 | Special worlds | Play on a Leagues/Deadman world | Nothing counts |

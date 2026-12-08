@@ -157,7 +157,8 @@ public interface SkillingDrynessConfig extends Config
 		name = "Add missed rolls from game counts",
 		description = "When the game shows a kill, lap, chest or clue count that is higher than what is tracked (from "
 			+ "before you installed the plugin, or on mobile), add the difference as earlier rolls. Only for items the "
-			+ "collection log shows you don't have; skilling without a count can't be filled in",
+			+ "collection log shows you don't have. Skilling without a count can't be filled in; run rewards, group-boss "
+			+ "uniques, quartz, on-task rates and partly collected outfits are left to Import...",
 		position = 3,
 		section = logSection
 	)

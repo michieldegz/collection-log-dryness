@@ -631,7 +631,7 @@ class DrynessPanel extends PluginPanel
 			// What compact mode leaves out of the row
 			tip.append(escape(Format.count(p.rolls, kills ? "kill" : "roll"))).append("<br>")
 				.append(escape(Format.rate(p.expected) + " rate · " + Format.percent(p.chanceToHaveByNow())
-					+ " would have it"));
+					+ (p.obtained > 0 ? " would have another" : " would have it")));
 			if (expandable || !p.history.isEmpty())
 			{
 				tip.append("<br><br>");

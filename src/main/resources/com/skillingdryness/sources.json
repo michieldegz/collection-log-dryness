@@ -7005,7 +7005,7 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Awakened kills (from an awakener's orb) use the same NPC name; their higher unique rates are not modelled. Ice quartz rises from this rate to 1/50 at 300 kills until your first one (bad-luck protection). Awakened kills (from the kill count message) have 3 times the unique table chance.",
+     "note": "Rates from the OSRS Wiki drop tables. Awakened kills (from an awakener's orb) use the same NPC name; the kill count message tells them apart. Ice quartz rises from this rate to 1/50 at 300 kills until your first one (bad-luck protection). Awakened kills (from the kill count message) have 3 times the unique table chance.",
      "badLuckProtection": {
       "Ice quartz": {
        "bestOneIn": 50,
@@ -8073,7 +8073,7 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Awakened kills (from an awakener's orb) use the same NPC name; their higher unique rates are not modelled. Smoke quartz rises from this rate to 1/50 at 300 kills until your first one (bad-luck protection). Awakened kills (from the kill count message) have 3 times the unique table chance.",
+     "note": "Rates from the OSRS Wiki drop tables. Awakened kills (from an awakener's orb) use the same NPC name; the kill count message tells them apart. Smoke quartz rises from this rate to 1/50 at 300 kills until your first one (bad-luck protection). Awakened kills (from the kill count message) have 3 times the unique table chance.",
      "badLuckProtection": {
       "Smoke quartz": {
        "bestOneIn": 50,
@@ -9493,7 +9493,7 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Awakened kills (from an awakener's orb) use the same NPC name; their higher unique rates are not modelled. Blood quartz rises from this rate to 1/50 at 300 kills until your first one (bad-luck protection). Awakened kills (from the kill count message) have 3 times the unique table chance.",
+     "note": "Rates from the OSRS Wiki drop tables. Awakened kills (from an awakener's orb) use the same NPC name; the kill count message tells them apart. Blood quartz rises from this rate to 1/50 at 300 kills until your first one (bad-luck protection). Awakened kills (from the kill count message) have 3 times the unique table chance.",
      "badLuckProtection": {
       "Blood quartz": {
        "bestOneIn": 50,
@@ -9743,7 +9743,7 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Awakened kills (from an awakener's orb) use the same NPC name; their higher unique rates are not modelled. Shadow quartz rises from this rate to 1/50 at 300 kills until your first one (bad-luck protection). Awakened kills (from the kill count message) have 3 times the unique table chance.",
+     "note": "Rates from the OSRS Wiki drop tables. Awakened kills (from an awakener's orb) use the same NPC name; the kill count message tells them apart. Shadow quartz rises from this rate to 1/50 at 300 kills until your first one (bad-luck protection). Awakened kills (from the kill count message) have 3 times the unique table chance.",
      "badLuckProtection": {
       "Shadow quartz": {
        "bestOneIn": 50,

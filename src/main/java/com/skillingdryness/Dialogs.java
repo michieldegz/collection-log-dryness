@@ -127,9 +127,9 @@ final class Dialogs
 	{
 		if (candidates.isEmpty())
 		{
-			JOptionPane.showMessageDialog(parent, "<html><body style='width:300px'>Nothing new to import. Kill counts "
-				+ "are read from the Loot Tracker and from collection log pages and kill-count messages you have seen "
-				+ "since installing the plugin: open your collection log pages first to pick up their counts."
+			JOptionPane.showMessageDialog(parent, "<html><body style='width:300px'>Nothing new to import. Counts may "
+				+ "already have been added automatically. They come from the Loot Tracker, RuneLite's saved kill counts, "
+				+ "collection log pages and kill-count messages: open a collection log page to pick up its count."
 				+ "</body></html>", "Import", JOptionPane.INFORMATION_MESSAGE);
 			return;
 		}
@@ -142,7 +142,7 @@ final class Dialogs
 			String text = c.getItem() + " · " + c.getLabel() + " · " + Format.rolls(c.getCount())
 				+ (c.isAlreadyHave() ? " (you already have it)" : "")
 				+ (c.isNotSeenInLog() ? " (open its collection log page first: it isn't known if you have it)" : "")
-				+ (c.isTypicalRate() ? " (estimated: past runs' points, team or kill counts aren't known)" : "")
+				+ (c.isTypicalRate() ? " (estimated: the chance for past rolls isn't known)" : "")
 				+ (c.isRemovedBefore() ? " (you removed these before)" : "");
 			JCheckBox box = new JCheckBox(text, c.suggested());
 			boxes.add(box);
