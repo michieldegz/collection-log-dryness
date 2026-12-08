@@ -207,7 +207,10 @@ final class PanelModel
 					activities.sort(Comparator
 						.comparing((ActivityNode a) -> !a.getLabel().equals(currentActivity))
 						.thenComparing(a -> -a.getProgress().chanceToHaveByNow()));
-					highest = Math.max(highest, p.chanceToHaveByNow());
+					if (Double.isFinite(p.chanceToHaveByNow()))
+					{
+						highest = Math.max(highest, p.chanceToHaveByNow());
+					}
 				}
 				items.add(new ItemNode(nodeId(source, item), item, p, allKills, owned.contains(item),
 					activities.size() >= 2 ? activities : Collections.emptyList()));

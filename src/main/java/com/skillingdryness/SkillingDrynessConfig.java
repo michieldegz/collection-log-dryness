@@ -3,6 +3,7 @@ package com.skillingdryness;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.ConfigSection;
 import net.runelite.client.config.Range;
 import net.runelite.client.config.Units;
 
@@ -11,11 +12,26 @@ public interface SkillingDrynessConfig extends Config
 {
 	String GROUP = "skillingdryness";
 
+	@ConfigSection(name = "Side panel", description = "What the side panel lists and how", position = 0)
+	String panelSection = "panel";
+
+	@ConfigSection(name = "Info boxes", description = "The info boxes for what your current kill or action rolls for",
+		position = 1)
+	String infoBoxSection = "infoBoxes";
+
+	@ConfigSection(name = "Chat", description = "Chat messages and the !dryness command", position = 2)
+	String chatSection = "chat";
+
+	@ConfigSection(name = "Collection log", description = "Dryness on the collection log and earlier rolls",
+		position = 3)
+	String logSection = "collectionLog";
+
 	@ConfigItem(
 		keyName = "showInfoBox",
-		name = "Show info box",
+		name = "Show info boxes",
 		description = "Show info boxes for the items your current kill or action rolls for",
-		position = 1
+		position = 1,
+		section = infoBoxSection
 	)
 	default boolean showInfoBox()
 	{
@@ -26,7 +42,8 @@ public interface SkillingDrynessConfig extends Config
 		keyName = "infoBoxTimeout",
 		name = "Info box timeout",
 		description = "Hide the info boxes after this many minutes without a roll",
-		position = 2
+		position = 3,
+		section = infoBoxSection
 	)
 	@Units(Units.MINUTES)
 	@Range(min = 1)
@@ -39,7 +56,8 @@ public interface SkillingDrynessConfig extends Config
 		keyName = "chatOnObtain",
 		name = "Chat message on drop",
 		description = "When you get a tracked item, post how dry you were in the chatbox",
-		position = 3
+		position = 1,
+		section = chatSection
 	)
 	default boolean chatOnObtain()
 	{
@@ -48,9 +66,10 @@ public interface SkillingDrynessConfig extends Config
 
 	@ConfigItem(
 		keyName = "chatMinOneIn",
-		name = "Chat only for drops rarer than 1 in",
-		description = "Only post the drop message for items whose rate was at least this rare (e.g. 50 = 1 in 50)",
-		position = 4
+		name = "Only for items rarer than 1 in",
+		description = "Post the drop message only for items with a rate of 1 in this many or rarer (50: not for a 1 in 20 drop)",
+		position = 2,
+		section = chatSection
 	)
 	@Range(min = 1)
 	default int chatMinOneIn()
@@ -62,7 +81,8 @@ public interface SkillingDrynessConfig extends Config
 		keyName = "showUnrolled",
 		name = "Show items without rolls",
 		description = "List items you have not rolled for yet in the side panel",
-		position = 5
+		position = 3,
+		section = panelSection
 	)
 	default boolean showUnrolled()
 	{
@@ -74,7 +94,8 @@ public interface SkillingDrynessConfig extends Config
 		name = "Hide items you have",
 		description = "Hide items already in your collection log. Open the collection log pages in-game once so "
 			+ "the plugin can see what you have.",
-		position = 6
+		position = 2,
+		section = panelSection
 	)
 	default boolean hideOwned()
 	{
@@ -85,7 +106,8 @@ public interface SkillingDrynessConfig extends Config
 		keyName = "autoExpand",
 		name = "Auto-expand active source",
 		description = "Expand a source in the side panel when you roll for it",
-		position = 7
+		position = 4,
+		section = panelSection
 	)
 	default boolean autoExpand()
 	{
@@ -96,7 +118,8 @@ public interface SkillingDrynessConfig extends Config
 		keyName = "infoBoxLimit",
 		name = "Max info boxes",
 		description = "Info boxes show the items your current kill or action rolls for, driest first; at most this many",
-		position = 8
+		position = 2,
+		section = infoBoxSection
 	)
 	@Range(min = 1, max = 10)
 	default int infoBoxLimit()
@@ -109,7 +132,8 @@ public interface SkillingDrynessConfig extends Config
 		name = "!dryness command",
 		description = "Type !dryness <item>, or just !dryness for your driest item, in any chat. Others see what you typed; "
 			+ "only you see the answer",
-		position = 9
+		position = 3,
+		section = chatSection
 	)
 	default boolean dryCommand()
 	{
@@ -120,7 +144,8 @@ public interface SkillingDrynessConfig extends Config
 		keyName = "checkInCollectionLog",
 		name = "Dryness when you Check a log item",
 		description = "When you Check an item in the collection log, post how dry you are on it",
-		position = 10
+		position = 4,
+		section = chatSection
 	)
 	default boolean checkInCollectionLog()
 	{
@@ -133,7 +158,8 @@ public interface SkillingDrynessConfig extends Config
 		description = "When the game shows a kill, lap, chest or clue count that is higher than what is tracked (from "
 			+ "before you installed the plugin, or on mobile), add the difference as earlier rolls. Only for items the "
 			+ "collection log shows you don't have; skilling without a count can't be filled in",
-		position = 11
+		position = 3,
+		section = logSection
 	)
 	default boolean catchUpFromCounts()
 	{
@@ -144,7 +170,8 @@ public interface SkillingDrynessConfig extends Config
 		keyName = "logOverlay",
 		name = "Dryness on collection log slots",
 		description = "Show on each collection log slot you don't have yet how many players would have had it by now",
-		position = 12
+		position = 1,
+		section = logSection
 	)
 	default boolean logOverlay()
 	{
@@ -155,7 +182,8 @@ public interface SkillingDrynessConfig extends Config
 		keyName = "logOverlayRate",
 		name = "Collection log slots: show x rate",
 		description = "Show the x rate (e.g. 2.3x) on collection log slots instead of the %",
-		position = 13
+		position = 2,
+		section = logSection
 	)
 	default boolean logOverlayRate()
 	{
@@ -166,7 +194,8 @@ public interface SkillingDrynessConfig extends Config
 		keyName = "compactMode",
 		name = "Compact panel",
 		description = "One line per item with the % on the right (rolls and x rate in the tooltip), no explanation",
-		position = 14
+		position = 1,
+		section = panelSection
 	)
 	default boolean compactMode()
 	{

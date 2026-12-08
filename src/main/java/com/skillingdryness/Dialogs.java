@@ -88,7 +88,7 @@ final class Dialogs
 		c.anchor = GridBagConstraints.WEST;
 		c.fill = GridBagConstraints.HORIZONTAL;
 		addRow(form, c, 0, new JLabel("Activity"), activity);
-		addRow(form, c, 1, new JLabel("Count"), count);
+		addRow(form, c, 1, new JLabel("Rolls (kills, laps, actions...)"), count);
 		addRow(form, c, 2, levelLabel, level);
 		c.gridx = 0;
 		c.gridy = 3;

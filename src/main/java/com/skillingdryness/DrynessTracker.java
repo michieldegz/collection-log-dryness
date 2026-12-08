@@ -1638,6 +1638,23 @@ public class DrynessTracker
 		return false;
 	}
 
+	/** "kill" when every roll of the item came from kills, else "roll": the noun for its counts. */
+	public String rollNoun(ItemProgress p)
+	{
+		if (p == null || p.breakdown == null || p.breakdown.isEmpty())
+		{
+			return "roll";
+		}
+		for (String label : p.breakdown.keySet())
+		{
+			if (!isKillActivity(label))
+			{
+				return "roll";
+			}
+		}
+		return "kill";
+	}
+
 	public boolean isKillActivity(String label)
 	{
 		return killLabels.contains(label);

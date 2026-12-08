@@ -58,6 +58,11 @@ final class Format
 		{
 			return "0x";
 		}
+		if (expected >= 99.95)
+		{
+			// "24,691x", not "24691.0x"
+			return NumberFormat.getIntegerInstance(Locale.ENGLISH).format(Math.round(expected)) + "x";
+		}
 		// Compared after rounding: 9.997 is "10.0x", not "10.00x"
 		if (expected >= 9.995)
 		{

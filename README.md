@@ -45,6 +45,8 @@ A collapsible tree in the sidebar, like the collection log's tabs:
 - **Chat:** type `!dryness <item>` (or `!dryness` for your driest item), or Check an item in the collection log, to see how
   dry you are on it. Others see what you typed; only you see the answer.
 
+**Colours:** white until 63% of players would have it (what "1x the rate" means), orange from 63%, red from 90%.
+
 Info boxes show the items your current kill or action rolls for (driest first, items you own left out, at most 4
 by default). When you get an item, a chat message tells you how dry
 you were.
@@ -77,10 +79,21 @@ you were.
   - Doom of Mokhaiotl: every delve level up to the one you claim. Fortis Colosseum: every wave you completed.
   - Maggot King: Open-stomach for the uniques, and every egg you pop for the pet, by egg type.
   - The Fractured Archive: team size and your share of the damage.
-- **Group bosses:** Nex, The Nightmare, The Hueycoatl and Royal Titans uniques scale with your share of the damage,
-  measured from your own and everyone's hits on the boss.
+- **Group bosses:** Nex, The Nightmare, The Hueycoatl and Royal Titans uniques, and the Scurrius pet (top damage
+  only), scale with your share of the damage, measured from your own and everyone's hits on the boss.
+- **Slayer:** on a Drakes, Wyrms, Hydras, Aquanites, Araxytes, Gryphons or Basilisks task, those monsters' on-task
+  rates are used (read from the current task, like RuneLite's Slayer plugin).
+- **Awakened Desert Treasure II bosses:** the unique table is 3 times as likely, when the kill count message names the
+  awakened fight.
+- **Outfits given one piece at a time** (Pyromancer, Zealot's robes, Guild hunter, Angler): only the piece that can come
+  next rolls, from what your collection log shows. The Lunar Chest rolls the sets of the Moons you defeated.
+- **Reward searches:** a Big-search at Wintertodt, Tempoross or Guardians of the Rift counts every reward it gives.
 - **Pyramid Plunder:** chests and sarcophagi at the rate of the room you're in.
-- Nothing is counted on Leagues, Deadman, tournament, beta and other special worlds.
+- Nothing is counted on Leagues, Deadman, tournament, beta and other special worlds. On free-to-play worlds only
+  Obor, Bryophyta, their chests, Hill and Moss giants and beginner clues count (pets need membership).
+
+- **Two clients:** each RuneLite keeps its own copy of the saved progress. Close the other client before logging the
+  same account in elsewhere, or the older copy is saved over the newer one.
 
 ## Data and privacy
 
@@ -102,7 +115,9 @@ you were.
 - **Some rates are approximations:**
   - Group bosses use your personal share. Theatre of Blood and Tombs of Amascut points are estimates.
   - Clue rates are converted from per draw to per casket.
-  - The Hallowed Sepulchre lockpick uses the floor 5 rate on every floor.
+  - The Hallowed Sepulchre lockpick uses the floor from the floor-completion messages (floor 5 when the plugin
+    started mid-run).
+  - Elite Mimic kills are counted at the master Mimic's rates (the two can't be told apart).
   - Each source's `note` field in `sources.json` says how its rate was worked out.
 
 ## Feedback

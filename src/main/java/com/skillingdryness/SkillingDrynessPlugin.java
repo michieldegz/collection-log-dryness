@@ -235,6 +235,8 @@ public class SkillingDrynessPlugin extends Plugin
 
 	private final List<KillNote> recentKills = new ArrayList<>();
 	private final List<ServerLoot> pendingServerLoot = new ArrayList<>();
+	/** The unseen-items count the login hint last showed (-1: not shown yet this run). */
+	private long unseenHinted = -1;
 	/** A casket whose Loot Tracker event may not come (counts of 1,000 and more). */
 	private String pendingClueEvent;
 	private int pendingClueTick;
@@ -942,6 +944,7 @@ public class SkillingDrynessPlugin extends Plugin
 			clearSessionState();
 			tracker.clearSession(true);
 			loadProgress();
+			unseenHinted = -1;
 			catchUpPending = configManager.getRSProfileKey() != null;
 			refreshPanel();
 		});
@@ -963,6 +966,7 @@ public class SkillingDrynessPlugin extends Plugin
 			clearSessionState();
 			tracker.clearSession();
 			loadProgress();
+			unseenHinted = -1;
 			// Logged out (no profile), or levels and varbits not loaded yet: catch up on the first logged-in tick
 			catchUpPending = configManager.getRSProfileKey() != null;
 			refreshPanel();
@@ -1005,8 +1009,10 @@ public class SkillingDrynessPlugin extends Plugin
 		long unseen = tracker.getProgress().entrySet().stream()
 			.filter(e -> e.getValue().rolls > 0 && !tracker.getLogSeen().contains(e.getKey()))
 			.count();
-		if (tracker.getLogSeen().isEmpty() || unseen > 0)
+		// Once per client run, and again only when more items wait to be seen
+		if ((tracker.getLogSeen().isEmpty() || unseen > 0) && unseen > unseenHinted)
 		{
+			unseenHinted = unseen;
 			chatMessageManager.queue(QueuedMessage.builder()
 				.type(ChatMessageType.CONSOLE)
 				.runeLiteFormattedMessage("Collection Log Dryness: open each collection log page you're working on once "
@@ -2159,7 +2165,7 @@ public class SkillingDrynessPlugin extends Plugin
 				.append(ChatColorType.HIGHLIGHT)
 				.append(tracker.canonicalName(item))
 				.append(ChatColorType.NORMAL)
-				.append(" after " + (sinceTracking ? "at least " : "") + Format.count(before.rolls, "roll") + " (" + Format.rate(before.expected)
+				.append(" after " + (sinceTracking ? "at least " : "") + Format.count(before.rolls, tracker.rollNoun(before)) + " (" + Format.rate(before.expected)
 					+ " the rate, " + Format.percent(before.chanceToHaveByNow()) + " of players would have had it).")
 				.build();
 			chatMessageManager.queue(QueuedMessage.builder()
@@ -2368,6 +2374,12 @@ public class SkillingDrynessPlugin extends Plugin
 							}
 							tracker.applyImports(now);
 							changed();
+							long rolls = now.stream().mapToLong(DrynessTracker.ImportCandidate::getCount).sum();
+							chatMessageManager.queue(QueuedMessage.builder()
+								.type(ChatMessageType.CONSOLE)
+								.runeLiteFormattedMessage("Collection Log Dryness: imported " + Format.count(now.size(), "line")
+									+ " (" + Format.count(rolls, "earlier roll") + ").")
+								.build());
 						}));
 					}
 					finally
@@ -2486,11 +2498,11 @@ public class SkillingDrynessPlugin extends Plugin
 			.append(ChatColorType.NORMAL);
 		if (p == null || p.rolls == 0)
 		{
-			return b.append(p != null && p.obtained > 0 ? ": no rolls since your last one." : ": no rolls tracked yet.")
+			return b.append(p != null && p.obtained > 0 ? ": nothing since your last one." : ": nothing tracked yet.")
 				.build();
 		}
 		String since = p.obtained > 0 ? " since your last one" : tracker.isOwned(item) ? " since tracking started" : "";
-		return b.append(": " + Format.count(p.rolls, "roll") + since + ", " + Format.rate(p.expected) + " the rate, "
+		return b.append(": " + Format.count(p.rolls, tracker.rollNoun(p)) + since + ", " + Format.rate(p.expected) + " the rate, "
 			+ Format.percent(p.chanceToHaveByNow()) + " of players would have it by now.").build();
 	}
 
@@ -2558,14 +2570,14 @@ public class SkillingDrynessPlugin extends Plugin
 		box.setText(Format.infoBox(p.rolls, p.expected, p.chanceToHaveByNow()));
 		box.setChance(p.chanceToHaveByNow());
 		box.setTitle(box.getItem());
-		box.setLines(infoBoxLines(p));
+		box.setLines(infoBoxLines(p, tracker.rollNoun(p)));
 	}
 
 	/** Tooltip: the item's totals, then where the rolls came from (up to 5 activities). */
-	private static List<String> infoBoxLines(ItemProgress p)
+	private static List<String> infoBoxLines(ItemProgress p, String noun)
 	{
 		List<String> lines = new ArrayList<>();
-		lines.add(Format.count(p.rolls, "roll") + " · " + Format.rate(p.expected) + " rate · "
+		lines.add(Format.count(p.rolls, noun) + " · " + Format.rate(p.expected) + " rate · "
 			+ Format.percent(p.chanceToHaveByNow()) + " would have it");
 		Map<String, ActivityProgress> breakdown = p.breakdownForDisplay();
 		if (breakdown.size() < 2)

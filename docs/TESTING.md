@@ -108,11 +108,23 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | E19 | Fountain of Rune | Charge glories at the fountain | Amulet of eternal glory + one roll per glory charged |
 | E20 | Port tasks | Finish a port task | Soup +1 ("You have finished the ... port task." unconfirmed) |
 | E21 | DT2 quartz | Kill Vardorvis/Duke/Leviathan/Whisperer with a known kill count | Quartz rate between 1/200 and 1/50 by kill count |
-| E22 | Collection log overlay | Turn on "Dryness on collection log slots", open a log page | % (or x rate) on slots you don't have, coloured green/yellow/red; nothing on owned slots or on someone else's log |
+| E22 | Collection log overlay | Turn on "Dryness on collection log slots", open a log page | % (or x rate) on slots you don't have, coloured white/orange/red like the panel; nothing on owned slots or on someone else's log |
 | E23 | Report a problem | Right-click an item, "Report a problem with this item…" | Browser opens a new GitHub issue with the item filled in |
 | E24 | Shipwreck salvage | Salvage a shipwreck yourself ("You reel in some salvage.") | Soup +1 per salvage at that wreck's rate; nothing for "watching your crew work" |
 | E25 | Compact panel | Turn on "Compact panel" | One line per item, % on the right; hovering shows rolls and x rate; nothing cut off |
 | E11 | Special worlds | Play on a Leagues/Deadman world | Nothing counts |
+| E26 | Big-search | Big-search the Wintertodt cart, the Tempoross pool or the Rewards Guardian | Their items +5 rolls (one per "You found some loot:" line) |
+| E27 | Outfit order | Wintertodt cart without the Pyromancer garb | Only the garb gets a roll; after the garb, only the hood |
+| E28 | Lunar Chest | Kill only the Blood Moon, open the chest | Only Blood Moon items +1. If all twelve +1, the Moon varbits are already cleared when the chest opens |
+| E29 | On-task rates | Kill a Drake on a Drakes task and off task | Drake's claw tooltip rate between 1/512 and 1/2,560 after both |
+| E30 | Awakened DT2 | Kill an awakened DT2 boss | The kill count message names "(awakened)"; vestige rate shown 3x better for that kill |
+| E31 | Araxxor | Harvest a kill; Destroy a kill | Harvest: Araxxor +1 kill even when nothing drops on the ground. Destroy: Nid +1 at 1/1,500 under "Araxxor (Destroy)" |
+| E32 | Royal Titans | Sacrifice; Take pages | Sacrifice: Bran +1 at 1/1,500. Take pages: only Bran +1, not the crowns or scrolls |
+| E33 | Wall beast | Kill a wall beast | Mystic hat (light) +1 under "Wall beast" |
+| E34 | Sepulchre lockpick | Search coffins on floors 1 and 3 | Lockpick rate 1/200 on floor 1, 1/90 on floor 3 |
+| E35 | Free-to-play world | Fish or mine on a free-to-play world | Nothing counts; Obor still does |
+| E36 | RuneLite profile switch | Switch RuneLite profile while logged in | The panel shows that profile's progress; switching back shows the first profile's unchanged |
+| E37 | 1,000+ clues | Open a casket of a tier with 1,000+ completions | That tier's items +1 (the Loot Tracker misses these counts) |
 
 ## Found in testing
 
