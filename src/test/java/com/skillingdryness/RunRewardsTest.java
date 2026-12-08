@@ -217,6 +217,8 @@ public class RunRewardsTest
 		samples.put("maggot_egg", RunRewards.maggotEgg(10));
 		samples.put("maggot_stomach", RunRewards.maggotStomach());
 		samples.put("tfa", RunRewards.tfa(2, 0.5, Collections.emptySet()));
+		samples.put("barracuda_trial", RunRewards.barracudaTrial(0, 4, new int[][]{{16000, 8000, 5334}}, new int[]{240}));
+		samples.put("fountain_of_rune", Collections.singletonMap("Amulet of eternal glory", 1.0 / 25_000));
 		int checked = 0;
 		for (com.skillingdryness.data.SourceDefinition source : defs.sources)
 		{
@@ -231,7 +233,7 @@ public class RunRewardsTest
 				checked++;
 			}
 		}
-		assertEquals(9, checked);
+		assertEquals(11, checked);
 	}
 
 	@Test
@@ -366,5 +368,61 @@ public class RunRewardsTest
 		assertEquals("Zaryte vambraces at a quarter of the solo rate", full / 4,
 			t.progressFor("Zaryte vambraces").expected, full * 0.02);
 		assertEquals("Nexling is not scaled", 1 / 500.0, t.progressFor("Nexling").expected, 1e-6);
+	}
+
+	@Test
+	public void barracudaTrialCompletesWhenItsCountGoesUp()
+	{
+		RunTracker run = new RunTracker();
+		java.util.Map<Integer, Integer> varbits = new java.util.HashMap<>();
+		java.util.Map<Integer, Integer> varps = new java.util.HashMap<>();
+		varps.put(4999, 10);
+		assertFalse("first read is a baseline", run.onVarsChanged(id -> varbits.getOrDefault(id, 0),
+			id -> varps.getOrDefault(id, 0)));
+		varbits.put(18410, 3);
+		assertFalse(run.onVarsChanged(id -> varbits.getOrDefault(id, 0), id -> varps.getOrDefault(id, 0)));
+		// Finished a Shark-rank Jubbly Jive: the rank varbit is 0 again and the count goes up
+		varbits.put(18410, 0);
+		varps.put(4999, 11);
+		assertTrue(run.onVarsChanged(id -> varbits.getOrDefault(id, 0), id -> varps.getOrDefault(id, 0)));
+		Map<String, Double> c = run.chances(RunTracker.BARRACUDA_TRIAL, id -> 0, id -> 0, Collections.emptySet());
+		assertEquals(1.0 / 5750, c.get("Soup"), 1e-12);
+		assertNull("paint only at Marlin", c.get("Barracuda paint"));
+	}
+
+	@Test
+	public void quartzBadLuckProtectionRisesWithKillCount() throws Exception
+	{
+		DrynessTracker t;
+		try (Reader r = new InputStreamReader(SkillingDrynessPlugin.class.getResourceAsStream("sources.json"),
+			StandardCharsets.UTF_8))
+		{
+			t = new DrynessTracker(new Gson().fromJson(r, SourceDefinitions.class));
+		}
+		DrynessTracker.Levels kc300 = new DrynessTracker.Levels()
+		{
+			@Override
+			public int level(String skill)
+			{
+				return 99;
+			}
+
+			@Override
+			public boolean hasMaxExperience(String skill)
+			{
+				return false;
+			}
+
+			@Override
+			public long killCount(String npc)
+			{
+				return 300;
+			}
+		};
+		t.handleNpcKill("Vardorvis", 1, 4405, kc300);
+		assertEquals(1.0 / 50, t.progressFor("Blood quartz").expected, 1e-9);
+		t.updateOwned("Blood quartz", true);
+		t.handleNpcKill("Vardorvis", 20, 4405, kc300);
+		assertEquals("base rate once you have one", 1.0 / 50 + 1.0 / 204, t.progressFor("Blood quartz").expected, 1e-9);
 	}
 }

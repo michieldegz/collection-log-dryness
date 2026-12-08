@@ -793,6 +793,23 @@ for _src in sources.values():
             _t['note'] = (_t.get('note') or '') + (' Rates shown are for doing all the damage: %s scale with your '
                                                    'share of the damage on the boss.' % ', '.join(_items))
 
+# Desert Treasure II quartz: "drop rate scales from 1/200 to 1/50 as the player's kill count increases, where the
+# best rate is reached at 300 kill count", until the first one (wiki The Leviathan, The Whisperer, Vardorvis, Duke
+# Sucellus)
+BAD_LUCK_PROTECTION = {
+    'The Leviathan': {'Smoke quartz': {'bestOneIn': 50, 'killCount': 300}},
+    'The Whisperer': {'Shadow quartz': {'bestOneIn': 50, 'killCount': 300}},
+    'Vardorvis': {'Blood quartz': {'bestOneIn': 50, 'killCount': 300}},
+    'Duke Sucellus': {'Ice quartz': {'bestOneIn': 50, 'killCount': 300}},
+}
+for _src in sources.values():
+    for _t in _src['triggers']:
+        _blp = {i: b for i, b in BAD_LUCK_PROTECTION.get(_t.get('npc'), {}).items() if i in _t['rolls']}
+        if _blp:
+            _t['badLuckProtection'] = _blp
+            _t['note'] = (_t.get('note') or '') + (' %s rises from this rate to 1/50 at 300 kills until your first '
+                                                   'one (bad-luck protection).' % ', '.join(_blp))
+
 # Items rolled when an intermediate item is used up, confirmed in-game by its chat message (pattern) plus the item
 # leaving the inventory. Dragon full helm: 1/256 per Chewed bone laid to rest (wiki dropsline "Chewed bones");
 # the bones themselves drop from Mithril dragons (3/128). The direct 1/32,768 kill drop stays on the npc trigger.

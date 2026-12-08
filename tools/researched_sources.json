@@ -3760,6 +3760,17 @@
      },
      "verified": true,
      "note": "Message seen in-game ('Charting complete: ...'). Wiki: sea charting rolls Soup at 1/30,000 per chart."
+    },
+    {
+     "pattern": "^You have finished the .+ port task",
+     "label": "Port task",
+     "rolls": {
+      "Soup": {
+       "oneIn": 4575
+      }
+     },
+     "verified": false,
+     "note": "Soup per port task (courier and bounty): 1/(6000 - 2850/98 x (task level - 1)), from 1/6,000 to 1/3,150 (wiki 'Soup'). The task's level isn't in the message, so a level 50 task (1/4,575) is assumed. Message from the port-tasks plugin."
     }
    ],
    "note": "Soup uses FIXED rates (not level-scaled). Not covered (no verified message): port tasks 1/6000-1/3150, sea charting 1/30,000, trimming sails 1/120,000, shipwreck salvaging 1/800,000 (small) .. 1/160,000 (merchant) rolled on collecting salvage, Barracuda Trials Soup 1/16,000-1/3,000 by trial/rank. Barracuda Trials clog items (keys, fabric rolls, wind mote, Heart of Ithell) are GUARANTEED for beating a time - not random. Giant clam pearls depend on the item value you gave the clam - not random. Echo pearl (dolphins/orcas), Broken dragon hook (great white sharks), Dragon cannon barrel (veiled kraken) are also NPC combat drops - not covered. Ghostly sail fabric comes from a secret chest (Prison of Raeun) - not covered."

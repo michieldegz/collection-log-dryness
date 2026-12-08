@@ -540,6 +540,25 @@ final class RunRewards
 		return chances;
 	}
 
+	/**
+	 * @param trial 0 Tempor Tantrum, 1 Jubbly Jive, 2 Gwenith Glide
+	 * @param rank  SAILING_BT_IN_TRIAL: 2 Swordfish, 3 Shark, 4 Marlin (unranked runs roll nothing)
+	 */
+	static Map<String, Double> barracudaTrial(int trial, int rank, int[][] soup, int[] paint)
+	{
+		Map<String, Double> chances = new LinkedHashMap<>();
+		if (trial < 0 || trial >= soup.length || rank < 2 || rank > 4)
+		{
+			return chances;
+		}
+		chances.put("Soup", 1.0 / soup[trial][rank - 2]);
+		if (rank == 4)
+		{
+			chances.put("Barracuda paint", 1.0 / paint[trial]);
+		}
+		return chances;
+	}
+
 	// ---------------------------------------------------------------------------------------------------------
 
 	static double atLeastOnce(double p, int rolls)

@@ -104,6 +104,10 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | E15 | Gnome Restaurant | Finish a hard delivery to Ninto/Daerkin or Brambickle/Wingstone/Penwie | Goggles+scarf or seed pod+cake +1 |
 | E16 | Forestry | Save the fox (Poachers); collect a pheasant egg | Fox whistle +1; Golden pheasant egg +1 |
 | E17 | Camdozaal fishing | Catch a guppy/cavefish/tetra/catfish | Barronite handle +1 |
+| E18 | Barracuda Trials | Finish a ranked trial | Soup +1 at that trial's and rank's rate; Barracuda paint +1 at Marlin |
+| E19 | Fountain of Rune | Charge glories at the fountain | Amulet of eternal glory + one roll per glory charged |
+| E20 | Port tasks | Finish a port task | Soup +1 ("You have finished the ... port task." unconfirmed) |
+| E21 | DT2 quartz | Kill Vardorvis/Duke/Leviathan/Whisperer with a known kill count | Quartz rate between 1/200 and 1/50 by kill count |
 | E11 | Special worlds | Play on a Leagues/Deadman world | Nothing counts |
 
 ## Found in testing

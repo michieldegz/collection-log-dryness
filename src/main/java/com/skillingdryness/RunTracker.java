@@ -32,6 +32,20 @@ class RunTracker
 	static final String MAGGOT_STOMACH = "maggot_stomach";
 	static final String HOUSE_ON_THE_HILL = "house_on_the_hill";
 	static final String TFA = "tfa";
+	static final String BARRACUDA_TRIAL = "barracuda_trial";
+	static final String FOUNTAIN_OF_RUNE = "fountain_of_rune";
+
+	/** Barracuda Trials completion count varps: Tempor Tantrum, Jubbly Jive, Gwenith Glide. */
+	private static final int[] BT_COUNT_VARPS = {VarPlayerID.SAILING_BT_TRIAL_TEMPOR_TANTRUM_COMPLETED,
+		VarPlayerID.SAILING_BT_TRIAL_JUBBLY_JIVE_COMPLETED, VarPlayerID.SAILING_BT_TRIAL_GWENITH_GLIDE_COMPLETED};
+	/** Soup 1-in by trial, then rank (Swordfish, Shark, Marlin), and Barracuda paint at Marlin (wiki). */
+	private static final int[][] BT_SOUP = {{16000, 8000, 5334}, {11500, 5750, 3834}, {9000, 4500, 3000}};
+	private static final int[] BT_PAINT = {240, 220, 400};
+
+	private final int[] btCounts = {-1, -1, -1};
+	/** The rank of the run in progress (SAILING_BT_IN_TRIAL: 1 unranked, 2 Swordfish, 3 Shark, 4 Marlin). */
+	private int btRank;
+	private int btTrialCompleted = -1;
 
 	/** Group bosses whose uniques scale with the player's share of the damage, by NPC name -> fight. */
 	private static final Map<String, String> CONTRIBUTION_FIGHTS = new HashMap<>();
@@ -127,6 +141,10 @@ class RunTracker
 		doomLevel = 0;
 		eggOneIn = 0;
 		toaCompletions = 0;
+		// Unknown again after logging in: the first values read are a baseline, not completions
+		java.util.Arrays.fill(btCounts, -1);
+		btRank = 0;
+		btTrialCompleted = -1;
 		lastRegion = -1;
 	}
 
@@ -195,6 +213,33 @@ class RunTracker
 		{
 			fortisWaveCompleted = Math.max(fortisWaveCompleted, Integer.parseInt(done.group(1)));
 		}
+	}
+
+	/**
+	 * Varbits or varps changed: a Barracuda Trial is complete when its completion count goes up (as the sailing
+	 * plugin detects it). The rank is read while the run is on: the varbit is 0 again by then.
+	 *
+	 * @return true if a trial was just completed
+	 */
+	boolean onVarsChanged(IntUnaryOperator varbit, IntUnaryOperator varp)
+	{
+		int rank = varbit.applyAsInt(VarbitID.SAILING_BT_IN_TRIAL);
+		if (rank > 0)
+		{
+			btRank = rank;
+		}
+		boolean completed = false;
+		for (int i = 0; i < BT_COUNT_VARPS.length; i++)
+		{
+			int count = varp.applyAsInt(BT_COUNT_VARPS[i]);
+			if (btCounts[i] >= 0 && count > btCounts[i])
+			{
+				btTrialCompleted = i;
+				completed = true;
+			}
+			btCounts[i] = count;
+		}
+		return completed;
 	}
 
 	/** The player's map region, every tick. A new Theatre of Blood run starts in the Maiden's room. */
@@ -437,6 +482,10 @@ class RunTracker
 				return RunRewards.maggotEgg(eggOneIn);
 			case MAGGOT_STOMACH:
 				return RunRewards.maggotStomach();
+			case BARRACUDA_TRIAL:
+				return RunRewards.barracudaTrial(btTrialCompleted, btRank, BT_SOUP, BT_PAINT);
+			case FOUNTAIN_OF_RUNE:
+				return Collections.singletonMap("Amulet of eternal glory", 1.0 / 25_000);
 			case HOUSE_ON_THE_HILL:
 				return RunRewards.houseOnTheHill(owned);
 			case TFA:

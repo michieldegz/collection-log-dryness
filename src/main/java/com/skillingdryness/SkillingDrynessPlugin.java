@@ -50,6 +50,7 @@ import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.NpcDespawned;
+import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
@@ -169,6 +170,9 @@ public class SkillingDrynessPlugin extends Plugin
 	private static final int ROLL_WINDOW = 5;
 	private static final int DEDUPE_WINDOW = 10;
 	private static final String DRY_COMMAND = "!dry";
+	/** Amulet of glory with 0-5 charges, trimmed or not (6 is full and doesn't roll). */
+	private static final Pattern CHARGEABLE_GLORY = Pattern.compile("^Amulet of glory(?: ?\\(t\\))?(?: ?\\(t?[1-5]\\))?$",
+		Pattern.CASE_INSENSITIVE);
 	/** Loot Tracker events whose chances come from the run: the run is over once they are rolled. */
 	private static final Map<String, String> RUN_EVENTS = new HashMap<>();
 
@@ -307,6 +311,19 @@ public class SkillingDrynessPlugin extends Plugin
 		public int varbit(int id)
 		{
 			return client.getVarbitValue(id);
+		}
+
+		@Override
+		public long killCount(String npc)
+		{
+			for (Map.Entry<String, Long> e : gameCounts.entrySet())
+			{
+				if (e.getKey().equalsIgnoreCase(npc) || ("the " + e.getKey()).equalsIgnoreCase(npc))
+				{
+					return e.getValue();
+				}
+			}
+			return -1;
 		}
 
 		@Override
@@ -964,6 +981,12 @@ public class SkillingDrynessPlugin extends Plugin
 			return;
 		}
 
+		if (message.startsWith("You hold your jewellery against the fountain")
+			|| message.startsWith("The power of the fountain is transferred into an amulet of eternal glory"))
+		{
+			onRolled(tracker.handleComputed(RunTracker.FOUNTAIN_OF_RUNE, chargeableGlories(), tick, levels));
+		}
+
 		Matcher clog = COLLECTION_LOG.matcher(message);
 		if (clog.find())
 		{
@@ -1063,6 +1086,20 @@ public class SkillingDrynessPlugin extends Plugin
 			NPC npc = (NPC) event.getActor();
 			engaged.put(npc.getIndex(), client.getTickCount());
 			runTracker.onOwnHit(npc.getId(), npc.getName(), event.getHitsplat().getAmount());
+		}
+	}
+
+	/** Barracuda Trials: a completed trial raises its completion count varp. */
+	@Subscribe
+	public void onVarbitChanged(VarbitChanged event)
+	{
+		if (tracker == null || !tracksThisWorld() || client.getGameState() != GameState.LOGGED_IN)
+		{
+			return;
+		}
+		if (runTracker.onVarsChanged(client::getVarbitValue, client::getVarpValue))
+		{
+			onRolled(tracker.handleComputed(RunTracker.BARRACUDA_TRIAL, client.getTickCount(), levels));
 		}
 	}
 
@@ -1790,6 +1827,28 @@ public class SkillingDrynessPlugin extends Plugin
 				}
 			}
 		}
+	}
+
+	/** Glories carried and worn with fewer than 6 charges: each one charged at the Fountain of Rune rolls. */
+	private int chargeableGlories()
+	{
+		int count = 0;
+		for (ItemContainer container : new ItemContainer[]{client.getItemContainer(InventoryID.INV),
+			client.getItemContainer(InventoryID.WORN)})
+		{
+			if (container == null)
+			{
+				continue;
+			}
+			for (Item item : container.getItems())
+			{
+				if (item.getId() > 0 && CHARGEABLE_GLORY.matcher(itemName(item.getId())).matches())
+				{
+					count += item.getQuantity();
+				}
+			}
+		}
+		return count;
 	}
 
 	/** "!dry Dragon pickaxe": answers with the item's dryness. Only the player's own messages are answered. */

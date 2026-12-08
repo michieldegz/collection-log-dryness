@@ -52,6 +52,17 @@ public class TriggerDefinition
 	 * {@link #rolls} are the rates for doing all the damage.
 	 */
 	public java.util.List<String> contributionItems;
+	/**
+	 * Items whose chance rises with kill count until the first one (Desert Treasure II quartz: 1/200 to 1/50 at
+	 * 300 kills): item -> the best rate and the kill count it is reached at. {@link #rolls} is the base rate.
+	 */
+	public java.util.Map<String, BadLuck> badLuckProtection;
+
+	public static class BadLuck
+	{
+		public double bestOneIn;
+		public long killCount;
+	}
 	public java.util.Map<String, java.util.Map<String, RollDefinition>> rollsByVarbit;
 	/**
 	 * For pattern triggers: only fire when one of these items entered the inventory recently. Picks the right crop

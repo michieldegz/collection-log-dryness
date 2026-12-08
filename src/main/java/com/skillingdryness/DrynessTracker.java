@@ -48,6 +48,12 @@ public class DrynessTracker
 			return 0;
 		}
 
+		/** The player's kill count of an NPC, as the game showed it; -1 if unknown. */
+		default long killCount(String npc)
+		{
+			return -1;
+		}
+
 		/** The player's share of the damage on this boss in the fight just finished, 0-1; 1 if unknown. */
 		default double contribution(String npc)
 		{
@@ -867,6 +873,12 @@ public class DrynessTracker
 	/** Rolls the computed triggers of a model the plugin starts itself, e.g. popping a maggot egg. */
 	public List<SourceDefinition> handleComputed(String model, int tick, Levels levels)
 	{
+		return handleComputed(model, 1, tick, levels);
+	}
+
+	/** @param count rolls at once, e.g. every glory charged at the Fountain of Rune */
+	public List<SourceDefinition> handleComputed(String model, int count, int tick, Levels levels)
+	{
 		List<SourceDefinition> rolled = new ArrayList<>();
 		List<CompiledTrigger> matched = computedTriggers.get(key(model));
 		if (matched == null)
@@ -874,9 +886,13 @@ public class DrynessTracker
 			return rolled;
 		}
 		startEvent();
+		if (count <= 0)
+		{
+			return rolled;
+		}
 		for (CompiledTrigger trigger : matched)
 		{
-			applyRolls(trigger, 1, tick, levels, rolled);
+			applyRolls(trigger, count, tick, levels, rolled);
 		}
 		return rolled;
 	}
@@ -1107,7 +1123,7 @@ public class DrynessTracker
 	}
 
 	/** The rolls of a trigger right now: per varbit value for state-dependent rates, else its fixed rolls. */
-	static Map<String, RollDefinition> rollsNow(TriggerDefinition d, Levels levels)
+	Map<String, RollDefinition> rollsNow(TriggerDefinition d, Levels levels)
 	{
 		if (d.computed != null)
 		{
@@ -1136,6 +1152,27 @@ public class DrynessTracker
 			{
 				return Collections.emptyMap();
 			}
+		}
+		if (d.badLuckProtection != null && d.npc != null)
+		{
+			long kc = levels.killCount(d.npc);
+			Map<String, RollDefinition> scaled = new LinkedHashMap<>(rolls);
+			for (Map.Entry<String, TriggerDefinition.BadLuck> e : d.badLuckProtection.entrySet())
+			{
+				RollDefinition r = rolls.get(e.getKey());
+				if (r == null || r.oneIn == null || kc <= 0 || isOwned(e.getKey()))
+				{
+					// Once you have one, the base rate again
+					continue;
+				}
+				TriggerDefinition.BadLuck b = e.getValue();
+				double p0 = 1 / r.oneIn;
+				double p = p0 + (1 / b.bestOneIn - p0) * Math.min(kc, b.killCount) / b.killCount;
+				RollDefinition s = new RollDefinition();
+				s.oneIn = 1 / p;
+				scaled.put(e.getKey(), s);
+			}
+			rolls = scaled;
 		}
 		if (d.contributionItems != null && d.npc != null)
 		{
