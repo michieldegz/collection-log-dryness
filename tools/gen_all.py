@@ -694,8 +694,8 @@ def casket_note(event, items):
     if any(i in PER_CASKET_ITEMS for i in items):
         note += ' Bloodhound is a separate per-casket roll (wiki Tertiary table) and is not converted.'
     if event in ('Clue Scroll (Elite)', 'Clue Scroll (Master)'):
-        note += (' Mimic bonus loot is not included (only with Mimics enabled; it is rolled per Mimic kill); the '
-                 'Ring of 3rd Age is counted per Mimic kill instead.')
+        note += (' Mimic bonus loot is rolled per Mimic kill instead (only with Mimics enabled): the Ring of 3rd Age '
+                 'and the 3rd age pieces.')
     return note
 
 
@@ -966,7 +966,7 @@ with open(report_path, 'w', encoding='utf-8') as f:
         f.write('### %s (%d)\n\n%s\n\n' % (reason, len(rows), ', '.join(sorted(rows))))
     f.write('## Partly tracked\n\n')
     f.write('- Elite and master clue items: Mimic bonus loot is not counted (rolled per Mimic kill, only with '
-            'Mimics enabled), except the Ring of 3rd Age, which is rolled per Mimic kill. The regular casket draws are.\n')
+            'Mimics enabled) except the Ring of 3rd Age and the 3rd age pieces, which are rolled per Mimic kill. The regular casket draws are counted.\n')
     f.write('- Fight Caves and Inferno: the pets are tracked per completion; the capes are guaranteed.\n')
     f.write('- Location-specific drops of items that also drop from the NPC\'s default table use the default rate '
             'everywhere (%d wiki rows).\n' % variant_stats['location rows ignored: item also on the default table'])

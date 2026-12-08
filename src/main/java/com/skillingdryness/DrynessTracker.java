@@ -1218,6 +1218,18 @@ public class DrynessTracker
 		return new ArrayList<>(eventItems);
 	}
 
+	/** The activities with collection log items on free-to-play worlds; nothing else rolls there. */
+	static final Set<String> F2P_ACTIVITIES = new HashSet<>(Arrays.asList("Obor", "Obor's chest", "Bryophyta",
+		"Bryophyta's chest", "Hill Giant", "Moss giant", "Clue Scroll (Beginner)"));
+
+	private boolean membersWorld = true;
+
+	/** False on a free-to-play world: only {@link #F2P_ACTIVITIES} roll there. */
+	public void setMembersWorld(boolean membersWorld)
+	{
+		this.membersWorld = membersWorld;
+	}
+
 	private void applyRolls(CompiledTrigger trigger, int count, int tick, Levels levels,
 		List<SourceDefinition> rolled)
 	{
@@ -1302,6 +1314,11 @@ public class DrynessTracker
 	private void applyRolls(CompiledTrigger trigger, int count, int tick, Levels levels,
 		List<SourceDefinition> rolled, Set<String> skipItems)
 	{
+		if (!membersWorld && !F2P_ACTIVITIES.contains(trigger.label))
+		{
+			// Pets and members' items can't be rolled on a free-to-play world (e.g. a swordfish caught there)
+			return;
+		}
 		Map<String, RollDefinition> rollsNow = rollsNow(trigger.definition, levels);
 		if (trigger.definition.varbit != null && rollsNow.isEmpty())
 		{

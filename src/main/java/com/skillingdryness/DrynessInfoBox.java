@@ -37,15 +37,8 @@ class DrynessInfoBox extends InfoBox
 	@Override
 	public Color getTextColor()
 	{
-		if (chance >= 0.9)
-		{
-			return Color.RED;
-		}
-		if (chance >= Format.DROP_RATE_CHANCE)
-		{
-			return Color.ORANGE;
-		}
-		return Color.WHITE;
+		// The same colours as the panel and the collection log overlay
+		return DrynessPanel.colorFor(chance);
 	}
 
 	@Override

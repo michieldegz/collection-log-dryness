@@ -110,6 +110,6 @@ Broken antler (Strange creature (Shadows of Custodia)), Curved bone (Strange cre
 
 ## Partly tracked
 
-- Elite and master clue items: Mimic bonus loot is not counted (rolled per Mimic kill, only with Mimics enabled), except the Ring of 3rd Age, which is rolled per Mimic kill. The regular casket draws are.
+- Elite and master clue items: Mimic bonus loot is not counted (rolled per Mimic kill, only with Mimics enabled) except the Ring of 3rd Age and the 3rd age pieces, which are rolled per Mimic kill. The regular casket draws are counted.
 - Fight Caves and Inferno: the pets are tracked per completion; the capes are guaranteed.
 - Location-specific drops of items that also drop from the NPC's default table use the default rate everywhere (79 wiki rows).

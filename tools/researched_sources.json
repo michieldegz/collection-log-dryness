@@ -4728,7 +4728,30 @@
    "name": "Master Treasure Trails",
    "category": "Clue",
    "items": [
-    "Ring of 3rd Age"
+    "Ring of 3rd Age",
+    "3rd Age amulet",
+    "3rd Age axe",
+    "3rd Age bow",
+    "3rd Age cloak",
+    "3rd Age druidic cloak",
+    "3rd Age druidic robe bottoms",
+    "3rd Age druidic robe top",
+    "3rd Age druidic staff",
+    "3rd Age full helmet",
+    "3rd Age kiteshield",
+    "3rd Age longsword",
+    "3rd Age mage hat",
+    "3rd Age pickaxe",
+    "3rd Age platebody",
+    "3rd Age platelegs",
+    "3rd Age plateskirt",
+    "3rd Age range coif",
+    "3rd Age range legs",
+    "3rd Age range top",
+    "3rd Age robe",
+    "3rd Age robe top",
+    "3rd Age vambraces",
+    "3rd Age wand"
    ],
    "triggers": [
     {
@@ -4737,10 +4760,79 @@
      "rolls": {
       "Ring of 3rd Age": {
        "oneIn": 38
+      },
+      "3rd Age amulet": {
+       "oneIn": 5244
+      },
+      "3rd Age axe": {
+       "oneIn": 5244
+      },
+      "3rd Age bow": {
+       "oneIn": 5244
+      },
+      "3rd Age cloak": {
+       "oneIn": 5244
+      },
+      "3rd Age druidic cloak": {
+       "oneIn": 5244
+      },
+      "3rd Age druidic robe bottoms": {
+       "oneIn": 5244
+      },
+      "3rd Age druidic robe top": {
+       "oneIn": 5244
+      },
+      "3rd Age druidic staff": {
+       "oneIn": 5244
+      },
+      "3rd Age full helmet": {
+       "oneIn": 5244
+      },
+      "3rd Age kiteshield": {
+       "oneIn": 5244
+      },
+      "3rd Age longsword": {
+       "oneIn": 5244
+      },
+      "3rd Age mage hat": {
+       "oneIn": 5244
+      },
+      "3rd Age pickaxe": {
+       "oneIn": 5244
+      },
+      "3rd Age platebody": {
+       "oneIn": 5244
+      },
+      "3rd Age platelegs": {
+       "oneIn": 5244
+      },
+      "3rd Age plateskirt": {
+       "oneIn": 5244
+      },
+      "3rd Age range coif": {
+       "oneIn": 5244
+      },
+      "3rd Age range legs": {
+       "oneIn": 5244
+      },
+      "3rd Age range top": {
+       "oneIn": 5244
+      },
+      "3rd Age robe": {
+       "oneIn": 5244
+      },
+      "3rd Age robe top": {
+       "oneIn": 5244
+      },
+      "3rd Age vambraces": {
+       "oneIn": 5244
+      },
+      "3rd Age wand": {
+       "oneIn": 5244
       }
      },
      "verified": true,
-     "note": "One roll per Mimic kill. Wiki: 6/228 (1/38) from the master Mimic; the elite Mimic is 6/250 (1/41.7) and uses the same NPC name, so elite kills are counted at the master rate."
+     "note": "One roll per Mimic kill. Wiki: Ring of 3rd Age 6/228 (1/38) and each 3rd age piece 1/5,244 from the master Mimic; the elite Mimic is 6/250 (1/41.7) and 1/5,750 and has the same NPC, so elite kills are counted at the master rates. These are on top of the casket's own draws."
     }
    ],
    "note": "The Mimic (only with Mimics enabled); the casket draws are generated from the wiki."

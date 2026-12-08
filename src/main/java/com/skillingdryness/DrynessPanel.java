@@ -117,6 +117,15 @@ class DrynessPanel extends PluginPanel
 	private final JPanel list = new JPanel();
 	/** Compact mode: one line per item (the % on the right), no explanation or item counts. */
 	private boolean compact;
+	private boolean hidesOwned = true;
+	private boolean anyHidden;
+
+	/** @param anyHidden items with rolls are hidden because they're owned */
+	void setHidesOwned(boolean hidesOwned, boolean anyHidden)
+	{
+		this.hidesOwned = hidesOwned;
+		this.anyHidden = anyHidden;
+	}
 	private JLabel intro;
 	private static final int COMPACT_ICON_W = 20;
 	private static final int COMPACT_ICON_H = 18;
@@ -177,8 +186,9 @@ class DrynessPanel extends PluginPanel
 		}
 		if (groups.isEmpty())
 		{
-			list.add(wrapped("Nothing tracked yet. Go skill, kill, open some caskets, or use Import… to bring in "
-				+ "counts you already have.", Color.LIGHT_GRAY, null, CONTENT_WIDTH));
+			list.add(wrapped(anyHidden ? "Everything with rolls is already in your collection log. Turn off \"Hide items you "
+				+ "have\" in the settings to see it." : "Nothing tracked yet. Go skill, kill, open some caskets, or use "
+				+ "Import… to bring in counts you already have.", Color.LIGHT_GRAY, null, CONTENT_WIDTH));
 		}
 		// Rows not shown this time are dropped
 		rowCache = nextRowCache;
@@ -195,7 +205,7 @@ class DrynessPanel extends PluginPanel
 		box.setBorder(new EmptyBorder(0, 0, 6, 0));
 
 		JPanel header = header(0, PanelModel.groupIcon(group.getName()),
-			(open ? ARROW_EXPANDED : ARROW_COLLAPSED) + group.getName(), ColorScheme.BRAND_ORANGE,
+			(open ? ARROW_EXPANDED : ARROW_COLLAPSED) + group.getName(), Color.WHITE,
 			count(group.itemCount()), group.getHighestChance());
 		header.setOpaque(true);
 		header.setBackground(ColorScheme.DARKER_GRAY_HOVER_COLOR);
@@ -297,7 +307,7 @@ class DrynessPanel extends PluginPanel
 		}
 		List<Line> lines = new ArrayList<>();
 		lines.add(new Line((expandable ? (open ? ARROW_EXPANDED : ARROW_COLLAPSED) : "") + item.getName()
-			+ (got ? " (" + p.obtained + "x)" : "") + (item.isOwned() ? " ✓" : ""),
+			+ (got ? " · got " + p.obtained : "") + (item.isOwned() ? " ✓" : ""),
 			got || item.isOwned() ? ColorScheme.PROGRESS_COMPLETE_COLOR : Color.LIGHT_GRAY, null));
 		if (compact)
 		{
@@ -309,10 +319,11 @@ class DrynessPanel extends PluginPanel
 		}
 		else
 		{
-			lines.add(new Line(Format.count(p.rolls, item.isKills() ? "kill" : "roll") + " · about "
-				+ Format.oneInRounded(p.averageOneIn()) + " each", Color.WHITE, null));
-			lines.add(new Line(Format.rate(p.expected) + " rate · " + Format.percent(p.chanceToHaveByNow())
-				+ " would have it", colorFor(p.chanceToHaveByNow()), null));
+			// "would have it" on its own line; the average rate is in the tooltip
+			lines.add(new Line(Format.count(p.rolls, item.isKills() ? "kill" : "roll")
+				+ (p.expected > 0 ? " · " + Format.rate(p.expected) + " rate" : ""), Color.WHITE, null));
+			lines.add(new Line(Format.percent(p.chanceToHaveByNow()) + (got || item.isOwned() ? " would have another"
+				: " would have it"), colorFor(p.chanceToHaveByNow()), null));
 		}
 		JPanel row = compact
 			? row(ITEM_INDENT, item.getName(), COMPACT_ICON_W, COMPACT_ICON_H, PERCENT_COLUMN, lines)
@@ -331,10 +342,10 @@ class DrynessPanel extends PluginPanel
 		box.add(row);
 
 		row.setToolTipText(tooltip(p, expandable, compact, item.isKills()));
-		JPopupMenu menu = itemMenu(item.getName(), null, p);
+		JPopupMenu menu = itemMenu(item.getName(), null, p, item.isKills());
 		menu.addSeparator();
 		JMenuItem own = new JMenuItem(item.isOwned() ? "Mark as not in my collection log"
-			: "Mark as in my collection log (hide)");
+			: "Mark as in my collection log" + (hidesOwned ? " (hide)" : ""));
 		own.addActionListener(e -> actions.setOwned(item.getName(), !item.isOwned()));
 		menu.add(own);
 		row.setComponentPopupMenu(menu);
@@ -414,7 +425,7 @@ class DrynessPanel extends PluginPanel
 		lines.add(new Line(title, titleColor, FontManager.getRunescapeBoldFont()));
 		if (!compact)
 		{
-			lines.add(new Line(subtitle + " · driest item:", Color.GRAY, null));
+			lines.add(new Line(subtitle + " · % is the driest", Color.GRAY, null));
 		}
 		JPanel row = row(indent, iconItem, HEADER_ICON, HEADER_ICON, PERCENT_COLUMN, lines);
 
@@ -495,6 +506,11 @@ class DrynessPanel extends PluginPanel
 
 	private JPopupMenu itemMenu(String item, String activity, ItemProgress p)
 	{
+		return itemMenu(item, activity, p, false);
+	}
+
+	private JPopupMenu itemMenu(String item, String activity, ItemProgress p, boolean kills)
+	{
 		JPopupMenu menu = new JPopupMenu();
 		JMenuItem add = new JMenuItem("Add earlier rolls…");
 		add.addActionListener(e -> actions.addEarlierRolls(item, activity));
@@ -507,8 +523,17 @@ class DrynessPanel extends PluginPanel
 				if (e.getValue().importedRolls > 0 && (activity == null || activity.equals(e.getKey())))
 				{
 					String label = e.getKey();
-					JMenuItem remove = new JMenuItem("Remove earlier rolls: " + label);
-					remove.addActionListener(ev -> actions.removeEarlierRolls(item, label));
+					long earlier = e.getValue().importedRolls;
+					JMenuItem remove = new JMenuItem("Remove " + Format.count(earlier, "earlier roll") + " (" + label + ")…");
+					remove.addActionListener(ev ->
+					{
+						if (javax.swing.JOptionPane.showConfirmDialog(this, "Remove " + Format.count(earlier,
+							"earlier roll") + " of " + item + " from " + label + "?", "Remove earlier rolls",
+							javax.swing.JOptionPane.OK_CANCEL_OPTION) == javax.swing.JOptionPane.OK_OPTION)
+						{
+							actions.removeEarlierRolls(item, label);
+						}
+					});
 					menu.add(remove);
 				}
 			}
@@ -518,9 +543,11 @@ class DrynessPanel extends PluginPanel
 		{
 			menu.addSeparator();
 			JMenuItem reset = new JMenuItem("Reset " + item);
+			// Nothing to reset without rolls
+			reset.setEnabled(p != null && p.rolls > 0);
 			reset.addActionListener(e ->
 			{
-				String what = p == null || p.rolls == 0 ? "" : " This clears " + Format.count(p.rolls, "roll")
+				String what = p == null || p.rolls == 0 ? "" : " This clears " + Format.count(p.rolls, kills ? "kill" : "roll")
 					+ " since your last drop and can't be undone.";
 				if (javax.swing.JOptionPane.showConfirmDialog(this, "Reset " + item + "?" + what, "Reset " + item,
 					javax.swing.JOptionPane.OK_CANCEL_OPTION) == javax.swing.JOptionPane.OK_OPTION)
@@ -567,14 +594,18 @@ class DrynessPanel extends PluginPanel
 		if (compact && p != null && p.rolls > 0)
 		{
 			// What compact mode leaves out of the row
-			tip.append(escape(Format.count(p.rolls, kills ? "kill" : "roll") + " · about "
-				+ Format.oneInRounded(p.averageOneIn()) + " each")).append("<br>")
+			tip.append(escape(Format.count(p.rolls, kills ? "kill" : "roll"))).append("<br>")
 				.append(escape(Format.rate(p.expected) + " rate · " + Format.percent(p.chanceToHaveByNow())
 					+ " would have it"));
 			if (expandable || !p.history.isEmpty())
 			{
 				tip.append("<br><br>");
 			}
+		}
+		if (p != null && p.rolls > 0 && p.expected > 0)
+		{
+			tip.append(escape("About " + Format.oneInRounded(p.averageOneIn()) + " per " + (kills ? "kill" : "roll")
+				+ " on average")).append("<br><br>");
 		}
 		if (expandable)
 		{
@@ -590,7 +621,7 @@ class DrynessPanel extends PluginPanel
 			tip.append("Previous drops after:");
 			for (Long rolls : p.history)
 			{
-				tip.append("<br>").append(Format.count(rolls, "roll"));
+				tip.append("<br>").append(Format.count(rolls, kills ? "kill" : "roll"));
 			}
 		}
 		return tip.length() > "<html>".length() ? tip.append("</html>").toString() : null;
@@ -644,11 +675,14 @@ class DrynessPanel extends PluginPanel
 		}
 	}
 
+	private static final Color DRY_RED = new Color(255, 110, 110);
+
 	static Color colorFor(double chance)
 	{
 		if (chance >= 0.9)
 		{
-			return ColorScheme.PROGRESS_ERROR_COLOR;
+			// Lighter than the error colour: readable in the small font on the dark rows
+			return DRY_RED;
 		}
 		if (chance >= Format.DROP_RATE_CHANCE)
 		{

@@ -76,6 +76,7 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.NpcLootReceived;
+import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.Plugin;
@@ -506,12 +507,34 @@ public class SkillingDrynessPlugin extends Plugin
 					namesById.put(id, name);
 				});
 			}
+			// Other charge states of a tracked item: the casket gives the (t4) glory, the log shows it as (t)
+			ID_ALIASES.forEach((alias, id) ->
+			{
+				String name = namesById.get(id);
+				if (name != null)
+				{
+					namesById.putIfAbsent(alias, name);
+				}
+			});
 			return byKey;
 		}
 		catch (Exception e)
 		{
 			log.warn("Unable to load item ids", e);
 			return new HashMap<>();
+		}
+	}
+
+	/** Item id -> the id in item_ids.json it is the same collection log item as. */
+	private static final Map<Integer, Integer> ID_ALIASES = new HashMap<>();
+
+	static
+	{
+		for (int glory : new int[]{ItemID.TRAIL_AMULET_OF_GLORY, ItemID.TRAIL_AMULET_OF_GLORY_1,
+			ItemID.TRAIL_AMULET_OF_GLORY_2, ItemID.TRAIL_AMULET_OF_GLORY_3, ItemID.TRAIL_AMULET_OF_GLORY_4,
+			ItemID.TRAIL_AMULET_OF_GLORY_5})
+		{
+			ID_ALIASES.put(glory, ItemID.TRAIL_AMULET_OF_GLORY_6);
 		}
 	}
 
@@ -790,6 +813,29 @@ public class SkillingDrynessPlugin extends Plugin
 			gson.toJson(userCollapsed, STRING_SET_TYPE));
 	}
 
+	/**
+	 * Switching RuneLite profile keeps the plugin running, but the saved progress now comes from the other profile:
+	 * the progress in memory belongs to the old one and must not be saved into the new one.
+	 */
+	@Subscribe
+	public void onProfileChanged(ProfileChanged event)
+	{
+		clientThread.invoke(() ->
+		{
+			if (tracker == null)
+			{
+				return;
+			}
+			infoBoxes.values().forEach(infoBoxManager::removeInfoBox);
+			infoBoxes.clear();
+			clearSessionState();
+			tracker.clearSession(true);
+			loadProgress();
+			catchUpPending = configManager.getRSProfileKey() != null;
+			refreshPanel();
+		});
+	}
+
 	@Subscribe
 	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
 	{
@@ -828,7 +874,20 @@ public class SkillingDrynessPlugin extends Plugin
 				.build());
 			return;
 		}
-		if (!config.catchUpFromCounts() || !tracksThisWorld())
+		if (!tracksThisWorld())
+		{
+			return;
+		}
+		if ("false".equals(configManager.getConfiguration("runelite", "loottrackerplugin")))
+		{
+			// Chests, caskets, crates, reward pools and pickpockets are counted from its events
+			chatMessageManager.queue(QueuedMessage.builder()
+				.type(ChatMessageType.CONSOLE)
+				.runeLiteFormattedMessage("Collection Log Dryness: turn on RuneLite's Loot Tracker plugin, or clue "
+					+ "caskets, chests, raids and reward pools won't be counted.")
+				.build());
+		}
+		if (!config.catchUpFromCounts())
 		{
 			return;
 		}
@@ -842,15 +901,6 @@ public class SkillingDrynessPlugin extends Plugin
 				.runeLiteFormattedMessage("Collection Log Dryness: open each collection log page you're working on once "
 					+ "(bosses, Slayer, clues...)" + (unseen > 0 ? ": " + unseen + " items with rolls haven't been seen yet" : "")
 					+ ". Then items you already have are hidden, and earlier kills can be added for the others.")
-				.build());
-		}
-		if ("false".equals(configManager.getConfiguration("runelite", "loottrackerplugin")))
-		{
-			// Chests, caskets, crates, reward pools and pickpockets are counted from its events
-			chatMessageManager.queue(QueuedMessage.builder()
-				.type(ChatMessageType.CONSOLE)
-				.runeLiteFormattedMessage("Collection Log Dryness: turn on RuneLite's Loot Tracker plugin, or clue "
-					+ "caskets, chests, raids and reward pools won't be counted.")
 				.build());
 		}
 		Map<String, Long> counts = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
@@ -914,6 +964,10 @@ public class SkillingDrynessPlugin extends Plugin
 		if (event.getGameState() == GameState.LOADING || event.getGameState() == GameState.HOPPING)
 		{
 			adventureLogOwner = null;
+		}
+		if (event.getGameState() == GameState.LOGGED_IN && tracker != null)
+		{
+			tracker.setMembersWorld(client.getWorldType().contains(WorldType.MEMBERS));
 		}
 		if (event.getGameState() == GameState.LOGIN_SCREEN || event.getGameState() == GameState.HOPPING)
 		{
