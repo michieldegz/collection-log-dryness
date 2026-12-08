@@ -479,8 +479,11 @@ public class DrynessTracker
 		{
 			return added;
 		}
+		// Activities already tracked live: what's missing is recent (e.g. mobile play since the last session)
+		boolean recent = activityCounts.keySet().stream().anyMatch(l -> named(name).stream()
+			.anyMatch(t -> t.label.equals(l)));
 		for (ImportCandidate c : importCandidates(Collections.singletonMap(name, count - slack), null, "game count",
-			levels))
+			levels, recent))
 		{
 			long dismissed = importedCounts.getOrDefault(c.item + "|" + c.label + DISMISSED, 0L);
 			long rest = c.count - dismissed;
@@ -1334,6 +1337,46 @@ public class DrynessTracker
 		COUNT_ALIASES.put("hallowed sepulchre", "grand hallowed coffin");
 	}
 
+	private static final String[] RAIDS = {"Chambers of Xeric", "Theatre of Blood", "Tombs of Amascut"};
+	/** "Tombs of Amascut: Expert Mode", "tombs of amascut expert mode", "Chambers of Xeric Challenge Mode". */
+	private static final Pattern RAID_MODE = Pattern.compile(
+		"^(chambers of xeric|theatre of blood|tombs of amascut):? (?:challenge mode|cm|hard mode|hard|entry mode|entry"
+			+ "|expert mode|expert)$", Pattern.CASE_INSENSITIVE);
+
+	/**
+	 * Raid counts are saved per mode (normal, Challenge/Hard/Entry/Expert); the raid's chest is one activity for
+	 * all modes, so the modes are added up into the raid's name. The Loot Tracker's own raid count already covers
+	 * every mode, so callers take the highest of the two.
+	 */
+	public static Map<String, Long> combineRaidModes(Map<String, Long> counts)
+	{
+		Map<String, Long> result = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+		result.putAll(counts);
+		for (String raid : RAIDS)
+		{
+			long total = 0;
+			boolean anyMode = false;
+			for (Map.Entry<String, Long> e : counts.entrySet())
+			{
+				if (e.getKey().equalsIgnoreCase(raid))
+				{
+					total += e.getValue();
+				}
+				else if (RAID_MODE.matcher(e.getKey()).matches() && e.getKey().toLowerCase(Locale.ROOT)
+					.startsWith(raid.toLowerCase(Locale.ROOT)))
+				{
+					total += e.getValue();
+					anyMode = true;
+				}
+			}
+			if (anyMode)
+			{
+				result.put(raid, total);
+			}
+		}
+		return result;
+	}
+
 	/** The triggers an outside count name belongs to, by label or the game's own name for it. */
 	private List<CompiledTrigger> named(String name)
 	{
@@ -1541,6 +1584,17 @@ public class DrynessTracker
 	public List<ImportCandidate> importCandidates(Map<String, Long> counts, Map<String, Set<String>> received,
 		String origin, Levels levels)
 	{
+		return importCandidates(counts, received, origin, levels, false);
+	}
+
+	/**
+	 * @param recent the counts are recent (the automatic catch-up of activities tracked live): rolls missed since
+	 *               were done at the player's current experience, 200m included; for an Import of years of history
+	 *               they weren't
+	 */
+	private List<ImportCandidate> importCandidates(Map<String, Long> counts, Map<String, Set<String>> received,
+		String origin, Levels levels, boolean recent)
+	{
 		List<ImportCandidate> result = new ArrayList<>();
 		Set<String> seen = new HashSet<>();
 		Levels past = new Levels()
@@ -1554,7 +1608,7 @@ public class DrynessTracker
 			@Override
 			public boolean hasMaxExperience(String skill)
 			{
-				return false;
+				return recent && levels.hasMaxExperience(skill);
 			}
 		};
 		for (Map.Entry<String, Long> count : counts.entrySet())

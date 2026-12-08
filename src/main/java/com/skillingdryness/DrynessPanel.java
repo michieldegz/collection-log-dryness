@@ -12,6 +12,7 @@ import java.awt.Insets;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -154,6 +155,7 @@ class DrynessPanel extends PluginPanel
 	void render(List<PanelModel.GroupNode> groups, Set<String> expanded)
 	{
 		list.removeAll();
+		nextRowCache = new HashMap<>();
 		for (PanelModel.GroupNode group : groups)
 		{
 			list.add(groupBox(group, expanded));
@@ -163,6 +165,8 @@ class DrynessPanel extends PluginPanel
 			list.add(wrapped("Nothing tracked yet. Go skill, kill, open some caskets, or use Import… to bring in "
 				+ "counts you already have.", Color.LIGHT_GRAY, null, CONTENT_WIDTH));
 		}
+		// Rows not shown this time are dropped
+		rowCache = nextRowCache;
 		list.revalidate();
 		list.repaint();
 	}
@@ -220,7 +224,50 @@ class DrynessPanel extends PluginPanel
 		return box;
 	}
 
+	/**
+	 * Item rows from the last render, by what they show: building a row (HTML labels, menus) is the slow part, and
+	 * most rows are unchanged from one refresh to the next.
+	 */
+	private Map<String, JPanel> rowCache = new HashMap<>();
+	private Map<String, JPanel> nextRowCache = new HashMap<>();
+
 	private JPanel itemBox(PanelModel.ItemNode item, Set<String> expanded)
+	{
+		boolean expandableNow = !item.getActivities().isEmpty();
+		String key = rowKey(item, expandableNow && expanded.contains(item.getId()));
+		JPanel cached = rowCache.get(key);
+		if (cached == null)
+		{
+			cached = buildItemBox(item, expanded);
+		}
+		nextRowCache.put(key, cached);
+		return cached;
+	}
+
+	/** Everything an item row shows: a row is rebuilt only when this changes. */
+	private String rowKey(PanelModel.ItemNode item, boolean open)
+	{
+		StringBuilder k = new StringBuilder(item.getId()).append('|').append(item.getName()).append('|')
+			.append(item.isOwned()).append(item.isKills()).append(open).append(compact);
+		ItemProgress p = item.getProgress();
+		if (p != null)
+		{
+			k.append('|').append(p.rolls).append(',').append(p.expected).append(',').append(p.logNone).append(',')
+				.append(p.obtained).append(',').append(p.history.size());
+		}
+		if (open)
+		{
+			for (PanelModel.ActivityNode a : item.getActivities())
+			{
+				ActivityProgress ap = a.getProgress();
+				k.append('|').append(a.getLabel()).append(',').append(ap.rolls).append(',').append(ap.expected)
+					.append(',').append(ap.importedRolls);
+			}
+		}
+		return k.toString();
+	}
+
+	private JPanel buildItemBox(PanelModel.ItemNode item, Set<String> expanded)
 	{
 		ItemProgress p = item.getProgress();
 		boolean expandable = !item.getActivities().isEmpty();

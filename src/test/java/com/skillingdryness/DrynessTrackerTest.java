@@ -721,4 +721,19 @@ public class DrynessTrackerTest
 		assertTrue(t.hasActivity("Barrows"));
 		assertTrue(t.hasActivity("nightmare"));
 	}
+
+	@Test
+	public void raidModesAddUpForImport()
+	{
+		java.util.Map<String, Long> saved = new java.util.HashMap<>();
+		saved.put("tombs of amascut", 5L);
+		saved.put("tombs of amascut expert mode", 150L);
+		saved.put("tombs of amascut entry mode", 3L);
+		saved.put("Chambers of Xeric", 40L);
+		saved.put("vorkath", 2000L);
+		java.util.Map<String, Long> c = DrynessTracker.combineRaidModes(saved);
+		assertEquals(158L, (long) c.get("Tombs of Amascut"));
+		assertEquals("no modes: unchanged", 40L, (long) c.get("chambers of xeric"));
+		assertEquals(2000L, (long) c.get("vorkath"));
+	}
 }

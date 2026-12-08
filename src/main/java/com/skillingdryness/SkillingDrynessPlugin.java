@@ -270,6 +270,8 @@ public class SkillingDrynessPlugin extends Plugin
 	private boolean importOpen;
 	/** Some saved data couldn't be read this session. */
 	private boolean loadFailed;
+	/** Catch up from saved counts on the next logged-in tick. */
+	private boolean catchUpPending;
 	/** The panel changed while it was closed. */
 	private volatile boolean panelStale = true;
 	private final RunTracker runTracker = new RunTracker();
@@ -381,7 +383,13 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			if (client.getGameState() == GameState.LOGGED_IN && tracker != null)
 			{
-				catchUpFromSavedCounts();
+				catchUpPending = true;
+				// The inventory as it is now, so the first change after enabling counts
+				ItemContainer inv = client.getItemContainer(InventoryID.INV);
+				if (inv != null)
+				{
+					lastInventory = counts(inv);
+				}
 			}
 		});
 
@@ -683,13 +691,15 @@ public class SkillingDrynessPlugin extends Plugin
 			{
 				return;
 			}
+			flushPendingDeaths();
 			saveProgress();
 			infoBoxes.values().forEach(infoBoxManager::removeInfoBox);
 			infoBoxes.clear();
 			clearSessionState();
 			tracker.clearSession();
 			loadProgress();
-			catchUpFromSavedCounts();
+			// Logged out (no profile), or levels and varbits not loaded yet: catch up on the first logged-in tick
+			catchUpPending = configManager.getRSProfileKey() != null;
 			refreshPanel();
 		});
 	}
@@ -764,14 +774,15 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return;
 		}
+		Map<String, Long> saved = new HashMap<>();
 		for (String key : configManager.getRSProfileConfigurationKeys(CORE_KILLCOUNT_GROUP, profile, ""))
 		{
 			String value = configManager.getRSProfileConfiguration(CORE_KILLCOUNT_GROUP, key);
 			try
 			{
-				if (value != null && tracker.hasActivity(key))
+				if (value != null)
 				{
-					counts.merge(key, Long.parseLong(value.trim()), Math::max);
+					saved.put(key, Long.parseLong(value.trim()));
 				}
 			}
 			catch (NumberFormatException e)
@@ -779,6 +790,14 @@ public class SkillingDrynessPlugin extends Plugin
 				log.debug("Unreadable kill count {}={}", key, value);
 			}
 		}
+		// Raid modes are saved separately ("tombs of amascut expert mode"): one chest activity for all of them
+		DrynessTracker.combineRaidModes(saved).forEach((key, n) ->
+		{
+			if (tracker.hasActivity(key))
+			{
+				counts.merge(key, n, Math::max);
+			}
+		});
 	}
 
 	@Subscribe
@@ -806,6 +825,7 @@ public class SkillingDrynessPlugin extends Plugin
 	public void onConfigChanged(ConfigChanged event)
 	{
 		if (SkillingDrynessConfig.GROUP.equals(event.getGroup()) && !PROGRESS_KEY.equals(event.getKey())
+			&& (event.getKey() == null || !event.getKey().endsWith("_backup"))
 			&& !OWNED_KEY.equals(event.getKey()) && !LOG_SEEN_KEY.equals(event.getKey())
 			&& !EXPANDED_KEY.equals(event.getKey())
 			&& !COLLAPSED_KEY.equals(event.getKey())
@@ -827,6 +847,11 @@ public class SkillingDrynessPlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick tick)
 	{
+		if (catchUpPending && client.getGameState() == GameState.LOGGED_IN && tracker != null)
+		{
+			catchUpPending = false;
+			catchUpFromSavedCounts();
+		}
 		if (tracksThisWorld())
 		{
 			runTracker.onRegion(currentRegion());
@@ -1269,10 +1294,23 @@ public class SkillingDrynessPlugin extends Plugin
 	@Subscribe
 	public void onClientShutdown(net.runelite.client.events.ClientShutdown event)
 	{
-		if (tracker != null)
+		// Posted on the Swing thread: save on the client thread, which owns the tracker, and let shutdown wait
+		java.util.concurrent.CompletableFuture<Void> saved = new java.util.concurrent.CompletableFuture<>();
+		clientThread.invoke(() ->
 		{
-			saveProgress();
-		}
+			try
+			{
+				if (tracker != null)
+				{
+					saveProgress();
+				}
+			}
+			finally
+			{
+				saved.complete(null);
+			}
+		});
+		event.waitFor(saved);
 	}
 
 	private void processDeathsWithoutLoot()
@@ -1490,7 +1528,7 @@ public class SkillingDrynessPlugin extends Plugin
 			return;
 		}
 		Player me = client.getLocalPlayer();
-		if (me == null || (adventureLogOwner != null && !adventureLogOwner.equals(me.getName())))
+		if (me == null || (adventureLogOwner != null && !adventureLogOwner.equals(Text.sanitize(me.getName()))))
 		{
 			// Another player's collection log, opened through their Adventure Log
 			return;
@@ -1650,6 +1688,10 @@ public class SkillingDrynessPlugin extends Plugin
 
 	private void obtained(String item, int tick, boolean fromLoot)
 	{
+		String canonical = tracker.canonicalName(item);
+		ItemProgress was = canonical == null ? null : tracker.getProgress().get(canonical);
+		// Owned before the plugin saw a drop: the streak only started when tracking did
+		boolean sinceTracking = canonical != null && tracker.isOwned(canonical) && (was == null || was.obtained == 0);
 		ItemProgress before = tracker.recordObtained(item, tick, DEDUPE_WINDOW, fromLoot);
 		if (before == null)
 		{
@@ -1665,7 +1707,7 @@ public class SkillingDrynessPlugin extends Plugin
 				.append(ChatColorType.HIGHLIGHT)
 				.append(tracker.canonicalName(item))
 				.append(ChatColorType.NORMAL)
-				.append(" after " + Format.count(before.rolls, "roll") + " (" + Format.rate(before.expected)
+				.append(" after " + (sinceTracking ? "at least " : "") + Format.count(before.rolls, "roll") + " (" + Format.rate(before.expected)
 					+ " the rate, " + Format.percent(before.chanceToHaveByNow()) + " of players would have had it).")
 				.build();
 			chatMessageManager.queue(QueuedMessage.builder()
@@ -1764,9 +1806,15 @@ public class SkillingDrynessPlugin extends Plugin
 						skillLevels.put(o.getSkill(), levels.level(o.getSkill()));
 					}
 				}
+				String profile = loadedProfile;
 				SwingUtilities.invokeLater(() -> Dialogs.askEarlierRolls(panel, item, options, activity, skillLevels,
 					entered -> clientThread.invoke(() ->
 					{
+						if (tracker == null || !java.util.Objects.equals(profile, loadedProfile))
+						{
+							// The account changed while the dialog was open
+							return;
+						}
 						double p = DrynessTracker.probabilityAtLevel(entered.activity, entered.level);
 						tracker.addEarlierRolls(item, entered.activity.getLabel(), entered.count, p);
 						changed();
@@ -1809,14 +1857,29 @@ public class SkillingDrynessPlugin extends Plugin
 			importOpen = true;
 			clientThread.invoke(() ->
 			{
+				try
+				{
+					prepareImport();
+				}
+				catch (RuntimeException e)
+				{
+					log.warn("Import failed", e);
+					SwingUtilities.invokeLater(() -> importOpen = false);
+				}
+			});
+		}
+
+		private void prepareImport()
+		{
+			{
 				// Names differ in case between sources ("Brimstone Chest" / "Brimstone chest"): merge them, highest count wins
 				Map<String, Long> counts = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 				Map<String, Set<String>> received = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 				List<String> skipped = new ArrayList<>();
 				readLootTracker(counts, received, skipped);
 				readCoreKillCounts(counts);
-				// Counts seen in the game are lifetime counts too; keep the highest per name
-				gameCounts.forEach((name, n) -> counts.merge(name, n, Math::max));
+				// Counts seen in the game are lifetime counts too; keep the highest per name (raid modes added up)
+				DrynessTracker.combineRaidModes(gameCounts).forEach((name, n) -> counts.merge(name, n, Math::max));
 				List<DrynessTracker.ImportCandidate> candidates =
 					tracker.importCandidates(counts, received, "Loot Tracker / game counts", levels);
 				String profile = loadedProfile;
@@ -1852,7 +1915,7 @@ public class SkillingDrynessPlugin extends Plugin
 						importOpen = false;
 					}
 				});
-			});
+			}
 		}
 	};
 
@@ -1925,7 +1988,7 @@ public class SkillingDrynessPlugin extends Plugin
 	private String overlayItem(int itemId)
 	{
 		Player me = client.getLocalPlayer();
-		if (tracker == null || me == null || (adventureLogOwner != null && !adventureLogOwner.equals(me.getName())))
+		if (tracker == null || me == null || (adventureLogOwner != null && !adventureLogOwner.equals(Text.sanitize(me.getName()))))
 		{
 			return null;
 		}
@@ -1966,7 +2029,7 @@ public class SkillingDrynessPlugin extends Plugin
 			return b.append(p != null && p.obtained > 0 ? ": no rolls since your last one." : ": no rolls tracked yet.")
 				.build();
 		}
-		String since = p.obtained > 0 || tracker.isOwned(item) ? " since your last one" : "";
+		String since = p.obtained > 0 ? " since your last one" : tracker.isOwned(item) ? " since tracking started" : "";
 		return b.append(": " + Format.count(p.rolls, "roll") + since + ", " + Format.rate(p.expected) + " the rate, "
 			+ Format.percent(p.chanceToHaveByNow()) + " of players would have it by now.").build();
 	}
