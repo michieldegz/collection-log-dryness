@@ -316,4 +316,56 @@ public class Batch2FixesTest
 		rt.onRegion(12613);
 		assertEquals(false, rt.alreadyRolled(RunTracker.TOB));
 	}
+
+	@Test
+	public void itemNamesAreValidConfigKeys() throws Exception
+	{
+		// RuneLite's ConfigManager rejects keys containing ':' or starting with '$'
+		for (String file : new String[]{"sources.json", "run_sources.json"})
+		{
+			try (Reader r = new InputStreamReader(SkillingDrynessPlugin.class.getResourceAsStream(file),
+				StandardCharsets.UTF_8))
+			{
+				for (com.skillingdryness.data.SourceDefinition src : new Gson().fromJson(r, SourceDefinitions.class).sources)
+				{
+					for (String item : src.items)
+					{
+						assertEquals(item, false, item.contains(":") || item.startsWith("$"));
+					}
+				}
+			}
+		}
+	}
+
+	@Test
+	public void caseOnlyRenamesMoveTheProgress() throws Exception
+	{
+		DrynessTracker t = tracker();
+		Map<String, ItemProgress> saved = new HashMap<>();
+		ItemProgress p = new ItemProgress();
+		p.rolls = 500;
+		saved.put("tanzanite fang", p);
+		java.util.Set<String> moved = t.setProgress(saved);
+		assertEquals(java.util.Collections.singleton("tanzanite fang"), moved);
+		assertEquals(500, t.getProgress().get("Tanzanite fang").rolls);
+	}
+
+	@Test
+	public void hydraRingPiecesComeInOrder() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleNpcKill("Alchemical Hydra", 1, 0, new TestLevels());
+		assertEquals(181.1, oneIn(t, "Hydra's eye", "Alchemical Hydra"), 0.1);
+		assertEquals(0, t.progressFor("Hydra's heart").rolls);
+		t.updateOwned("Hydra's eye", true);
+		t.handleNpcKill("Alchemical Hydra", 20, 0, new TestLevels());
+		assertEquals(1, t.progressFor("Hydra's fang").rolls);
+	}
+
+	@Test
+	public void oborKillCountCatchesUpTheChest() throws Exception
+	{
+		DrynessTracker t = tracker();
+		assertEquals(50, line(importOf(t, "Obor", 50), "Hill giant club").getCount());
+	}
 }

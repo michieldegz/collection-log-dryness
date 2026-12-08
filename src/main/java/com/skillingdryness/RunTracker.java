@@ -70,6 +70,9 @@ class RunTracker
 		// Scurry goes to the top-damage player (wiki); the damage share gives the right average in a group
 		CONTRIBUTION_FIGHTS.put("scurrius", "scurrius");
 		CONTRIBUTION_FIGHTS.put("yama", "yama");
+		CONTRIBUTION_FIGHTS.put("callisto", "callisto");
+		CONTRIBUTION_FIGHTS.put("vet'ion", "vet'ion");
+		CONTRIBUTION_FIGHTS.put("venenatis", "venenatis");
 	}
 
 	/** Fight -> {own damage, all damage}. */
@@ -180,8 +183,6 @@ class RunTracker
 		tobHard = false;
 		tobEntry = false;
 		tobDeaths = 0;
-		tobRewardRolled = false;
-		tobTeamSeen = 0;
 		coxDurationSec = -1;
 		resetToa();
 		fortisWaveStarted = 0;
@@ -231,6 +232,7 @@ class RunTracker
 		if (message.startsWith("You enter the Tombs of Amascut"))
 		{
 			resetToa();
+			toaRewardRolled = false;
 		}
 		else if (message.startsWith("Challenge complete"))
 		{
@@ -314,9 +316,13 @@ class RunTracker
 		}
 		if (TOA_REGIONS.contains(lastRegion) && !TOA_REGIONS.contains(region))
 		{
-			// Left the raid (finished, died out or teleported): a later raid starts from scratch. Loot reclaimed from
-			// the Rewards Niche in the lobby then has no points and isn't rolled.
+			// Left the raid (finished, died out or teleported): a later raid starts from scratch
 			resetToa();
+		}
+		if (TOA_REGIONS.contains(region) && !TOA_REGIONS.contains(lastRegion) && lastRegion != -1)
+		{
+			// Into a new raid: a reward from now on is a new one (a Rewards Niche reclaim before it is the old raid)
+			toaRewardRolled = false;
 		}
 		if (region == TOB_MAIDEN_REGION && lastRegion != TOB_MAIDEN_REGION && !TOB_REGIONS.contains(lastRegion))
 		{
@@ -485,7 +491,7 @@ class RunTracker
 	/** A reward of this run was rolled already: a second one (a reclaim) is the same run. */
 	boolean alreadyRolled(String model)
 	{
-		return TOB.equals(model) && tobRewardRolled;
+		return (TOB.equals(model) && tobRewardRolled) || (TOA.equals(model) && toaRewardRolled);
 	}
 
 	/** The ToB party size while in the raid (TOB_CLIENT_P* varbits), kept for a reward claimed outside it. */
@@ -498,6 +504,7 @@ class RunTracker
 	}
 
 	private boolean tobRewardRolled;
+	private boolean toaRewardRolled;
 	private int tobTeamSeen;
 
 	void onRewardRolled(String model)
@@ -515,6 +522,7 @@ class RunTracker
 				break;
 			case TOA:
 				resetToa();
+				toaRewardRolled = true;
 				break;
 			case FORTIS:
 				fortisWaveStarted = 0;

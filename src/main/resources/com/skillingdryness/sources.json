@@ -6029,7 +6029,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Bludgeon claw",
+        "Bludgeon spine",
+        "Bludgeon axon"
+       ],
+       "oneIn": 0,
+       "anyUnowned": true
+      }
+     ]
     },
     {
      "npc": "Abyssal Sire",
@@ -6136,7 +6147,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Hydra's eye",
+        "Hydra's fang",
+        "Hydra's heart"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Colossal Hydra",
@@ -6162,7 +6184,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Hydra's eye",
+        "Hydra's fang",
+        "Hydra's heart"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Hydra",
@@ -6188,7 +6221,7 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. On a Hydras Slayer task the wiki's on-task rates are used.",
+     "note": "Rates from the OSRS Wiki drop tables. On a Hydras Slayer task the wiki's on-task rates are used. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
      "slayerTask": "Hydras",
      "onTaskRolls": {
       "Dragon knife": {
@@ -6209,7 +6242,18 @@
       "Hydra's heart": {
        "oneIn": 360.72
       }
-     }
+     },
+     "pieceSets": [
+      {
+       "items": [
+        "Hydra's eye",
+        "Hydra's fang",
+        "Hydra's heart"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -6528,7 +6572,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Rates shown are for doing all the damage: Callisto cub, Claws of Callisto, Dragon 2h sword, Dragon pickaxe, Tyrannical ring, Voidwaker hilt scale with your share of the damage on the boss.",
+     "contributionItems": [
+      "Callisto cub",
+      "Claws of Callisto",
+      "Dragon 2h sword",
+      "Dragon pickaxe",
+      "Tyrannical ring",
+      "Voidwaker hilt"
+     ]
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -9575,7 +9627,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Rates shown are for doing all the damage: Dragon 2h sword, Dragon pickaxe, Fangs of Venenatis, Treasonous ring, Venenatis spiderling, Voidwaker gem scale with your share of the damage on the boss.",
+     "contributionItems": [
+      "Dragon 2h sword",
+      "Dragon pickaxe",
+      "Fangs of Venenatis",
+      "Treasonous ring",
+      "Venenatis spiderling",
+      "Voidwaker gem"
+     ]
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -9643,7 +9703,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Rates shown are for doing all the damage: Dragon 2h sword, Dragon pickaxe, Ring of the gods, Skull of Vet'ion, Vet'ion Jr., Voidwaker blade scale with your share of the damage on the boss.",
+     "contributionItems": [
+      "Dragon 2h sword",
+      "Dragon pickaxe",
+      "Ring of the gods",
+      "Skull of Vet'ion",
+      "Vet'ion Jr.",
+      "Voidwaker blade"
+     ]
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -17994,7 +18062,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Abyssal demon#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Abyssal demon#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Abyssal demon",
@@ -18203,7 +18282,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Ankou#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Ankou#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Ankou",
@@ -18630,7 +18720,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Black demon#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Black demon#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Black demon",
@@ -18811,7 +18912,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Bronze dragon#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Bronze dragon#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Brutal black dragon",
@@ -18848,7 +18960,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Brutal black dragon): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Brutal black dragon): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Brutal blue dragon",
@@ -18885,7 +19008,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Brutal blue dragon): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Brutal blue dragon): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Brutal green dragon",
@@ -18936,7 +19070,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Brutal red dragon): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Brutal red dragon): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Bryophyta",
@@ -18959,7 +19104,13 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. On a Moss Giants Slayer task the wiki's on-task rates are used.",
+     "slayerTask": "Moss Giants",
+     "onTaskRolls": {
+      "Mossy key": {
+       "oneIn": 8.0
+      }
+     }
     },
     {
      "npc": "Bull shark",
@@ -19418,7 +19569,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Cyclops (Catacombs of Kourend)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Cyclops (Catacombs of Kourend)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Cyclops",
@@ -19567,7 +19729,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Dagannoth#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Dagannoth#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Dagannoth Prime",
@@ -19725,7 +19898,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Deviant spectre): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Deviant spectre): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Dire gryphon",
@@ -19804,7 +19988,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Dust devil#Regular): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Dust devil#Regular): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Dust devil",
@@ -20165,7 +20360,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Fire giant#Level 104,Level 109): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Fire giant#Level 104,Level 109): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Flaming pyrelord",
@@ -20729,7 +20935,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Greater Nechryael#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Greater Nechryael#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Greater Nechryael",
@@ -20799,7 +21016,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Greater demon#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Greater demon#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Greater demon",
@@ -20974,7 +21202,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Hellhound#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Hellhound#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Hermit crab",
@@ -21011,7 +21250,13 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. On a Hill Giants Slayer task the wiki's on-task rates are used.",
+     "slayerTask": "Hill Giants",
+     "onTaskRolls": {
+      "Giant key": {
+       "oneIn": 64.0
+      }
+     }
     },
     {
      "npc": "Hill Giant",
@@ -21034,7 +21279,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Hill Giant#Catacombs): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Hill Giant#Catacombs): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Hobgoblin",
@@ -21424,7 +21680,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Iron dragon#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Iron dragon#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Jelly",
@@ -21681,7 +21948,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (King Sand Crab): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (King Sand Crab): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "King kurask",
@@ -21871,7 +22149,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Lesser demon#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Lesser demon#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Lesser demon",
@@ -22050,7 +22339,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Magic axe): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Magic axe): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Mammoth",
@@ -22262,7 +22562,13 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. On a Moss Giants Slayer task the wiki's on-task rates are used.",
+     "slayerTask": "Moss Giants",
+     "onTaskRolls": {
+      "Mossy key": {
+       "oneIn": 75.0
+      }
+     }
     },
     {
      "npc": "Moss giant",
@@ -22285,7 +22591,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Moss giant#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Moss giant#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Moss giant",
@@ -22398,7 +22715,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Mutated Bloodveld): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Mutated Bloodveld): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Mutated Terrorbird",
@@ -22790,7 +23118,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Possessed pickaxe#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Possessed pickaxe#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Pygmy kraken",
@@ -23141,7 +23480,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Shade#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Shade#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Shadow Wyrm",
@@ -23336,7 +23686,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Skeleton (Catacombs of Kourend)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Skeleton (Catacombs of Kourend)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Skeleton",
@@ -23472,7 +23833,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Small Lizard",
@@ -23783,7 +24155,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Steel dragon#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Steel dragon#Catacombs of Kourend): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Stick",
@@ -24134,7 +24517,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Twisted Banshee): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Twisted Banshee): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Tyras guard",
@@ -24370,7 +24764,18 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Warped Jelly): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Warped Jelly): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Dark totem base",
+        "Dark totem middle",
+        "Dark totem top"
+       ],
+       "oneIn": 0,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Warped Terrorbird",

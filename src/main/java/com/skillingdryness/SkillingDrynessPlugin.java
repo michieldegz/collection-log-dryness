@@ -369,6 +369,10 @@ public class SkillingDrynessPlugin extends Plugin
 	/** Saved keys that couldn't be read this session: left as they are. */
 	private final Set<String> failedKeys = new HashSet<>();
 	private final Set<String> staleItemKeys = new HashSet<>();
+	/** Saved item name -> its key, from the last load. */
+	private final Map<String, String> savedItemKeys = new HashMap<>();
+	/** The tracker the saved progress was loaded into: a newer one that hasn't loaded yet must not save. */
+	private DrynessTracker loadedTracker;
 	/** Catch up from saved counts on the next logged-in tick. */
 	private boolean catchUpPending;
 	/** The panel changed while it was closed. */
@@ -560,6 +564,10 @@ public class SkillingDrynessPlugin extends Plugin
 			// Always save what this instance had, even if the plugin was started again meanwhile: the new instance's
 			// load is queued after this task
 			saveProgress(stopping);
+			if (loadedTracker == stopping)
+			{
+				loadedTracker = null;
+			}
 			if (tracker != stopping)
 			{
 				// Started again before this ran: the new instance's state is not ours to clear
@@ -592,6 +600,9 @@ public class SkillingDrynessPlugin extends Plugin
 		recentKills.clear();
 		serverOnlyKills.clear();
 		pendingServerLoot.clear();
+		lootCopies.clear();
+		lastSlayerTask = null;
+		lastSlayerTarget = -1;
 		araxxorDestroyTick = -1;
 		araxxorGoneTick = -1;
 		rewardMessages = 0;
@@ -640,6 +651,7 @@ public class SkillingDrynessPlugin extends Plugin
 	}
 
 	private String lastSlayerTask;
+	private int lastSlayerTarget = -1;
 	private int lastSlayerTaskTick = -100;
 	private static final int SLAYER_TASK_GRACE = 20;
 
@@ -658,13 +670,20 @@ public class SkillingDrynessPlugin extends Plugin
 			// The task's last kill: the count is already 0 when its loot arrives
 			return tick - lastSlayerTaskTick <= SLAYER_TASK_GRACE ? lastSlayerTask : null;
 		}
+		int target = client.getVarpValue(VarPlayerID.SLAYER_TARGET);
+		if (target == lastSlayerTarget && lastSlayerTask != null)
+		{
+			lastSlayerTaskTick = tick;
+			return lastSlayerTask;
+		}
 		try
 		{
 			List<Integer> rows = client.getDBRowsByValue(DBTableID.SlayerTask.ID, DBTableID.SlayerTask.COL_ID, 0,
-				client.getVarpValue(VarPlayerID.SLAYER_TARGET));
+				target);
 			String task = rows.isEmpty() ? null
 				: (String) client.getDBTableField(rows.get(0), DBTableID.SlayerTask.COL_NAME_UPPERCASE, 0)[0];
 			lastSlayerTask = task;
+			lastSlayerTarget = target;
 			lastSlayerTaskTick = tick;
 			return task;
 		}
@@ -803,7 +822,18 @@ public class SkillingDrynessPlugin extends Plugin
 		saveAllItems = false;
 		// Changes noted for the previous account's items aren't this account's; renames made while loading are
 		tracker.takeTouched();
-		tracker.setProgress(loadItemProgress());
+		staleItemKeys.clear();
+		savedItemKeys.clear();
+		for (String moved : tracker.setProgress(loadItemProgress()))
+		{
+			// Renamed in the data: saved again under the new name, the old key goes (only once its data moved)
+			String key = savedItemKeys.get(moved);
+			if (key != null)
+			{
+				staleItemKeys.add(key);
+			}
+		}
+		loadedTracker = tracker;
 		tracker.setOwned(readJson(OWNED_KEY, OWNED_TYPE));
 		tracker.setLogSeen(readJson(LOG_SEEN_KEY, OWNED_TYPE));
 		tracker.setActivityCounts(readJson(ACTIVITY_COUNTS_KEY, COUNTS_TYPE));
@@ -820,7 +850,8 @@ public class SkillingDrynessPlugin extends Plugin
 
 	private void saveProgress(DrynessTracker tracker)
 	{
-		if (!dirty || tracker == null || loadedProfile == null)
+		boolean countsChanged = tracker != null && tracker.takeCountsChanged();
+		if ((!dirty && !countsChanged) || tracker == null || loadedProfile == null || tracker != loadedTracker)
 		{
 			return;
 		}
@@ -905,12 +936,7 @@ public class SkillingDrynessPlugin extends Plugin
 					// Per-item keys are newer than the old map
 					String name = key.substring(ITEM_KEY_PREFIX.length()).replace("%2E", ".");
 					progress.put(name, p);
-					String now = tracker.canonicalName(name);
-					if (now != null && !now.equals(name))
-					{
-						// Renamed in the data: saved again under the new name, the old key goes
-						staleItemKeys.add(key);
-					}
+					savedItemKeys.put(name, key);
 				}
 			}
 		}
@@ -943,6 +969,12 @@ public class SkillingDrynessPlugin extends Plugin
 			if (configManager.getRSProfileConfiguration(SkillingDrynessConfig.GROUP, backup) == null)
 			{
 				configManager.setRSProfileConfiguration(SkillingDrynessConfig.GROUP, backup, json);
+			}
+			if (key.startsWith(ITEM_KEY_PREFIX))
+			{
+				// One item: it starts again from the backup's point; the shared counts still stop catch-up from
+				// adding its history twice, so it can be saved again
+				return null;
 			}
 			// Not overwritten by later saves, so the next session doesn't load it as empty and count everything again
 			failedKeys.add(key);
@@ -1181,6 +1213,11 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		readAdventureLogOwner();
 		processXpDrops();
+		if (tracksThisWorld())
+		{
+			// Remembered while on task, so the task's last kill (count already 0 at its loot) keeps it
+			currentSlayerTask();
+		}
 		processDeathsWithoutLoot();
 		resolveDrops();
 		// At most every 3 ticks: rebuilding the tree on every roll makes the sidebar lag while skilling
@@ -1493,21 +1530,21 @@ public class SkillingDrynessPlugin extends Plugin
 		if (counted != null && tick - counted < 100)
 		{
 			// Late loot for a kill that was already counted: the kill isn't counted again, but its drops are
-			obtainedFromLoot(event.getItems(), tick);
+			obtainedFromLoot(event.getItems(), tick, GROUND_LOOT);
 			return;
 		}
 		KillNote serverOnly = takeNote(serverOnlyKills, npc.getName(), tick);
 		if (serverOnly != null)
 		{
 			// Counted from the game's report already (e.g. The Nightmare's ground loot comes late)
-			obtainedFromLoot(extraItems(event.getItems(), serverOnly.items), tick);
+			obtainedFromLoot(event.getItems(), tick, GROUND_LOOT);
 			return;
 		}
 		onRolled(tracker.handleNpcKill(npc.getName(), tick, currentRegion(), levels, lootOnly(npc.getName(),
 			event.getItems())));
 		noteKillCounted(npc.getName(), tick, event.getItems());
 		runTracker.onBossLoot(npc.getName(), tick);
-		obtainedFromLoot(event.getItems(), tick);
+		obtainedFromLoot(event.getItems(), tick, GROUND_LOOT);
 	}
 
 	private static KillNote takeNote(List<KillNote> notes, String name, int tick)
@@ -1524,36 +1561,6 @@ public class SkillingDrynessPlugin extends Plugin
 		return null;
 	}
 
-	/** The stacks of one report of a kill that the other report didn't have (e.g. loot that went to the inventory). */
-	private static java.util.Collection<net.runelite.client.game.ItemStack> extraItems(
-		java.util.Collection<net.runelite.client.game.ItemStack> items,
-		java.util.Collection<net.runelite.client.game.ItemStack> already)
-	{
-		if (items == null || already == null)
-		{
-			return items;
-		}
-		Map<Integer, Integer> left = new HashMap<>();
-		for (net.runelite.client.game.ItemStack stack : already)
-		{
-			left.merge(stack.getId(), 1, Integer::sum);
-		}
-		List<net.runelite.client.game.ItemStack> extra = new ArrayList<>();
-		for (net.runelite.client.game.ItemStack stack : items)
-		{
-			Integer n = left.get(stack.getId());
-			if (n != null && n > 0)
-			{
-				left.put(stack.getId(), n - 1);
-			}
-			else
-			{
-				extra.add(stack);
-			}
-		}
-		return extra;
-	}
-
 	/**
 	 * The game's own loot report for a kill (RuneLite's Loot Tracker reads only this one). It includes loot that goes
 	 * straight to the inventory, which NpcLootReceived (ground items) misses, e.g. an Araxxor harvest. Kills already
@@ -1566,7 +1573,7 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return;
 		}
-		String name = event.getComposition().getName();
+		String name = Text.removeTags(event.getComposition().getName());
 		int tick = client.getTickCount();
 		if (tick - pickpocketTick <= 1)
 		{
@@ -1577,11 +1584,20 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			araxxorLootTick = tick;
 		}
+		if ("Araxxor".equals(name) && araxxorDestroyTick >= 0 && onlyTertiaries(event.getItems()))
+		{
+			// Destroyed with a clue: a kill without its table (Nid is rolled by the Destroy)
+			onRolled(tracker.handleNpcKill(name, tick, currentRegion(), levels, Collections.emptySet()));
+			araxxorKillCountedTick = tick;
+			obtainedFromLoot(event.getItems(), tick, SERVER_LOOT);
+			serverOnlyKills.add(new KillNote(name, tick, event.getItems()));
+			return;
+		}
 		KillNote counted = takeNote(recentKills, name, tick);
 		if (counted != null)
 		{
-			// The same kill: only what its other report didn't have (e.g. loot that went to the inventory)
-			obtainedFromLoot(extraItems(event.getItems(), counted.items), tick);
+			// The same kill: copies of drops already read from its ground loot are skipped per item
+			obtainedFromLoot(event.getItems(), tick, SERVER_LOOT);
 			return;
 		}
 		pendingServerLoot.add(new ServerLoot(name, event.getItems(), tick, currentRegion()));
@@ -1596,7 +1612,7 @@ public class SkillingDrynessPlugin extends Plugin
 			if (loot.name.equalsIgnoreCase(name))
 			{
 				it.remove();
-				obtainedFromLoot(extraItems(loot.items, items), tick);
+				obtainedFromLoot(loot.items, tick, SERVER_LOOT);
 				return;
 			}
 		}
@@ -1804,12 +1820,14 @@ public class SkillingDrynessPlugin extends Plugin
 		for (PendingDeath death : pendingDeaths.values())
 		{
 			onRolled(tracker.handleNpcKill(death.name, tick, death.region, levels));
+			// A waiting game report of the same kill isn't another kill
+			noteKillCounted(death.name, tick, null);
 		}
 		pendingDeaths.clear();
 		for (ServerLoot loot : pendingServerLoot)
 		{
 			onRolled(tracker.handleNpcKill(loot.name, tick, loot.region, levels, lootOnly(loot.name, loot.items)));
-			obtainedFromLoot(loot.items, tick);
+			obtainedFromLoot(loot.items, tick, SERVER_LOOT);
 		}
 		pendingServerLoot.clear();
 		recentKills.clear();
@@ -1864,7 +1882,7 @@ public class SkillingDrynessPlugin extends Plugin
 				it.remove();
 				onRolled(tracker.handleNpcKill(loot.name, tick, loot.region, levels, lootOnly(loot.name, loot.items)));
 				runTracker.onBossLoot(loot.name, tick);
-				obtainedFromLoot(loot.items, tick);
+				obtainedFromLoot(loot.items, tick, SERVER_LOOT);
 				serverOnlyKills.add(new KillNote(loot.name, tick, loot.items));
 			}
 		}
@@ -1950,19 +1968,50 @@ public class SkillingDrynessPlugin extends Plugin
 	/** Drops from kills and Loot Tracker events are read from their actual loot. */
 	private void obtainedFromLoot(java.util.Collection<net.runelite.client.game.ItemStack> items, int tick)
 	{
+		obtainedFromLoot(items, tick, EVENT_LOOT);
+	}
+
+	/**
+	 * One kill can be reported twice (its ground loot and the game's loot report), in any order and paired with the
+	 * wrong same-name kill: a copy of an item from the other report within a short time is the same drop.
+	 */
+	private void obtainedFromLoot(java.util.Collection<net.runelite.client.game.ItemStack> items, int tick, int source)
+	{
 		if (items == null)
 		{
 			return;
 		}
+		lootCopies.values().forEach(copies -> copies.removeIf(c -> tick - c[0] > LOOT_COPY_WINDOW));
+		lootCopies.values().removeIf(List::isEmpty);
 		for (net.runelite.client.game.ItemStack stack : items)
 		{
 			String name = itemName(stack.getId());
-			if (tracker.isTracked(name))
+			if (!tracker.isTracked(name))
 			{
-				obtained(name, tick, true);
+				continue;
 			}
+			if (source != EVENT_LOOT)
+			{
+				List<int[]> copies = lootCopies.computeIfAbsent(name, k -> new ArrayList<>());
+				int[] other = copies.stream().filter(c -> c[1] != source).findFirst().orElse(null);
+				if (other != null)
+				{
+					copies.remove(other);
+					continue;
+				}
+				copies.add(new int[]{tick, source});
+			}
+			obtained(name, tick, true);
 		}
 	}
+
+	private static final int EVENT_LOOT = 0;
+	private static final int GROUND_LOOT = 1;
+	private static final int SERVER_LOOT = 2;
+	/** Longer than the wait for a game report alone plus The Nightmare's late ground loot. */
+	private static final int LOOT_COPY_WINDOW = 30;
+	/** Item -> {tick, source} of copies read from one kill report, waiting for the other report. */
+	private final Map<String, List<int[]>> lootCopies = new HashMap<>();
 
 	private void onRolled(List<SourceDefinition> rolled)
 	{

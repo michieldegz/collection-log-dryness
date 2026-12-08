@@ -561,8 +561,10 @@ public class DrynessTracker
 		maxedClicks.clear();
 	}
 
-	public void setProgress(Map<String, ItemProgress> progress)
+	/** @return the saved names that were moved to their current name (only those saved keys can go) */
+	public Set<String> setProgress(Map<String, ItemProgress> progress)
 	{
+		Set<String> moved = new HashSet<>();
 		this.progress = new LinkedHashMap<>();
 		if (progress != null)
 		{
@@ -578,17 +580,28 @@ public class DrynessTracker
 		// keeps its progress
 		for (String saved : new ArrayList<>(this.progress.keySet()))
 		{
-			if (!trackedItems.containsKey(key(saved)))
+			// Case-only renames too ("Trident of the seas" to "Trident of the Seas")
+			String now = canonicalName(saved);
+			if (now != null && !now.equals(saved) && !this.progress.containsKey(now))
 			{
-				String now = canonicalName(saved);
-				if (now != null && !now.equals(saved) && !this.progress.containsKey(now))
-				{
-					this.progress.put(now, this.progress.remove(saved));
-					touched.add(now);
-				}
+				this.progress.put(now, this.progress.remove(saved));
+				touched.add(now);
+				moved.add(saved);
 			}
+			// Both names saved (another client wrote the old one): both are kept, nothing is deleted
 		}
+		return moved;
 	}
+
+	/** Changes that aren't item progress (activity counts of runs with nothing to roll) are waiting to be saved. */
+	public boolean takeCountsChanged()
+	{
+		boolean c = countsChanged;
+		countsChanged = false;
+		return c;
+	}
+
+	private boolean countsChanged;
 
 	/** Items in the player's collection log, read-only. */
 	public Set<String> getOwnedItems()
@@ -669,6 +682,7 @@ public class DrynessTracker
 	{
 		CompiledTrigger t = byLabel.getOrDefault(key(label), Collections.emptyList()).stream().findFirst().orElse(null);
 		activityCounts.merge(t != null ? t.label : label, 1L, Long::sum);
+		countsChanged = true;
 	}
 
 	/** Items whose progress may have changed since the last call (a superset: reads through progressFor count too). */
@@ -1427,7 +1441,12 @@ public class DrynessTracker
 		Map<String, RollDefinition> result = new LinkedHashMap<>(rolls);
 		for (TriggerDefinition.PieceSet set : sets)
 		{
-			if (set.items == null || set.items.isEmpty() || !(set.oneIn > 0))
+			if (set.items == null || set.items.isEmpty())
+			{
+				continue;
+			}
+			double setOneIn = setOneIn(set, rolls);
+			if (!(setOneIn > 0))
 			{
 				continue;
 			}
@@ -1458,11 +1477,29 @@ public class DrynessTracker
 			for (String item : next)
 			{
 				RollDefinition r = new RollDefinition();
-				r.oneIn = set.oneIn * next.size();
+				r.oneIn = setOneIn * next.size();
 				result.put(item, r);
 			}
 		}
 		return result;
+	}
+
+	/** The chance of a piece of the set at all: fixed, or the trigger's own rate for its pieces (on-task included). */
+	private static double setOneIn(TriggerDefinition.PieceSet set, Map<String, RollDefinition> rolls)
+	{
+		if (set.oneIn > 0)
+		{
+			return set.oneIn;
+		}
+		for (String item : set.items)
+		{
+			RollDefinition r = rolls.get(item);
+			if (r != null && r.oneIn != null)
+			{
+				return r.oneIn;
+			}
+		}
+		return 0;
 	}
 
 	private void applyRolls(CompiledTrigger trigger, int count, int tick, Levels levels,
@@ -1490,6 +1527,7 @@ public class DrynessTracker
 		if (!sharedWithLoot.contains(trigger) && countedThisEvent.add(trigger.label))
 		{
 			activityCounts.merge(trigger.label, (long) count, Long::sum);
+			countsChanged = true;
 		}
 		if (rollsNow.isEmpty())
 		{
@@ -1635,6 +1673,11 @@ public class DrynessTracker
 					result.add(t);
 				}
 			}
+		}
+		if ("obor".equals(k) || "bryophyta".equals(k))
+		{
+			// wiki: the chest is opened once per kill
+			result.addAll(byLabel.getOrDefault(k + "'s chest", Collections.emptyList()));
 		}
 		if ("fishing trawler".equals(k))
 		{
@@ -1789,10 +1832,11 @@ public class DrynessTracker
 		{
 			for (TriggerDefinition.PieceSet set : d.pieceSets)
 			{
-				if (set.items != null && set.items.contains(item) && set.oneIn > 0)
+				double setOneIn = set.items == null ? 0 : setOneIn(set, d.rolls);
+				if (set.items.contains(item) && setOneIn > 0)
 				{
 					RollDefinition r = new RollDefinition();
-					r.oneIn = set.anyUnowned ? set.oneIn * set.items.size() : set.oneIn;
+					r.oneIn = set.anyUnowned ? setOneIn * set.items.size() : setOneIn;
 					return r;
 				}
 			}
@@ -1916,12 +1960,14 @@ public class DrynessTracker
 		};
 		for (Map.Entry<String, Long> count : counts.entrySet())
 		{
+			// One count imports an item once, under its first activity (Obor's key: the kill, not also the chest)
+			Set<String> offeredForCount = new HashSet<>();
 			for (CompiledTrigger trigger : named(count.getKey()))
 			{
 				if (trigger.definition.npc == null && trigger.definition.loot == null
-					&& trigger.definition.pattern == null)
+					&& trigger.definition.pattern == null && trigger.definition.consumes == null)
 				{
-					// Clicks and XP drops have no outside count
+					// Clicks and XP drops have no outside count (a chest opened with a key does: one per kill)
 					continue;
 				}
 				if (Boolean.TRUE.equals(trigger.definition.onePerEvent))
@@ -1983,7 +2029,7 @@ public class DrynessTracker
 					}
 					// Per item: earlier rolls entered by hand for one item don't cover the others
 					long missing = tracked - importedCounts.getOrDefault(item + "|" + trigger.label, 0L);
-					if (missing <= 0 || !seen.add(item + "|" + trigger.label))
+					if (missing <= 0 || !seen.add(item + "|" + trigger.label) || !offeredForCount.add(item))
 					{
 						continue;
 					}

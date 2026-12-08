@@ -311,7 +311,9 @@ ITEM_ONLY_IN = {
 # Monsters whose wiki "Alt Rarity" is the rate while on a Slayer task (the page says "while on a ... Slayer task"),
 # with the Slayer task that counts. Elsewhere Alt Rarity means something else (party size, Destroy, Sacrifice).
 ON_TASK_ALT = {'Drake': 'Drakes', 'Wyrm': 'Wyrms', 'Hydra': 'Hydras', 'Aquanite': 'Aquanites',
-               'Araxyte': 'Araxytes', 'Gryphon': 'Gryphons', 'Basilisk Knight': 'Basilisks'}
+               'Araxyte': 'Araxytes', 'Gryphon': 'Gryphons', 'Basilisk Knight': 'Basilisks',
+               # wiki Bryophyta / Mossy key / Giant key: the key chance doubles on a moss or hill giant task
+               'Bryophyta': 'Moss Giants', 'Moss giant': 'Moss Giants', 'Hill Giant': 'Hill Giants'}
 # On the rare drop table, Alt Rarity is the rate with a ring of wealth (i), not on task
 RARE_DROP_TABLE_ITEMS = {'Dragon spear', 'Shield left half'}
 # Rows that are not a chance at the item itself: (item, wiki source, quantity)
@@ -831,6 +833,14 @@ CONTRIBUTION_ITEMS = {
     'The Hueycoatl': ['Dragon hunter wand', 'Tome of Earth (empty)', 'Hueycoatl hide', 'Huberte'],
     'Branda the Fire Queen': ['Fire element staff crown', 'Mystic vigour prayer scroll'],
     'Eldric the Ice King': ['Ice element staff crown', 'Deadeye prayer scroll'],
+    # wiki Callisto / Vet'ion / Venenatis: drops "including uniques, will be split proportionally based on damage",
+    # and the pet "scales based on contribution"
+    'Callisto': ['Callisto cub', 'Claws of Callisto', 'Dragon 2h sword', 'Dragon pickaxe', 'Tyrannical ring',
+                 'Voidwaker hilt'],
+    "Vet'ion": ['Dragon 2h sword', 'Dragon pickaxe', 'Ring of the gods', "Skull of Vet'ion", "Vet'ion Jr.",
+                'Voidwaker blade'],
+    'Venenatis': ['Dragon 2h sword', 'Dragon pickaxe', 'Fangs of Venenatis', 'Treasonous ring',
+                  'Venenatis spiderling', 'Voidwaker gem'],
     # wiki Yama: the unique roll and the dossier "scale with contribution"
     'Yama': ['Soulflame horn', 'Oathplate helm', 'Oathplate chest', 'Oathplate legs', 'Dossier'],
     # wiki Scurrius: the pet is only rolled for the player who did the most damage
@@ -1025,19 +1035,27 @@ PIECE_SETS = [
     (['Blood Moon helm', 'Blood Moon chestplate', 'Blood Moon tassets', 'Dual macuahuitl'], 56, True, 9858),
     (['Blue Moon helm', 'Blue Moon chestplate', 'Blue Moon tassets', 'Blue Moon spear'], 56, True, 9859),
     (['Eclipse Moon helm', 'Eclipse Moon chestplate', 'Eclipse Moon tassets', 'Eclipse atlatl'], 56, True, 9860),
+    # None: each trigger's own rate is the set's chance (it differs per monster, and on task)
+    # wiki Alchemical Hydra / Hydra: the ring pieces are "dropped in order" (eye, fang, heart)
+    (["Hydra's eye", "Hydra's fang", "Hydra's heart"], None, False, None),
+    # wiki Unsired: 62/128 for a bludgeon piece, no duplicates until all three are owned
+    (['Bludgeon claw', 'Bludgeon spine', 'Bludgeon axon'], None, True, None),
+    # wiki Dark totem: the piece you have fewest of, ties base, middle, top (Skotizo and the Catacombs)
+    (['Dark totem base', 'Dark totem middle', 'Dark totem top'], None, False, None),
 ]
 for src in sources.values():
     for t in src['triggers']:
         sets = []
         for pieces, one_in, any_unowned, varbit in PIECE_SETS:
             if all(i in t.get('rolls', {}) for i in pieces):
-                piece_set = {'items': pieces, 'oneIn': one_in, 'anyUnowned': any_unowned}
+                piece_set = {'items': pieces, 'oneIn': one_in or 0, 'anyUnowned': any_unowned}
                 if varbit is not None:
                     piece_set['varbit'] = varbit
                 sets.append(piece_set)
-                for i in pieces:
-                    # The average per piece, for imports and the rate shown
-                    t['rolls'][i] = {'oneIn': one_in * len(pieces)}
+                if one_in is not None:
+                    for i in pieces:
+                        # The average per piece, for imports and the rate shown
+                        t['rolls'][i] = {'oneIn': one_in * len(pieces)}
         if sets:
             t['pieceSets'] = sets
             t['note'] = (t.get('note', '') + ' Outfit pieces come one at a time: only the piece that can come next '
