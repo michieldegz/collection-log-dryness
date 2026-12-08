@@ -1912,6 +1912,14 @@ public class SkillingDrynessPlugin extends Plugin
 		inventoryGains.clear();
 	}
 
+	/** Whether a collection log message for this item is waiting for its roll (names compared as the log has them). */
+	private boolean awaitingRoll(String item)
+	{
+		String name = tracker.canonicalName(item);
+		return pendingClogItems.stream().anyMatch(i -> i.equalsIgnoreCase(item)
+			|| (name != null && name.equals(tracker.canonicalName(i))));
+	}
+
 	/** Drops whose roll was still awaited: recorded now (logout, shutdown), before saving. */
 	private void resolveWaitingDrops()
 	{
@@ -2307,7 +2315,7 @@ public class SkillingDrynessPlugin extends Plugin
 			if (tracker.isTracked(name))
 			{
 				// A drop still waiting for its roll is recorded by that path, not as one seen only in the log
-				changed |= tracker.updateOwned(name, child.getOpacity() == 0, !pendingClogItems.contains(name));
+				changed |= tracker.updateOwned(name, child.getOpacity() == 0, !awaitingRoll(name));
 			}
 		}
 		if (changed)

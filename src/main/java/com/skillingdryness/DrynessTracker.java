@@ -643,7 +643,6 @@ public class DrynessTracker
 	 *
 	 * @return true if this changed anything
 	 */
-	/** As read from the collection log. */
 	public boolean updateOwned(String item, boolean has)
 	{
 		return updateOwned(item, has, true);
