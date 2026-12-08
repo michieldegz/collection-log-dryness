@@ -57,11 +57,37 @@ public class TriggerDefinition
 	 * 300 kills): item -> the best rate and the kill count it is reached at. {@link #rolls} is the base rate.
 	 */
 	public java.util.Map<String, BadLuck> badLuckProtection;
+	/**
+	 * A Slayer task (as the game names it, e.g. "Drakes") with better rates while on it: {@link #onTaskRolls}
+	 * replace those {@link #rolls} then.
+	 */
+	/** Desert Treasure II bosses: items 3 times as likely in the awakened fight (the unique table is 3/136). */
+	public java.util.List<String> awakenedItems;
+	public String slayerTask;
+	public java.util.Map<String, RollDefinition> onTaskRolls;
 
 	public static class BadLuck
 	{
 		public double bestOneIn;
 		public long killCount;
+	}
+
+	/**
+	 * Outfits that give one piece per success, from a set chance. {@link #rolls} hold the average rate per piece
+	 * (used for imports); the roll itself follows these sets.
+	 */
+	public java.util.List<PieceSet> pieceSets;
+
+	public static class PieceSet
+	{
+		/** The pieces, in the order they are given unless {@link #anyUnowned}. */
+		public java.util.List<String> items;
+		/** The chance of a piece at all, 1 in this. */
+		public double oneIn;
+		/** True: a random piece the player doesn't have (Angler); false: the next missing piece in order. */
+		public boolean anyUnowned;
+		/** Only with this varbit set, e.g. the Moon defeated (when no set of the trigger has its varbit set, all roll). */
+		public Integer varbit;
 	}
 	public java.util.Map<String, java.util.Map<String, RollDefinition>> rollsByVarbit;
 	/**

@@ -2876,16 +2876,16 @@
        "skill": "FIREMAKING"
       },
       "Pyromancer boots": {
-       "oneIn": 150.0
+       "oneIn": 600
       },
       "Pyromancer garb": {
-       "oneIn": 150.0
+       "oneIn": 600
       },
       "Pyromancer hood": {
-       "oneIn": 150.0
+       "oneIn": 600
       },
       "Pyromancer robe": {
-       "oneIn": 150.0
+       "oneIn": 600
       },
       "Tome of Fire (empty)": {
        "oneIn": 1000.0
@@ -2895,7 +2895,30 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Pyromancer garb",
+        "Pyromancer hood",
+        "Pyromancer robe",
+        "Pyromancer boots"
+       ],
+       "oneIn": 150,
+       "anyUnowned": false
+      }
+     ]
+    },
+    {
+     "loot": "Supply crate (Wintertodt)",
+     "label": "Extra supply crate",
+     "rolls": {
+      "Dragon axe": {
+       "oneIn": 10000
+      }
+     },
+     "verified": false,
+     "note": "Rates from the OSRS Wiki (Extra supply crate). One roll per crate; the crate for a full Pyromancer set has 5 rolls and is counted as one."
     }
    ],
    "note": "Better alternative (needs region gating): every cart reward prints 'You found some loot: ...' (SPAM), e.g. 'You found some loot: 17 x Burnt page' (RuneLite LootTrackerPlugin + test). That is exactly one roll per message, but the same string is used at Tempoross and GotR, so it must be gated to region 6461. Extra supply crates (Ignisia trade-ins) can give a Dragon axe but are not modelled. Rolls come from the Loot Tracker reward events, one per reward."
@@ -2929,7 +2952,7 @@
        "oneIn": 400.0
       },
       "Soaked page": {
-       "oneIn": 42.33
+       "oneIn": 53.69
       },
       "Spirit flakes": {
        "oneIn": 4.0
@@ -3143,7 +3166,8 @@
       }
      },
      "verified": true,
-     "note": "Coffin loot success message from the OSRS Wiki crowdsourcing plugin (SEPULCHRE_SUCCESS). Lockpick rate depends on floor: 1/200, 1/120, 1/90, 1/60, 1/40 for floors 1-5 - this uses the floor-5 rate (floor not in message). Mysterious page 1/10 per coffin but only until that floor's page is found (5 pages, one per floor). Unverified whether the Grand Hallowed Coffin prints the same line. Strange old lockpick is 1/200 on floor 1, 1/120 floor 2, 1/90 floor 3, 1/60 floor 4, 1/40 floor 5 (wiki); the message does not say the floor, so the floor-5 rate overstates the chance on lower floors. Mysterious page: 1/10 per coffin until you have that floor's page."
+     "note": "Coffin loot success message from the OSRS Wiki crowdsourcing plugin (SEPULCHRE_SUCCESS). Lockpick rate depends on floor: 1/200, 1/120, 1/90, 1/60, 1/40 for floors 1-5 - the floor is the one after the last \"You have completed Floor N\" message, floor 1 after the lobby (floor-5 rate when unknown). Mysterious page 1/10 per coffin but only until that floor's page is found (5 pages, one per floor). Unverified whether the Grand Hallowed Coffin prints the same line. Strange old lockpick is 1/200 on floor 1, 1/120 floor 2, 1/90 floor 3, 1/60 floor 4, 1/40 floor 5 (wiki); the message does not say the floor, so the floor-5 rate overstates the chance on lower floors. Mysterious page: 1/10 per coffin until you have that floor's page.",
+     "computed": "sepulchre_coffin"
     }
    ],
    "note": "Dark acorn is SHOP-ONLY (3,000 hallowed marks). Hallowed sack contents not modelled."
@@ -3580,20 +3604,32 @@
        "oneIn": 103.73
       },
       "Zealot's boots": {
-       "oneIn": 128.0
+       "oneIn": 512
       },
       "Zealot's helm": {
-       "oneIn": 128.0
+       "oneIn": 512
       },
       "Zealot's robe bottom": {
-       "oneIn": 128.0
+       "oneIn": 512
       },
       "Zealot's robe top": {
-       "oneIn": 128.0
+       "oneIn": 512
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Zealot's boots",
+        "Zealot's helm",
+        "Zealot's robe bottom",
+        "Zealot's robe top"
+       ],
+       "oneIn": 128,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "loot": "Gold key brown",
@@ -3618,20 +3654,32 @@
        "oneIn": 107.73
       },
       "Zealot's boots": {
-       "oneIn": 128.0
+       "oneIn": 512
       },
       "Zealot's helm": {
-       "oneIn": 128.0
+       "oneIn": 512
       },
       "Zealot's robe bottom": {
-       "oneIn": 128.0
+       "oneIn": 512
       },
       "Zealot's robe top": {
-       "oneIn": 128.0
+       "oneIn": 512
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Zealot's boots",
+        "Zealot's helm",
+        "Zealot's robe bottom",
+        "Zealot's robe top"
+       ],
+       "oneIn": 128,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "loot": "Gold key crimson",
@@ -3656,20 +3704,32 @@
        "oneIn": 105.73
       },
       "Zealot's boots": {
-       "oneIn": 128.0
+       "oneIn": 512
       },
       "Zealot's helm": {
-       "oneIn": 128.0
+       "oneIn": 512
       },
       "Zealot's robe bottom": {
-       "oneIn": 128.0
+       "oneIn": 512
       },
       "Zealot's robe top": {
-       "oneIn": 128.0
+       "oneIn": 512
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Zealot's boots",
+        "Zealot's helm",
+        "Zealot's robe bottom",
+        "Zealot's robe top"
+       ],
+       "oneIn": 128,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "loot": "Gold key purple",
@@ -3694,20 +3754,32 @@
        "oneIn": 101.72
       },
       "Zealot's boots": {
-       "oneIn": 128.0
+       "oneIn": 512
       },
       "Zealot's helm": {
-       "oneIn": 128.0
+       "oneIn": 512
       },
       "Zealot's robe bottom": {
-       "oneIn": 128.0
+       "oneIn": 512
       },
       "Zealot's robe top": {
-       "oneIn": 128.0
+       "oneIn": 512
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Zealot's boots",
+        "Zealot's helm",
+        "Zealot's robe bottom",
+        "Zealot's robe top"
+       ],
+       "oneIn": 128,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "loot": "Gold key red",
@@ -3732,20 +3804,32 @@
        "oneIn": 109.74
       },
       "Zealot's boots": {
-       "oneIn": 128.0
+       "oneIn": 512
       },
       "Zealot's helm": {
-       "oneIn": 128.0
+       "oneIn": 512
       },
       "Zealot's robe bottom": {
-       "oneIn": 128.0
+       "oneIn": 512
       },
       "Zealot's robe top": {
-       "oneIn": 128.0
+       "oneIn": 512
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Zealot's boots",
+        "Zealot's helm",
+        "Zealot's robe bottom",
+        "Zealot's robe top"
+       ],
+       "oneIn": 128,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "loot": "Silver key black",
@@ -6089,7 +6173,28 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. On a Hydras Slayer task the wiki's on-task rates are used.",
+     "slayerTask": "Hydras",
+     "onTaskRolls": {
+      "Dragon knife": {
+       "oneIn": 2001.0
+      },
+      "Dragon thrownaxe": {
+       "oneIn": 2000.0
+      },
+      "Hydra tail": {
+       "oneIn": 1001.0
+      },
+      "Hydra's eye": {
+       "oneIn": 360.72
+      },
+      "Hydra's fang": {
+       "oneIn": 360.72
+      },
+      "Hydra's heart": {
+       "oneIn": 360.72
+      }
+     }
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -6258,6 +6363,17 @@
      },
      "verified": true,
      "note": "Rates from the OSRS Wiki drop tables."
+    },
+    {
+     "loot": "Araxxor (Destroy)",
+     "label": "Araxxor (Destroy)",
+     "rolls": {
+      "Nid": {
+       "oneIn": 1500
+      }
+     },
+     "verified": false,
+     "note": "Rates from the OSRS Wiki (Araxxor). One roll per corpse destroyed: a Destroy click on Araxxor whose corpse then goes without loot."
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -6874,13 +6990,21 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Awakened kills (from an awakener's orb) use the same NPC name; their higher unique rates are not modelled. Ice quartz rises from this rate to 1/50 at 300 kills until your first one (bad-luck protection).",
+     "note": "Rates from the OSRS Wiki drop tables. Awakened kills (from an awakener's orb) use the same NPC name; their higher unique rates are not modelled. Ice quartz rises from this rate to 1/50 at 300 kills until your first one (bad-luck protection). Awakened kills (from the kill count message) have 3 times the unique table chance.",
      "badLuckProtection": {
       "Ice quartz": {
        "bestOneIn": 50,
        "killCount": 300
       }
-     }
+     },
+     "awakenedItems": [
+      "Magus vestige",
+      "Eye of the Duke",
+      "Chromium ingot",
+      "Virtus mask",
+      "Virtus robe top",
+      "Virtus robe bottom"
+     ]
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -7934,13 +8058,21 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Awakened kills (from an awakener's orb) use the same NPC name; their higher unique rates are not modelled. Smoke quartz rises from this rate to 1/50 at 300 kills until your first one (bad-luck protection).",
+     "note": "Rates from the OSRS Wiki drop tables. Awakened kills (from an awakener's orb) use the same NPC name; their higher unique rates are not modelled. Smoke quartz rises from this rate to 1/50 at 300 kills until your first one (bad-luck protection). Awakened kills (from the kill count message) have 3 times the unique table chance.",
      "badLuckProtection": {
       "Smoke quartz": {
        "bestOneIn": 50,
        "killCount": 300
       }
-     }
+     },
+     "awakenedItems": [
+      "Venator vestige",
+      "Leviathan's lure",
+      "Chromium ingot",
+      "Virtus mask",
+      "Virtus robe top",
+      "Virtus robe bottom"
+     ]
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -8007,44 +8139,79 @@
        "oneIn": 1.5
       },
       "Blood Moon chestplate": {
-       "oneIn": 224.0
+       "oneIn": 224
       },
       "Blood Moon helm": {
-       "oneIn": 224.0
+       "oneIn": 224
       },
       "Blood Moon tassets": {
-       "oneIn": 224.0
+       "oneIn": 224
       },
       "Blue Moon chestplate": {
-       "oneIn": 224.0
+       "oneIn": 224
       },
       "Blue Moon helm": {
-       "oneIn": 224.0
+       "oneIn": 224
       },
       "Blue Moon spear": {
-       "oneIn": 224.0
+       "oneIn": 224
       },
       "Blue Moon tassets": {
-       "oneIn": 224.0
+       "oneIn": 224
       },
       "Dual macuahuitl": {
-       "oneIn": 224.0
+       "oneIn": 224
       },
       "Eclipse Moon chestplate": {
-       "oneIn": 224.0
+       "oneIn": 224
       },
       "Eclipse Moon helm": {
-       "oneIn": 224.0
+       "oneIn": 224
       },
       "Eclipse Moon tassets": {
-       "oneIn": 224.0
+       "oneIn": 224
       },
       "Eclipse atlatl": {
-       "oneIn": 224.0
+       "oneIn": 224
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Moons of Peril reward chest (LootTrackerPlugin: InterfaceID.PMOON_REWARD)."
+     "note": "Rates from the OSRS Wiki drop tables. Moons of Peril reward chest (LootTrackerPlugin: InterfaceID.PMOON_REWARD). Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Blood Moon helm",
+        "Blood Moon chestplate",
+        "Blood Moon tassets",
+        "Dual macuahuitl"
+       ],
+       "oneIn": 56,
+       "anyUnowned": true,
+       "varbit": 9858
+      },
+      {
+       "items": [
+        "Blue Moon helm",
+        "Blue Moon chestplate",
+        "Blue Moon tassets",
+        "Blue Moon spear"
+       ],
+       "oneIn": 56,
+       "anyUnowned": true,
+       "varbit": 9859
+      },
+      {
+       "items": [
+        "Eclipse Moon helm",
+        "Eclipse Moon chestplate",
+        "Eclipse Moon tassets",
+        "Eclipse atlatl"
+       ],
+       "oneIn": 56,
+       "anyUnowned": true,
+       "varbit": 9860
+      }
+     ]
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -8409,6 +8576,17 @@
       "Ice element staff crown",
       "Deadeye prayer scroll"
      ]
+    },
+    {
+     "pattern": "^You don't feel lucky during your sacrifice",
+     "label": "Royal Titans (Sacrifice)",
+     "rolls": {
+      "Bran": {
+       "oneIn": 1500
+      }
+     },
+     "verified": false,
+     "note": "Rates from the OSRS Wiki (Royal Titans). One roll per sacrifice that missed the pet (a sacrifice that gives Bran shows the pet message instead)."
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -8506,7 +8684,10 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Rates shown are for doing all the damage: Scurry scale with your share of the damage on the boss.",
+     "contributionItems": [
+      "Scurry"
+     ]
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -9297,13 +9478,21 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Awakened kills (from an awakener's orb) use the same NPC name; their higher unique rates are not modelled. Blood quartz rises from this rate to 1/50 at 300 kills until your first one (bad-luck protection).",
+     "note": "Rates from the OSRS Wiki drop tables. Awakened kills (from an awakener's orb) use the same NPC name; their higher unique rates are not modelled. Blood quartz rises from this rate to 1/50 at 300 kills until your first one (bad-luck protection). Awakened kills (from the kill count message) have 3 times the unique table chance.",
      "badLuckProtection": {
       "Blood quartz": {
        "bestOneIn": 50,
        "killCount": 300
       }
-     }
+     },
+     "awakenedItems": [
+      "Ultor vestige",
+      "Executioner's axe head",
+      "Chromium ingot",
+      "Virtus mask",
+      "Virtus robe top",
+      "Virtus robe bottom"
+     ]
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -9539,13 +9728,21 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Awakened kills (from an awakener's orb) use the same NPC name; their higher unique rates are not modelled. Shadow quartz rises from this rate to 1/50 at 300 kills until your first one (bad-luck protection).",
+     "note": "Rates from the OSRS Wiki drop tables. Awakened kills (from an awakener's orb) use the same NPC name; their higher unique rates are not modelled. Shadow quartz rises from this rate to 1/50 at 300 kills until your first one (bad-luck protection). Awakened kills (from the kill count message) have 3 times the unique table chance.",
      "badLuckProtection": {
       "Shadow quartz": {
        "bestOneIn": 50,
        "killCount": 300
       }
-     }
+     },
+     "awakenedItems": [
+      "Bellator vestige",
+      "Siren's staff",
+      "Chromium ingot",
+      "Virtus mask",
+      "Virtus robe top",
+      "Virtus robe bottom"
+     ]
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -12957,20 +13154,32 @@
      "label": "Fishing Trawler",
      "rolls": {
       "Angler boots": {
-       "oneIn": 12.0
+       "oneIn": 48
       },
       "Angler hat": {
-       "oneIn": 12.0
+       "oneIn": 48
       },
       "Angler top": {
-       "oneIn": 12.0
+       "oneIn": 48
       },
       "Angler waders": {
-       "oneIn": 12.0
+       "oneIn": 48
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Each angler piece is the 1/12 per-game chance of the next piece you do not own yet."
+     "note": "Rates from the OSRS Wiki drop tables. Each angler piece is the 1/12 per-game chance of the next piece you do not own yet. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Angler hat",
+        "Angler top",
+        "Angler waders",
+        "Angler boots"
+       ],
+       "oneIn": 12,
+       "anyUnowned": true
+      }
+     ]
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -14117,39 +14326,51 @@
      "label": "Hunters' loot sack (adept)",
      "rolls": {
       "Guild hunter boots": {
-       "oneIn": 50.0
+       "oneIn": 200
       },
       "Guild hunter headwear": {
-       "oneIn": 50.0
+       "oneIn": 200
       },
       "Guild hunter legs": {
-       "oneIn": 50.0
+       "oneIn": 200
       },
       "Guild hunter top": {
-       "oneIn": 50.0
+       "oneIn": 200
       },
       "Huntsman's kit": {
        "oneIn": 50.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Guild hunter headwear",
+        "Guild hunter top",
+        "Guild hunter legs",
+        "Guild hunter boots"
+       ],
+       "oneIn": 50,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "loot": "Hunters' loot sack (expert)",
      "label": "Hunters' loot sack (expert)",
      "rolls": {
       "Guild hunter boots": {
-       "oneIn": 50.0
+       "oneIn": 200
       },
       "Guild hunter headwear": {
-       "oneIn": 50.0
+       "oneIn": 200
       },
       "Guild hunter legs": {
-       "oneIn": 50.0
+       "oneIn": 200
       },
       "Guild hunter top": {
-       "oneIn": 50.0
+       "oneIn": 200
       },
       "Huntsman's kit": {
        "oneIn": 50.0
@@ -14160,23 +14381,35 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Guild hunter headwear",
+        "Guild hunter top",
+        "Guild hunter legs",
+        "Guild hunter boots"
+       ],
+       "oneIn": 50,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "loot": "Hunters' loot sack (master)",
      "label": "Hunters' loot sack (master)",
      "rolls": {
       "Guild hunter boots": {
-       "oneIn": 50.0
+       "oneIn": 200
       },
       "Guild hunter headwear": {
-       "oneIn": 50.0
+       "oneIn": 200
       },
       "Guild hunter legs": {
-       "oneIn": 50.0
+       "oneIn": 200
       },
       "Guild hunter top": {
-       "oneIn": 50.0
+       "oneIn": 200
       },
       "Huntsman's kit": {
        "oneIn": 50.0
@@ -14187,7 +14420,19 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Guild hunter headwear",
+        "Guild hunter top",
+        "Guild hunter legs",
+        "Guild hunter boots"
+       ],
+       "oneIn": 50,
+       "anyUnowned": false
+      }
+     ]
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -15808,7 +16053,13 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. On a Aquanites Slayer task the wiki's on-task rates are used.",
+     "slayerTask": "Aquanites",
+     "onTaskRolls": {
+      "Aquanite tendon": {
+       "oneIn": 750.0
+      }
+     }
     },
     {
      "npc": "Araxyte",
@@ -15819,7 +16070,13 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. On a Araxytes Slayer task the wiki's on-task rates are used.",
+     "slayerTask": "Araxytes",
+     "onTaskRolls": {
+      "Aranea boots": {
+       "oneIn": 1600.0
+      }
+     }
     },
     {
      "npc": "Banshee",
@@ -15861,7 +16118,13 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. On a Basilisks Slayer task the wiki's on-task rates are used.",
+     "slayerTask": "Basilisks",
+     "onTaskRolls": {
+      "Basilisk jaw": {
+       "oneIn": 1000.0
+      }
+     }
     },
     {
      "npc": "Basilisk Sentinel",
@@ -16180,7 +16443,22 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. On a Drakes Slayer task the wiki's on-task rates are used.",
+     "slayerTask": "Drakes",
+     "onTaskRolls": {
+      "Dragon knife": {
+       "oneIn": 2000.0
+      },
+      "Dragon thrownaxe": {
+       "oneIn": 2000.0
+      },
+      "Drake's claw": {
+       "oneIn": 512.0
+      },
+      "Drake's tooth": {
+       "oneIn": 512.0
+      }
+     }
     },
     {
      "npc": "Dreadborn Araxyte",
@@ -16386,7 +16664,13 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. On a Gryphons Slayer task the wiki's on-task rates are used.",
+     "slayerTask": "Gryphons",
+     "onTaskRolls": {
+      "Horn of Plenty (empty)": {
+       "oneIn": 1000.0
+      }
+     }
     },
     {
      "npc": "Guardian Drake",
@@ -17166,7 +17450,7 @@
      "note": "Rates from the OSRS Wiki drop tables."
     },
     {
-     "npc": "Wall beast",
+     "npc": "Hole in the wall",
      "label": "Wall beast",
      "rolls": {
       "Mystic hat (light)": {
@@ -17227,18 +17511,36 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. On a Wyrms Slayer task the wiki's on-task rates are used.",
+     "slayerTask": "Wyrms",
+     "onTaskRolls": {
+      "Dragon harpoon": {
+       "oneIn": 2000.0
+      },
+      "Dragon knife": {
+       "oneIn": 2000.0
+      },
+      "Dragon shortsword": {
+       "oneIn": 2000.0
+      },
+      "Dragon thrownaxe": {
+       "oneIn": 2000.0
+      }
+     }
     },
     {
      "npc": "Zombie pirate",
-     "label": "Zombie pirate",
+     "label": "Zombie pirate (Chaos Temple (Wilderness))",
+     "regions": [
+      12856
+     ],
      "rolls": {
       "Teleport anchoring scroll": {
        "oneIn": 66666.67
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Zombie pirate#Regular): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",

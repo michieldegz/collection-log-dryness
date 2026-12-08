@@ -29,6 +29,15 @@ class RunTracker
 	static final String DOOM = "doom";
 	static final String FORTIS = "fortis";
 	static final String MAGGOT_EGG = "maggot_egg";
+	/** A Hallowed Sepulchre coffin: the Strange old lockpick's chance depends on the floor. */
+	static final String SEPULCHRE_COFFIN = "sepulchre_coffin";
+	/** wiki Strange old lockpick: 1/200, 1/120, 1/90, 1/60 and 1/40 on floors 1-5. */
+	private static final int[] LOCKPICK_BY_FLOOR = {200, 120, 90, 60, 40};
+	private static final Pattern SEPULCHRE_FLOOR_DONE = Pattern.compile(
+		"^You have completed Floor (\\d) of the Hallowed Sepulchre");
+	private static final int SEPULCHRE_LOBBY_REGION = 9565;
+	/** The floor the player is on, 1-5; 0 if unknown (e.g. enabled during a run). */
+	private int sepulchreFloor;
 	static final String MAGGOT_STOMACH = "maggot_stomach";
 	static final String HOUSE_ON_THE_HILL = "house_on_the_hill";
 	static final String TFA = "tfa";
@@ -58,6 +67,8 @@ class RunTracker
 		// Both Titans together: the share is of the damage to the Titans
 		CONTRIBUTION_FIGHTS.put("branda the fire queen", "royal titans");
 		CONTRIBUTION_FIGHTS.put("eldric the ice king", "royal titans");
+		// Scurry goes to the top-damage player (wiki); the damage share gives the right average in a group
+		CONTRIBUTION_FIGHTS.put("scurrius", "scurrius");
 	}
 
 	/** Fight -> {own damage, all damage}. */
@@ -131,6 +142,7 @@ class RunTracker
 
 	void reset()
 	{
+		sepulchreFloor = 0;
 		fightDamage.clear();
 		fightEnded.clear();
 		tfaDamage[0] = 0;
@@ -162,6 +174,11 @@ class RunTracker
 	/** A game message, tags removed. */
 	void onChat(String message)
 	{
+		Matcher floorDone = SEPULCHRE_FLOOR_DONE.matcher(message);
+		if (floorDone.find())
+		{
+			sepulchreFloor = Math.min(5, Integer.parseInt(floorDone.group(1)) + 1);
+		}
 		Matcher tob = TOB_WAVE.matcher(message);
 		if (tob.find())
 		{
@@ -257,6 +274,11 @@ class RunTracker
 	/** The player's map region, every tick. A new Theatre of Blood run starts in the Maiden's room. */
 	void onRegion(int region)
 	{
+		if (region == SEPULCHRE_LOBBY_REGION)
+		{
+			// Every run starts at floor 1 from the lobby
+			sepulchreFloor = 1;
+		}
 		if (TOA_REGIONS.contains(lastRegion) && !TOA_REGIONS.contains(region))
 		{
 			// Left the raid (finished, died out or teleported): a later raid starts from scratch. Loot reclaimed from
@@ -473,6 +495,14 @@ class RunTracker
 	{
 		switch (model)
 		{
+			case SEPULCHRE_COFFIN:
+			{
+				Map<String, Double> c = new HashMap<>();
+				int floor = sepulchreFloor >= 1 && sepulchreFloor <= 5 ? sepulchreFloor : 5;
+				c.put("Strange old lockpick", 1.0 / LOCKPICK_BY_FLOOR[floor - 1]);
+				c.put("Mysterious page", 1.0 / 10);
+				return c;
+			}
 			case BARROWS:
 			{
 				Set<String> killed = new LinkedHashSet<>();

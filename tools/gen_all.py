@@ -301,7 +301,24 @@ ITEM_ONLY_IN = {
     'Ancient shard': ('Catacombs of Kourend', CATACOMBS_REGIONS, {'Skotizo'}),
     # wiki Ecumenical key: "dropped by any monster in the Wilderness God Wars Dungeon"
     'Ecumenical key': ('Wilderness God Wars Dungeon', WILDERNESS_GWD_REGIONS, set()),
+    # wiki Teleport anchoring scroll: only the zombie pirates at the Chaos Temple (Wilderness); the Braindeath and
+    # Harmony Island ones share the name. Every wiki spawn is at x 3225-3252, y 3598-3626: region 12856.
+    'Teleport anchoring scroll': ('Chaos Temple (Wilderness)', [12856], set()),
 }
+# Monsters whose wiki "Alt Rarity" is the rate while on a Slayer task (the page says "while on a ... Slayer task"),
+# with the Slayer task that counts. Elsewhere Alt Rarity means something else (party size, Destroy, Sacrifice).
+ON_TASK_ALT = {'Drake': 'Drakes', 'Wyrm': 'Wyrms', 'Hydra': 'Hydras', 'Aquanite': 'Aquanites',
+               'Araxyte': 'Araxytes', 'Gryphon': 'Gryphons', 'Basilisk Knight': 'Basilisks'}
+# On the rare drop table, Alt Rarity is the rate with a ring of wealth (i), not on task
+RARE_DROP_TABLE_ITEMS = {'Dragon spear', 'Shield left half'}
+# Rows that are not a chance at the item itself: (item, wiki source, quantity)
+EXCLUDED_ROWS = {
+    # wiki Reward pool: 25 Soaked pages replace the Fish barrel and the Tackle box when they are already owned
+    ('Soaked page', 'Reward pool', '25'),
+}
+# The NPC name RuneLite's loot event reports, when it is not the monster's own: LootManager waits for the wall beast
+# to turn back into the "Hole in the wall" (id 475) and posts the loot for that NPC
+LOOT_NPC_NAME = {'Wall beast': 'Hole in the wall'}
 GUARANTEED = 0.999  # chance at or above which a drop counts as guaranteed and is not rolled
 REGION_MARGIN = 6  # tiles around each wiki spawn point; covers players fighting across a region border
 INSTANCE_X = 6400  # coordinates at or beyond x=6400 are instance templates, not real map squares
@@ -560,6 +577,8 @@ for item in all_items:
                 variant_stats['duplicate combat rows (same table, rate and quantity) counted once'] += 1
                 continue
             seen_rows.add(ident)
+        if (item, row.get('Dropped from'), str(row.get('Drop Quantity'))) in EXCLUDED_ROWS:
+            continue
         p, why = parse_rarity(row.get('Rarity'))
         if p is None:
             item_reasons[item].append(why)
@@ -807,6 +826,8 @@ CONTRIBUTION_ITEMS = {
     'The Hueycoatl': ['Dragon hunter wand', 'Tome of Earth (empty)', 'Hueycoatl hide', 'Huberte'],
     'Branda the Fire Queen': ['Fire element staff crown', 'Mystic vigour prayer scroll'],
     'Eldric the Ice King': ['Ice element staff crown', 'Deadeye prayer scroll'],
+    # wiki Scurrius: the pet is only rolled for the player who did the most damage
+    'Scurrius': ['Scurry'],
 }
 for _src in sources.values():
     for _t in _src['triggers']:
@@ -926,6 +947,109 @@ for spec in NPC_REWARD_TRIGGERS:
         'menuOption': spec['option'], 'menuTarget': spec['npc'], 'gainsAny': spec['rewards'], 'label': spec['npc'],
         'rolls': {i: {'oneIn': n} for i, n in spec['rolls'].items()}, 'verified': False,
         'note': 'Rates from the OSRS Wiki. ' + spec['note']})
+
+# On-task rates: the wiki row behind each rate, matched by monster and rate
+for src in sources.values():
+    for t in src['triggers']:
+        task = ON_TASK_ALT.get(t.get('npc'))
+        if not task:
+            continue
+        on_task = {}
+        for item, roll in t['rolls'].items():
+            if item in RARE_DROP_TABLE_ITEMS:
+                continue
+            for row in cache.get(ITEM_ALIASES.get(item, item), []):
+                if split_source(row.get('Dropped from') or '')[0] != t['npc'] or not row.get('Alt Rarity'):
+                    continue
+                p, _ = parse_rarity(row.get('Rarity'))
+                alt, _ = parse_rarity(row.get('Alt Rarity'))
+                if p and alt and abs(1 / p - roll['oneIn']) < 0.01 * roll['oneIn']:
+                    on_task[item] = {'oneIn': round(1 / alt, 2)}
+                    break
+        if on_task:
+            t['slayerTask'] = task
+            t['onTaskRolls'] = on_task
+            t['note'] = (t.get('note', '') + ' On a %s Slayer task the wiki\'s on-task rates are used.' % task).strip()
+
+# Desert Treasure II: the unique table is 3/136 instead of 1/136 in the awakened fight (wiki Vardorvis and the others)
+AWAKENED_ITEMS = {
+    'Vardorvis': ['Ultor vestige', "Executioner's axe head"],
+    'Duke Sucellus': ['Magus vestige', 'Eye of the Duke'],
+    'The Leviathan': ['Venator vestige', "Leviathan's lure"],
+    'The Whisperer': ['Bellator vestige', "Siren's staff"],
+}
+for src in sources.values():
+    for t in src['triggers']:
+        if t.get('npc') in AWAKENED_ITEMS:
+            items = AWAKENED_ITEMS[t['npc']] + ['Chromium ingot', 'Virtus mask', 'Virtus robe top', 'Virtus robe bottom']
+            t['awakenedItems'] = [i for i in items if i in t['rolls']]
+            t['note'] = (t.get('note', '') + ' Awakened kills (from the kill count message) have 3 times the unique '
+                         'table chance.').strip()
+
+# Kills that give no loot: wiki Araxxor, "Destroy" rolls Nid at 1/1,500 instead of the loot (the plugin reports a
+# Destroy click whose corpse goes without loot as this event); wiki Royal Titans, "Sacrifice" doubles the pet chance and
+# says "You don't feel lucky during your sacrifice" when it misses
+for src in sources.values():
+    npcs = {t.get('npc') for t in src['triggers']}
+    if 'Araxxor' in npcs and 'Nid' in src['items']:
+        src['triggers'].append({'loot': 'Araxxor (Destroy)', 'label': 'Araxxor (Destroy)', 'rolls': {'Nid': {'oneIn': 1500}},
+                                'verified': False, 'note': 'Rates from the OSRS Wiki (Araxxor). One roll per corpse '
+                                'destroyed: a Destroy click on Araxxor whose corpse then goes without loot.'})
+    if 'Branda the Fire Queen' in npcs and 'Bran' in src['items']:
+        src['triggers'].append({'pattern': "^You don't feel lucky during your sacrifice", 'label': 'Royal Titans (Sacrifice)',
+                                'rolls': {'Bran': {'oneIn': 1500}}, 'verified': False,
+                                'note': 'Rates from the OSRS Wiki (Royal Titans). One roll per sacrifice that missed the '
+                                'pet (a sacrifice that gives Bran shows the pet message instead).'})
+
+# Outfits given one piece per success (the wiki lists each piece at the set's chance): (pieces in order, set chance
+# 1 in, any missing piece rather than the next in order, varbit that must be set)
+PIECE_SETS = [
+    # wiki Reward cart: "the piece the player has least of, ties are broken in this order: Garb, hood, robe, boots"
+    (['Pyromancer garb', 'Pyromancer hood', 'Pyromancer robe', 'Pyromancer boots'], 150, False, None),
+    # wiki Zealot's robes: "a 1/128 chance of giving a piece ... in the following order: boots, helm, robe bottom,
+    # and robe top"
+    (["Zealot's boots", "Zealot's helm", "Zealot's robe bottom", "Zealot's robe top"], 128, False, None),
+    # wiki Guild hunter outfit: "1/50 ... received in order of headwear, top, legs, boots"
+    (['Guild hunter headwear', 'Guild hunter top', 'Guild hunter legs', 'Guild hunter boots'], 50, False, None),
+    # wiki Fishing Trawler: "a 1/12 chance ... a piece of the angler's outfit they do not already own"
+    (['Angler hat', 'Angler top', 'Angler waders', 'Angler boots'], 12, True, None),
+    # wiki Lunar Chest: each Moon defeated gives a 1/56 chance at its own set, then 1/(pieces not obtained yet);
+    # varbits PMOON_BOSS_BLOOD_DEAD, PMOON_BOSS_BLUE_DEAD, PMOON_BOSS_ECLIPSE_DEAD
+    (['Blood Moon helm', 'Blood Moon chestplate', 'Blood Moon tassets', 'Dual macuahuitl'], 56, True, 9858),
+    (['Blue Moon helm', 'Blue Moon chestplate', 'Blue Moon tassets', 'Blue Moon spear'], 56, True, 9859),
+    (['Eclipse Moon helm', 'Eclipse Moon chestplate', 'Eclipse Moon tassets', 'Eclipse atlatl'], 56, True, 9860),
+]
+for src in sources.values():
+    for t in src['triggers']:
+        sets = []
+        for pieces, one_in, any_unowned, varbit in PIECE_SETS:
+            if all(i in t.get('rolls', {}) for i in pieces):
+                piece_set = {'items': pieces, 'oneIn': one_in, 'anyUnowned': any_unowned}
+                if varbit is not None:
+                    piece_set['varbit'] = varbit
+                sets.append(piece_set)
+                for i in pieces:
+                    # The average per piece, for imports and the rate shown
+                    t['rolls'][i] = {'oneIn': one_in * len(pieces)}
+        if sets:
+            t['pieceSets'] = sets
+            t['note'] = (t.get('note', '') + ' Outfit pieces come one at a time: only the piece that can come next '
+                         'rolls (from the collection log), at the set\'s chance.').strip()
+
+# wiki Extra supply crate: "Receiving a dragon axe is possible", 1/10,000 per roll. The Loot Tracker names the crates
+# (WINT_REWARD_BOX and WINT_REROLL_BOX) "Supply crate (Wintertodt)". A full Pyromancer set gives one crate of 5 rolls,
+# counted as one.
+if 'wintertodt' in sources:
+    sources['wintertodt']['triggers'].append({
+        'loot': 'Supply crate (Wintertodt)', 'label': 'Extra supply crate', 'rolls': {'Dragon axe': {'oneIn': 10000}},
+        'verified': False, 'note': 'Rates from the OSRS Wiki (Extra supply crate). One roll per crate; the crate for '
+        'a full Pyromancer set has 5 rolls and is counted as one.'})
+
+for src in sources.values():
+    for t in src['triggers']:
+        if t.get('npc') in LOOT_NPC_NAME:
+            t['label'] = t.get('label', t['npc'])
+            t['npc'] = LOOT_NPC_NAME[t['npc']]
 
 out = {'sources': [sources[i] for i in order if sources[i]['items']]}
 json.dump(out, open(out_path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)

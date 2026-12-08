@@ -60,6 +60,18 @@ public class DrynessTracker
 			return 1;
 		}
 
+		/** Whether this kill of the boss was its awakened version (from its kill count message). */
+		default boolean awakened(String npc)
+		{
+			return false;
+		}
+
+		/** Whether the player's current Slayer task is this one (e.g. "Drakes"). */
+		default boolean onSlayerTask(String task)
+		{
+			return false;
+		}
+
 		/** Chance per item for a computed model (e.g. "barrows"), from the current run; null or empty if unknown. */
 		default Map<String, Double> computedChances(String model)
 		{
@@ -874,6 +886,13 @@ public class DrynessTracker
 	 */
 	public List<SourceDefinition> handleNpcKill(String npcName, int tick, int region, Levels levels)
 	{
+		return handleNpcKill(npcName, tick, region, levels, null);
+	}
+
+	/** @param onlyItems when not null, only these items roll (e.g. a Royal Titans kill that only gave pages) */
+	public List<SourceDefinition> handleNpcKill(String npcName, int tick, int region, Levels levels,
+		Set<String> onlyItems)
+	{
 		List<SourceDefinition> rolled = new ArrayList<>();
 		if (npcName == null)
 		{
@@ -888,14 +907,14 @@ public class DrynessTracker
 			if (trigger.definition.regions != null && trigger.definition.regions.contains(region))
 			{
 				regional.addAll(trigger.definition.rolls.keySet());
-				applyRolls(trigger, 1, tick, levels, rolled, Collections.emptySet());
+				applyRolls(trigger, 1, tick, levels, rolled, notOnly(trigger, onlyItems, Collections.emptySet()));
 			}
 		}
 		for (CompiledTrigger trigger : candidates)
 		{
 			if (trigger.definition.regions == null)
 			{
-				applyRolls(trigger, 1, tick, levels, rolled, regional);
+				applyRolls(trigger, 1, tick, levels, rolled, notOnly(trigger, onlyItems, regional));
 			}
 		}
 		return rolled;
@@ -1218,6 +1237,9 @@ public class DrynessTracker
 		return new ArrayList<>(eventItems);
 	}
 
+	/** Wiki Vardorvis: "Roll 1/136 for the tradeable unique drop table (3/136 for awakened variant)". */
+	static final double AWAKENED_FACTOR = 3;
+
 	/** The activities with collection log items on free-to-play worlds; nothing else rolls there. */
 	static final Set<String> F2P_ACTIVITIES = new HashSet<>(Arrays.asList("Obor", "Obor's chest", "Bryophyta",
 		"Bryophyta's chest", "Hill Giant", "Moss giant", "Clue Scroll (Beginner)"));
@@ -1234,6 +1256,23 @@ public class DrynessTracker
 		List<SourceDefinition> rolled)
 	{
 		applyRolls(trigger, count, tick, levels, rolled, Collections.emptySet());
+	}
+
+	private static Set<String> notOnly(CompiledTrigger trigger, Set<String> onlyItems, Set<String> skip)
+	{
+		if (onlyItems == null)
+		{
+			return skip;
+		}
+		Set<String> all = new HashSet<>(skip);
+		for (String item : trigger.definition.rolls.keySet())
+		{
+			if (!onlyItems.contains(item))
+			{
+				all.add(item);
+			}
+		}
+		return all;
 	}
 
 	/** The rolls of a trigger right now: per varbit value for state-dependent rates, else its fixed rolls. */
@@ -1266,6 +1305,27 @@ public class DrynessTracker
 			{
 				return Collections.emptyMap();
 			}
+		}
+		if (d.awakenedItems != null && d.npc != null && levels.awakened(d.npc))
+		{
+			Map<String, RollDefinition> boosted = new LinkedHashMap<>(rolls);
+			for (String item : d.awakenedItems)
+			{
+				RollDefinition r = rolls.get(item);
+				if (r != null && r.oneIn != null)
+				{
+					RollDefinition b = new RollDefinition();
+					b.oneIn = r.oneIn / AWAKENED_FACTOR;
+					boosted.put(item, b);
+				}
+			}
+			rolls = boosted;
+		}
+		if (d.slayerTask != null && d.onTaskRolls != null && levels.onSlayerTask(d.slayerTask))
+		{
+			Map<String, RollDefinition> onTask = new LinkedHashMap<>(rolls);
+			onTask.putAll(d.onTaskRolls);
+			rolls = onTask;
 		}
 		if (d.badLuckProtection != null && d.npc != null)
 		{
@@ -1308,7 +1368,61 @@ public class DrynessTracker
 				rolls = scaled;
 			}
 		}
+		if (d.pieceSets != null)
+		{
+			rolls = pieceSetRolls(d.pieceSets, rolls, levels);
+		}
 		return rolls;
+	}
+
+	/** The rolls of outfit pieces given one at a time: only the pieces that can come next roll. */
+	private Map<String, RollDefinition> pieceSetRolls(List<TriggerDefinition.PieceSet> sets,
+		Map<String, RollDefinition> rolls, Levels levels)
+	{
+		boolean anyGate = false;
+		for (TriggerDefinition.PieceSet set : sets)
+		{
+			anyGate |= set.varbit != null && levels.varbit(set.varbit) > 0;
+		}
+		Map<String, RollDefinition> result = new LinkedHashMap<>(rolls);
+		for (TriggerDefinition.PieceSet set : sets)
+		{
+			if (set.items == null || set.items.isEmpty() || !(set.oneIn > 0))
+			{
+				continue;
+			}
+			set.items.forEach(result::remove);
+			if (anyGate && (set.varbit == null || levels.varbit(set.varbit) <= 0))
+			{
+				// e.g. a Moon that wasn't defeated this run
+				continue;
+			}
+			List<String> missing = new ArrayList<>();
+			for (String item : set.items)
+			{
+				if (!isOwned(item))
+				{
+					missing.add(item);
+				}
+			}
+			List<String> next;
+			if (missing.isEmpty())
+			{
+				// Complete: further pieces are duplicates of any of them
+				next = set.items;
+			}
+			else
+			{
+				next = set.anyUnowned ? missing : Collections.singletonList(missing.get(0));
+			}
+			for (String item : next)
+			{
+				RollDefinition r = new RollDefinition();
+				r.oneIn = set.oneIn * next.size();
+				result.put(item, r);
+			}
+		}
+		return result;
 	}
 
 	private void applyRolls(CompiledTrigger trigger, int count, int tick, Levels levels,

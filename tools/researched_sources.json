@@ -3122,7 +3122,8 @@
       }
      },
      "verified": true,
-     "note": "Coffin loot success message from the OSRS Wiki crowdsourcing plugin (SEPULCHRE_SUCCESS). Lockpick rate depends on floor: 1/200, 1/120, 1/90, 1/60, 1/40 for floors 1-5 - this uses the floor-5 rate (floor not in message). Mysterious page 1/10 per coffin but only until that floor's page is found (5 pages, one per floor). Unverified whether the Grand Hallowed Coffin prints the same line. Strange old lockpick is 1/200 on floor 1, 1/120 floor 2, 1/90 floor 3, 1/60 floor 4, 1/40 floor 5 (wiki); the message does not say the floor, so the floor-5 rate overstates the chance on lower floors. Mysterious page: 1/10 per coffin until you have that floor's page."
+     "note": "Coffin loot success message from the OSRS Wiki crowdsourcing plugin (SEPULCHRE_SUCCESS). Lockpick rate depends on floor: 1/200, 1/120, 1/90, 1/60, 1/40 for floors 1-5 - the floor is the one after the last \"You have completed Floor N\" message, floor 1 after the lobby (floor-5 rate when unknown). Mysterious page 1/10 per coffin but only until that floor's page is found (5 pages, one per floor). Unverified whether the Grand Hallowed Coffin prints the same line. Strange old lockpick is 1/200 on floor 1, 1/120 floor 2, 1/90 floor 3, 1/60 floor 4, 1/40 floor 5 (wiki); the message does not say the floor, so the floor-5 rate overstates the chance on lower floors. Mysterious page: 1/10 per coffin until you have that floor's page.",
+     "computed": "sepulchre_coffin"
     }
    ],
    "note": "Dark acorn is SHOP-ONLY (3,000 hallowed marks). Hallowed sack contents not modelled."
