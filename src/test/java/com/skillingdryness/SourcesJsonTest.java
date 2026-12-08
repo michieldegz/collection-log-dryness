@@ -54,8 +54,10 @@ public class SourcesJsonTest
 				if (trigger.menuOption != null)
 				{
 					assertNotNull(source.id + ": menu trigger needs a target", trigger.menuTarget);
-					assertTrue(source.id + ": menu trigger needs exactly one confirmation: xp or consumes",
-						(trigger.xp == null) != (trigger.consumes == null));
+					int confirmations = (trigger.xp != null ? 1 : 0) + (trigger.consumes != null ? 1 : 0)
+						+ (trigger.gainsAny != null ? 1 : 0);
+					assertEquals(source.id + ": menu trigger needs exactly one confirmation: xp, consumes or gainsAny",
+						1, confirmations);
 
 				}
 				if (trigger.xp != null)

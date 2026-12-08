@@ -82,8 +82,8 @@ def validate(path):
             if t.get('menuOption') is not None:
                 if t.get('menuTarget') is None:
                     errors.append(where + ': menu trigger needs a menuTarget')
-                if (t.get('xp') is None) == (t.get('consumes') is None):
-                    errors.append(where + ': menu trigger needs exactly one confirmation: xp or consumes')
+                if sum(t.get(k) is not None for k in ('xp', 'consumes', 'gainsAny')) != 1:
+                    errors.append(where + ': menu trigger needs exactly one confirmation: xp, consumes or gainsAny')
                 # consumes works with objectIds (a chest) or the menuTarget alone (an inventory item)
             label = t.get('label')
             if not isinstance(label, str) or not label.strip():

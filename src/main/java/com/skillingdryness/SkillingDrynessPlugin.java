@@ -619,7 +619,11 @@ public class SkillingDrynessPlugin extends Plugin
 			|| action == MenuAction.GAME_OBJECT_FOURTH_OPTION || action == MenuAction.GAME_OBJECT_FIFTH_OPTION;
 		// Inventory item options (e.g. Open on a Mystery box) are widget ops
 		boolean item = action == MenuAction.CC_OP || action == MenuAction.CC_OP_LOW_PRIORITY;
-		if (!gameObject && !item)
+		// NPC options, e.g. Talk-to on the Sandwich lady
+		boolean npc = action == MenuAction.NPC_FIRST_OPTION || action == MenuAction.NPC_SECOND_OPTION
+			|| action == MenuAction.NPC_THIRD_OPTION || action == MenuAction.NPC_FOURTH_OPTION
+			|| action == MenuAction.NPC_FIFTH_OPTION;
+		if (!gameObject && !item && !npc)
 		{
 			return;
 		}
@@ -946,6 +950,11 @@ public class SkillingDrynessPlugin extends Plugin
 			}
 		}
 		tracker.noteItemsGained(gainedNames, tick);
+		if (!gainedNames.isEmpty())
+		{
+			// e.g. the Sandwich lady's food after Talk-to
+			onRolled(tracker.handleItemsGained(gainedNames, tick, levels));
+		}
 	}
 
 	/**

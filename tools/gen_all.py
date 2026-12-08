@@ -747,6 +747,17 @@ for spec in CONSUMED_ITEM_TRIGGERS:
 OPENED_ITEM_TRIGGERS = [
     {'item': 'Mystery box', 'option': 'Open', 'prefer': 'Members'},
 ]
+# Random event NPCs whose reward is one of several items: a Talk-to click, confirmed by receiving a reward.
+# Sandwich lady: offers 1 of 7 foods; a baguette is stale 1/64 of the time, so 1/448 per event (wiki).
+NPC_REWARD_TRIGGERS = [
+    {'section': 'Random Events', 'npc': 'Sandwich lady', 'option': 'Talk-to',
+     'rewards': ['Baguette', 'Triangle sandwich', 'Square sandwich', 'Chocolate bar', 'Kebab', 'Roll', 'Meat pie',
+                 'Stale baguette'],
+     'rolls': {'Stale baguette': 448},
+     'note': ('One roll per Sandwich lady event: Talk-to on her, confirmed by one of her foods entering the inventory. '
+              'Wiki: 1/7 she offers a baguette, 1/64 it is stale ("The baguette looks tougher than expected!").')},
+]
+
 for spec in OPENED_ITEM_TRIGGERS:
     per_sec = defaultdict(dict)
     for item, rows in cache.items():
@@ -781,6 +792,19 @@ for spec in OPENED_ITEM_TRIGGERS:
             'rolls': {i: {'oneIn': round(1 / p, 2)} for i, p in sorted(rolls.items())}, 'verified': False,
             'note': ('Rates from the OSRS Wiki drop tables. One roll per %s opened: an "%s" click on the item, confirmed '
                      'by the item leaving the inventory.' % (spec['item'], spec['option']))})
+
+for spec in NPC_REWARD_TRIGGERS:
+    sid = slug(spec['section'])
+    src = sources[sid]
+    for item in spec['rolls']:
+        if item not in src['items']:
+            src['items'].append(item)
+        for untracked_items in untracked.values():
+            untracked_items.discard(item)
+    src['triggers'].append({
+        'menuOption': spec['option'], 'menuTarget': spec['npc'], 'gainsAny': spec['rewards'], 'label': spec['npc'],
+        'rolls': {i: {'oneIn': n} for i, n in spec['rolls'].items()}, 'verified': False,
+        'note': 'Rates from the OSRS Wiki. ' + spec['note']})
 
 out = {'sources': [sources[i] for i in order if sources[i]['items']]}
 json.dump(out, open(out_path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)

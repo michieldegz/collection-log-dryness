@@ -156,6 +156,8 @@ public class DrynessTracker
 	private final Map<String, List<CompiledTrigger>> objectTriggers = new HashMap<>();
 	/** An Open click on an object must be followed by the item leaving the inventory within this many ticks. */
 	private static final int CONSUME_WINDOW = 5;
+	/** A Talk-to click must be followed by the reward within this many ticks (dialogue takes a while). */
+	private static final int GAIN_WINDOW = 60;
 	/** "option|target" (lower case) -> triggers that wait for an XP drop after that menu click. */
 	private final Map<String, List<CompiledTrigger>> menuTriggers = new HashMap<>();
 	/** Upper-case skill name -> triggers rolled on any XP drop in that skill. */
@@ -661,8 +663,8 @@ public class DrynessTracker
 		for (CompiledTrigger trigger : matched)
 		{
 			// At 200m experience no XP drop follows, so the click itself has to do
-			boolean maxed = trigger.definition.consumes == null && trigger.definition.xp != null
-				&& levels.hasMaxExperience(trigger.definition.xp);
+			boolean maxed = trigger.definition.consumes == null && trigger.definition.gainsAny == null
+				&& trigger.definition.xp != null && levels.hasMaxExperience(trigger.definition.xp);
 			if (maxed && !Boolean.TRUE.equals(trigger.definition.whenEmptied))
 			{
 				applyRolls(trigger, 1, tick, levels, rolled);
@@ -702,7 +704,8 @@ public class DrynessTracker
 		for (java.util.Iterator<PendingAction> it = pendingActions.iterator(); it.hasNext(); )
 		{
 			PendingAction p = it.next();
-			if (p.trigger.definition.consumes != null || !skillKey.equalsIgnoreCase(p.trigger.definition.xp))
+			if (p.trigger.definition.consumes != null || p.trigger.definition.gainsAny != null
+				|| !skillKey.equalsIgnoreCase(p.trigger.definition.xp))
 			{
 				continue;
 			}
@@ -766,6 +769,25 @@ public class DrynessTracker
 		return rolled;
 	}
 
+	/** Items that entered the inventory this tick. Confirms clicks waiting for a reward (gainsAny). */
+	public List<SourceDefinition> handleItemsGained(java.util.Collection<String> itemNames, int tick, Levels levels)
+	{
+		List<SourceDefinition> rolled = new ArrayList<>();
+		startEvent();
+		for (java.util.Iterator<PendingAction> it = pendingActions.iterator(); it.hasNext(); )
+		{
+			PendingAction p = it.next();
+			List<String> rewards = p.trigger.definition.gainsAny;
+			if (rewards != null && tick - p.lastTick <= GAIN_WINDOW
+				&& itemNames.stream().anyMatch(n -> rewards.stream().anyMatch(n::equalsIgnoreCase)))
+			{
+				applyRolls(p.trigger, 1, tick, levels, rolled);
+				it.remove();
+			}
+		}
+		return rolled;
+	}
+
 	/** Harvests that have given XP and are waiting for the patch to empty. */
 	public List<PendingAction> harvestsAwaitingEmpty()
 	{
@@ -797,7 +819,8 @@ public class DrynessTracker
 	{
 		pendingActions.removeIf(p -> Boolean.TRUE.equals(p.trigger.definition.whenEmptied)
 			? tick - p.lastTick > HARVEST_IDLE_TIMEOUT
-			: tick - p.lastTick > (p.trigger.definition.consumes != null ? CONSUME_WINDOW : MENU_XP_WINDOW));
+			: tick - p.lastTick > (p.trigger.definition.gainsAny != null ? GAIN_WINDOW
+				: p.trigger.definition.consumes != null ? CONSUME_WINDOW : MENU_XP_WINDOW));
 	}
 
 	private void startEvent()

@@ -58,4 +58,20 @@ public class RealDataFarmingTest
 		t.handleMessage("The herb patch is now empty.", 30, LEVELS);
 		assertEquals(1, t.progressFor("Tangleroot").rolls);
 	}
+
+	@Test
+	public void aerialFishingCountsFishingXpAtLakeMolch() throws Exception
+	{
+		DrynessTracker t = tracker();
+		// Seen in-game: no "Your cormorant returns with its catch." message, but every catch gives Fishing XP
+		t.handleXpDrop("FISHING", 10, 0, 5432, LEVELS);
+		t.handleXpDrop("FISHING", 20, 0, 5432, LEVELS);
+		t.handleXpDrop("COOKING", 25, 0, 5432, LEVELS);
+		assertEquals(2, t.progressFor("Heron").breakdown.get("Aerial fishing").rolls);
+		assertEquals(636833 - 25 * 80, t.progressFor("Heron").breakdown.get("Aerial fishing").averageOneIn(), 1e-6);
+		assertEquals(2, t.progressFor("Golden tench").rolls);
+		// Fishing XP elsewhere isn't aerial fishing
+		t.handleXpDrop("FISHING", 30, 0, 12345, LEVELS);
+		assertEquals(2, t.progressFor("Golden tench").rolls);
+	}
 }

@@ -357,7 +357,10 @@
    ],
    "triggers": [
     {
-     "pattern": "^Your cormorant returns with its catch",
+     "xp": "FISHING",
+     "regions": [
+      5432
+     ],
      "label": "Aerial fishing",
      "rolls": {
       "Heron": {
@@ -369,7 +372,7 @@
       }
      },
      "verified": true,
-     "note": "String from RuneLite FishingPlugin (FISHING_CATCH_REGEX) and its test. A catch is guaranteed each throw (wiki). Golden tench 1/20,000 per catch (wiki)."
+     "note": "One roll per Fishing XP drop at Lake Molch (map region 5432, Molch Island: wiki map 1370,3633 and RuneLite's own area map; the Aerial Fishing Tracker plugin also counts catches by XP there). The catch message 'Your cormorant returns with its catch.' doesn't always appear (seen in-game), while every catch gives Fishing XP; the wiki says the Heron is rolled when experience is given. Heron base 636,833, Golden tench 1/20,000 per catch."
     }
    ],
    "note": "Pearl rods, fish sack and angler pieces at Lake Molch are bought with molch pearls (shop)."

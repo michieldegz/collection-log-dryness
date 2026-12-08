@@ -660,4 +660,22 @@ public class DrynessTrackerTest
 		t.expirePending(40);
 		assertTrue(t.handleItemsRemoved(java.util.Collections.singletonList("Mystery box"), 41, level(99, false)).isEmpty());
 	}
+
+	@Test
+	public void sandwichLadyRollsWhenHerFoodArrives()
+	{
+		String json = "{\"sources\":[{\"id\":\"random_events\",\"name\":\"Random Events\",\"items\":[\"Stale baguette\"],\"triggers\":["
+			+ "{\"menuOption\":\"Talk-to\",\"menuTarget\":\"Sandwich lady\",\"gainsAny\":[\"Baguette\",\"Kebab\",\"Stale baguette\"],"
+			+ "\"label\":\"Sandwich lady\",\"rolls\":{\"Stale baguette\":{\"oneIn\":448}}}]}]}";
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(json, SourceDefinitions.class));
+		t.handleMenuClick("Talk-to", "Sandwich lady", 1234, 100, level(99, false));
+		assertTrue("unrelated items don't confirm it", t.handleItemsGained(java.util.Collections.singletonList("Shark"), 110, level(99, false)).isEmpty());
+		assertEquals("her food arrives after the dialogue", 1, t.handleItemsGained(java.util.Collections.singletonList("Kebab"), 130, level(99, false)).size());
+		assertEquals(1, t.progressFor("Stale baguette").rolls);
+		assertTrue("one event is one roll", t.handleItemsGained(java.util.Collections.singletonList("Baguette"), 131, level(99, false)).isEmpty());
+		// Dismissing her: no food, no roll
+		t.handleMenuClick("Talk-to", "Sandwich lady", 1234, 200, level(99, false));
+		t.expirePending(300);
+		assertTrue(t.handleItemsGained(java.util.Collections.singletonList("Kebab"), 301, level(99, false)).isEmpty());
+	}
 }

@@ -45,6 +45,10 @@ public class TriggerDefinition
 	 * open Obor's chest.
 	 */
 	public String consumes;
+	/**
+	 * For menu triggers confirmed by receiving one of these items, e.g. the Sandwich lady's foods after Talk-to.
+	 */
+	public java.util.List<String> gainsAny;
 	public String xp;
 	public Boolean whenEmptied;
 	public String rollsPer;
