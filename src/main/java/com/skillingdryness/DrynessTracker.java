@@ -1578,6 +1578,18 @@ public class DrynessTracker
 			found = byLabel.get(k.startsWith("the ") ? k.substring(4) : "the " + k);
 		}
 		List<CompiledTrigger> result = found == null ? new ArrayList<>() : new ArrayList<>(found);
+		if (result.isEmpty())
+		{
+			// An NPC name that isn't its label ("Hole in the wall" for the Wall beast). Not region-gated tables: a
+			// Loot Tracker record doesn't say where the kills were.
+			for (CompiledTrigger t : npcTriggers.getOrDefault(k, Collections.emptyList()))
+			{
+				if (t.definition.regions == null)
+				{
+					result.add(t);
+				}
+			}
+		}
 		if ("fishing trawler".equals(k))
 		{
 			// The Heron is rolled by its own trigger for the same games
@@ -1861,9 +1873,49 @@ public class DrynessTracker
 					continue;
 				}
 				Set<String> got = received == null ? null : received.get(count.getKey());
-				for (Map.Entry<String, RollDefinition> roll : trigger.definition.rolls.entrySet())
+				TriggerDefinition d = trigger.definition;
+				// Outfits given a piece at a time: only the piece that can come next, at the set's chance. With part
+				// of a set owned, when the current piece started rolling isn't known.
+				Map<String, RollDefinition> setRates = d.pieceSets == null ? null
+					: pieceSetRolls(d.pieceSets, d.rolls, past);
+				Set<String> setItems = new HashSet<>();
+				Set<String> partlyOwnedSets = new HashSet<>();
+				if (d.pieceSets != null)
+				{
+					for (TriggerDefinition.PieceSet set : d.pieceSets)
+					{
+						if (set.items == null)
+						{
+							continue;
+						}
+						setItems.addAll(set.items);
+						if (set.items.stream().anyMatch(this::isOwned))
+						{
+							partlyOwnedSets.addAll(set.items);
+						}
+					}
+				}
+				for (Map.Entry<String, RollDefinition> roll : d.rolls.entrySet())
 				{
 					String item = roll.getKey();
+					RollDefinition rate = roll.getValue();
+					boolean unsure = false;
+					if (setItems.contains(item))
+					{
+						rate = setRates.get(item);
+						if (rate == null)
+						{
+							// Can't have rolled yet: an earlier piece is still missing
+							continue;
+						}
+						unsure = partlyOwnedSets.contains(item);
+					}
+					else if (d.onTaskRolls != null && d.onTaskRolls.containsKey(item))
+					{
+						// Most of these kills are done on task, but past tasks aren't known
+						rate = d.onTaskRolls.get(item);
+						unsure = true;
+					}
 					// Per item: earlier rolls entered by hand for one item don't cover the others
 					long missing = tracked - importedCounts.getOrDefault(item + "|" + trigger.label, 0L);
 					if (missing <= 0 || !seen.add(item + "|" + trigger.label))
@@ -1875,9 +1927,9 @@ public class DrynessTracker
 						|| item.equals(canonicalName(n))));
 					// Past rolls weren't at 200m experience (15x pet chance), whatever the player has now
 					ImportCandidate candidate = new ImportCandidate(item, trigger.label, missing,
-						probability(roll.getValue(), past),
+						probability(rate, past),
 						// Group bosses (team kills) and kill-count scaled rates can't be known for past kills either
-						have, origin, trigger.definition.computed != null
+						have, origin, unsure || trigger.definition.computed != null
 							|| (trigger.definition.contributionItems != null && trigger.definition.contributionItems.contains(item))
 							|| (trigger.definition.badLuckProtection != null
 							&& trigger.definition.badLuckProtection.containsKey(item)),

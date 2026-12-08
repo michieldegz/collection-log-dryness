@@ -216,4 +216,50 @@ public class Batch2FixesTest
 		assertEquals(1 / 90.0, rt.chances(RunTracker.SEPULCHRE_COFFIN, none, none, java.util.Collections.emptySet())
 			.get("Strange old lockpick"), 1e-12);
 	}
+
+	private static java.util.List<DrynessTracker.ImportCandidate> importOf(DrynessTracker t, String name, long n)
+	{
+		Map<String, Long> counts = new HashMap<>();
+		counts.put(name, n);
+		return t.importCandidates(counts, null, "test", new TestLevels());
+	}
+
+	private static DrynessTracker.ImportCandidate line(java.util.List<DrynessTracker.ImportCandidate> c, String item)
+	{
+		return c.stream().filter(x -> x.getItem().equals(item)).findFirst().orElse(null);
+	}
+
+	@Test
+	public void importGivesOnlyTheNextOutfitPieceItsRolls() throws Exception
+	{
+		DrynessTracker t = tracker();
+		java.util.List<DrynessTracker.ImportCandidate> c = importOf(t, "Reward cart (Wintertodt)", 3000);
+		assertEquals(3000, line(c, "Pyromancer garb").getCount());
+		assertEquals(1 / 150.0, line(c, "Pyromancer garb").p, 1e-9);
+		assertNull(line(c, "Pyromancer hood"));
+		assertNull(line(c, "Pyromancer boots"));
+
+		t.updateOwned("Pyromancer garb", true);
+		c = importOf(t, "Reward cart (Wintertodt)", 3000);
+		// When the hood started rolling isn't known: offered, not ticked
+		assertEquals(true, line(c, "Pyromancer hood").isTypicalRate());
+		assertNull(line(c, "Pyromancer robe"));
+	}
+
+	@Test
+	public void importUsesOnTaskRatesUnticked() throws Exception
+	{
+		DrynessTracker t = tracker();
+		DrynessTracker.ImportCandidate claw = line(importOf(t, "Drake", 1000), "Drake's claw");
+		assertEquals(1 / 512.0, claw.p, 1e-9);
+		assertEquals(true, claw.isTypicalRate());
+	}
+
+	@Test
+	public void wallBeastLootTrackerRecordImports() throws Exception
+	{
+		DrynessTracker t = tracker();
+		assertEquals(true, t.hasActivity("Hole in the wall"));
+		assertEquals(100, line(importOf(t, "Hole in the wall", 100), "Mystic hat (light)").getCount());
+	}
 }

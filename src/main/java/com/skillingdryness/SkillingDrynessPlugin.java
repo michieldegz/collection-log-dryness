@@ -417,7 +417,8 @@ public class SkillingDrynessPlugin extends Plugin
 		@Override
 		public boolean awakened(String npc)
 		{
-			return npc.equalsIgnoreCase(awakenedBoss) && client.getTickCount() - awakenedTick <= AWAKENED_WINDOW;
+			return awakenedBoss != null && withoutThe(npc).equalsIgnoreCase(withoutThe(awakenedBoss))
+				&& client.getTickCount() - awakenedTick <= AWAKENED_WINDOW;
 		}
 
 		@Override
@@ -615,6 +616,12 @@ public class SkillingDrynessPlugin extends Plugin
 			log.warn("Unable to load item ids", e);
 			return new HashMap<>();
 		}
+	}
+
+	/** "The Leviathan" -> "Leviathan": kill count messages and NPC names don't agree on the article. */
+	private static String withoutThe(String name)
+	{
+		return name.regionMatches(true, 0, "the ", 0, 4) ? name.substring(4) : name;
 	}
 
 	/** The current Slayer task's name ("Drakes"), the way RuneLite's Slayer plugin reads it; null without one. */
@@ -1066,6 +1073,8 @@ public class SkillingDrynessPlugin extends Plugin
 			}
 		}
 		// Raid modes are saved separately ("tombs of amascut expert mode"): one chest activity for all of them
+		// RuneLite saves "guardians of the rift" from "Amount of Rifts you have closed": not the reward searches
+		saved.remove("guardians of the rift");
 		DrynessTracker.combineRaidModes(saved).forEach((key, n) ->
 		{
 			if (tracker.hasActivity(key))
@@ -2421,7 +2430,12 @@ public class SkillingDrynessPlugin extends Plugin
 				skipped.add(record.name);
 				continue;
 			}
-			counts.merge(record.name, (long) record.kills, Math::max);
+			if (!REWARD_SEARCH_EVENTS.contains(record.name))
+			{
+				// A Big-search is one Loot Tracker event for 5 rewards: those counts come from the collection log
+				// headers ("Rewards claimed", "Reward permits claimed", "Rifts searches") instead
+				counts.merge(record.name, (long) record.kills, Math::max);
+			}
 			Set<String> items = received.computeIfAbsent(record.name, k -> new HashSet<>());
 			if (record.drops != null)
 			{
