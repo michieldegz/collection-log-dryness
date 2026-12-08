@@ -70,6 +70,15 @@ class RunTracker
 		// Scurry goes to the top-damage player (wiki); the damage share gives the right average in a group
 		CONTRIBUTION_FIGHTS.put("scurrius", "scurrius");
 		CONTRIBUTION_FIGHTS.put("yama", "yama");
+		// wiki The Hueycoatl: the share is of damage to its body, tail and head
+		CONTRIBUTION_FIGHTS.put("hueycoatl body", "the hueycoatl");
+		CONTRIBUTION_FIGHTS.put("hueycoatl tail", "the hueycoatl");
+		CONTRIBUTION_FIGHTS.put("hueycoatl tail (broken)", "the hueycoatl");
+		// wiki Nex: damage to her minions counts too
+		CONTRIBUTION_FIGHTS.put("fumus", "nex");
+		CONTRIBUTION_FIGHTS.put("umbra", "nex");
+		CONTRIBUTION_FIGHTS.put("cruor", "nex");
+		CONTRIBUTION_FIGHTS.put("glacies", "nex");
 		CONTRIBUTION_FIGHTS.put("callisto", "callisto");
 		CONTRIBUTION_FIGHTS.put("vet'ion", "vet'ion");
 		CONTRIBUTION_FIGHTS.put("venenatis", "venenatis");

@@ -240,6 +240,8 @@ public class SkillingDrynessPlugin extends Plugin
 	}
 
 	private final List<KillNote> recentKills = new ArrayList<>();
+	/** NPC index -> {own damage, others' damage, others hit at all}, for whose kill a death without loot is. */
+	private final Map<Integer, long[]> damageOn = new HashMap<>();
 	/** Kills counted from the game's loot report alone: a ground loot report that comes later is the same kill. */
 	private final List<KillNote> serverOnlyKills = new ArrayList<>();
 	private int pickpocketTick = -100;
@@ -617,6 +619,7 @@ public class SkillingDrynessPlugin extends Plugin
 		serverOnlyKills.clear();
 		pendingServerLoot.clear();
 		lootCopies.clear();
+		damageOn.clear();
 		lastSlayerTask = null;
 		lastSlayerTarget = -1;
 		araxxorDestroyTick = -1;
@@ -1515,6 +1518,7 @@ public class SkillingDrynessPlugin extends Plugin
 		List<DrynessTracker.ImportCandidate> added = tracker.catchUp(name, count, slack, levels);
 		if (added.isEmpty())
 		{
+			explainSkippedCount(name, count);
 			return;
 		}
 		changed();
@@ -1532,6 +1536,36 @@ public class SkillingDrynessPlugin extends Plugin
 				.append(" from your count (right-click an item to remove them).").build())
 			.build());
 	}
+
+	/** Counts that can't fill in earlier rolls, explained once per session so they don't look ignored. */
+	private void explainSkippedCount(String name, long count)
+	{
+		String text = null;
+		if ("rumours".equalsIgnoreCase(name))
+		{
+			text = "Hunter Guild: rolls count per loot sack opened (adept and up for the outfit, expert and master "
+				+ "for Quetzin). Rumours from before you installed aren't filled in: their sack tiers aren't known.";
+		}
+		else if (RUN_EVENTS.containsKey(name))
+		{
+			Long tracked = tracker.getActivityCounts().get(name);
+			long earlier = count - (tracked == null ? 0 : tracked);
+			if (earlier >= 10)
+			{
+				text = name + ": " + Format.count(earlier, "earlier completion") + " weren't added, because their "
+					+ "chance depends on the run (points, team). Import... adds them at a typical rate.";
+			}
+		}
+		if (text != null && explainedCounts.add(name.toLowerCase(Locale.ROOT)))
+		{
+			chatMessageManager.queue(QueuedMessage.builder()
+				.type(ChatMessageType.CONSOLE)
+				.runeLiteFormattedMessage("Collection Log Dryness: " + text)
+				.build());
+		}
+	}
+
+	private final Set<String> explainedCounts = new HashSet<>();
 
 	@Subscribe
 	public void onNpcLootReceived(NpcLootReceived event)
@@ -1712,6 +1746,21 @@ public class SkillingDrynessPlugin extends Plugin
 			runTracker.onHit(((NPC) event.getActor()).getName(), event.getHitsplat().getAmount(),
 				event.getHitsplat().isMine(), event.getHitsplat().isOthers(), inFractured, client.getTickCount());
 		}
+		if (event.getActor() instanceof NPC && (event.getHitsplat().isMine() || event.getHitsplat().isOthers()))
+		{
+			// Who hit it decides whose kill it is: ironmen get no credit once anyone else hit it, others only
+			// get the drop if they did the most damage
+			long[] d = damageOn.computeIfAbsent(((NPC) event.getActor()).getIndex(), k -> new long[3]);
+			if (event.getHitsplat().isMine())
+			{
+				d[0] += event.getHitsplat().getAmount();
+			}
+			else
+			{
+				d[1] += event.getHitsplat().getAmount();
+				d[2] = 1;
+			}
+		}
 		if (event.getActor() instanceof NPC && event.getHitsplat().isMine())
 		{
 			NPC npc = (NPC) event.getActor();
@@ -1790,10 +1839,29 @@ public class SkillingDrynessPlugin extends Plugin
 		Integer looted = lootedRecently.get(npc.getIndex());
 		// RuneLite can deliver the loot before the death event: that kill is already counted
 		boolean alreadyLooted = looted != null && tick - looted <= LOOT_BEFORE_DEATH_WINDOW;
-		if (mine && !alreadyLooted && tracker.countsDeathWithoutLoot(npc.getName()))
+		long[] damage = damageOn.remove(npc.getIndex());
+		if (mine && !alreadyLooted && tracker.countsDeathWithoutLoot(npc.getName()) && !someoneElsesKill(damage))
 		{
 			pendingDeaths.put(npc.getIndex(), new PendingDeath(npc.getName(), tick, currentRegion()));
 		}
+	}
+
+	/**
+	 * A death without loot that isn't the player's roll: an ironman gets no credit once anyone else hit it (wiki
+	 * Ironman Mode), and otherwise the drop goes to whoever did the most damage.
+	 */
+	private boolean someoneElsesKill(long[] damage)
+	{
+		if (damage == null || damage[2] == 0)
+		{
+			return false;
+		}
+		int iron = client.getVarbitValue(VarbitID.IRONMAN);
+		if (iron >= 1 && iron <= 3)
+		{
+			return true;
+		}
+		return damage[1] >= damage[0];
 	}
 
 	/**
@@ -1947,6 +2015,7 @@ public class SkillingDrynessPlugin extends Plugin
 			araxxorGoneTick = -1;
 		}
 		engaged.values().removeIf(t -> tick - t > ENGAGED_WINDOW);
+		damageOn.keySet().removeIf(index -> !engaged.containsKey(index));
 		countedWithoutLoot.values().removeIf(t -> tick - t > 100);
 		lootedRecently.values().removeIf(t -> tick - t > LOOT_BEFORE_DEATH_WINDOW);
 	}
@@ -2139,8 +2208,9 @@ public class SkillingDrynessPlugin extends Plugin
 			{
 				runesGainedThisTick = true;
 			}
-			// Only attribute inventory gains that line up with a roll, so withdrawing from the bank doesn't count
-			if (tracker.isTracked(name))
+			// Only attribute inventory gains that line up with a roll, so withdrawing from the bank doesn't count.
+			// Not pets: one that reaches the inventory comes with the pet message; otherwise it was picked up.
+			if (tracker.isTracked(name) && !tracker.isPet(name))
 			{
 				inventoryGains.add(name);
 			}
@@ -2392,8 +2462,12 @@ public class SkillingDrynessPlugin extends Plugin
 				.append(ChatColorType.HIGHLIGHT)
 				.append(tracker.canonicalName(item))
 				.append(ChatColorType.NORMAL)
-				.append(" after " + (sinceTracking ? "at least " : "") + Format.count(before.rolls, tracker.rollNoun(before)) + " (about "
-					+ Format.oneInRounded(before.averageOneIn()) + " each, " + Format.percent(before.chanceToHaveByNow()) + " of players would have had it).")
+				.append(sinceTracking
+					// Owned before tracking: the streak's start isn't known, so a % would mean nothing
+					? ": your first since tracking started, after " + Format.count(before.rolls, tracker.rollNoun(before)) + "."
+					: " after " + Format.count(before.rolls, tracker.rollNoun(before)) + " (about "
+					+ Format.oneInRounded(before.averageOneIn()) + " each, " + Format.percent(before.chanceToHaveByNow())
+					+ " of players would have had it).")
 				.build();
 			chatMessageManager.queue(QueuedMessage.builder()
 				.type(ChatMessageType.CONSOLE)
@@ -2499,8 +2573,14 @@ public class SkillingDrynessPlugin extends Plugin
 						skillLevels.put(o.getSkill(), levels.level(o.getSkill()));
 					}
 				}
+				Map<String, Long> counted = new HashMap<>();
+				ItemProgress itemProgress = tracker.getProgress().get(item);
+				if (itemProgress != null)
+				{
+					itemProgress.breakdown.forEach((label, a) -> counted.put(label, a.rolls));
+				}
 				String profile = loadedProfile;
-				SwingUtilities.invokeLater(() -> Dialogs.askEarlierRolls(panel, item, options, activity, skillLevels,
+				SwingUtilities.invokeLater(() -> Dialogs.askEarlierRolls(panel, item, options, activity, skillLevels, counted,
 					entered -> clientThread.invoke(() ->
 					{
 						if (tracker == null || !java.util.Objects.equals(profile, loadedProfile))
@@ -2508,7 +2588,7 @@ public class SkillingDrynessPlugin extends Plugin
 							// The account changed while the dialog was open
 							return;
 						}
-						double p = DrynessTracker.probabilityAtLevel(entered.activity, entered.level);
+						double p = DrynessTracker.probabilityAtLevel(entered.activity, entered.level, entered.maxExperience);
 						tracker.addEarlierRolls(item, entered.activity.getLabel(), entered.count, p);
 						changed();
 					})));

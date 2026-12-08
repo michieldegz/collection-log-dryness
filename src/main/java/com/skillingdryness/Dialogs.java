@@ -35,20 +35,26 @@ final class Dialogs
 		final DrynessTracker.ActivityOption activity;
 		final long count;
 		final int level;
+		/** Done with 200m experience in the skill (15x the pet chance). */
+		final boolean maxExperience;
 
-		EarlierRolls(DrynessTracker.ActivityOption activity, long count, int level)
+		EarlierRolls(DrynessTracker.ActivityOption activity, long count, int level, boolean maxExperience)
 		{
 			this.activity = activity;
 			this.count = count;
 			this.level = level;
+			this.maxExperience = maxExperience;
 		}
 	}
 
 	/**
 	 * @param levels skill name -> the player's current level, used as the default for level-dependent activities
 	 */
+	/**
+	 * @param counted activity label -> rolls already counted for it since the last drop (e.g. from a kill count)
+	 */
 	static void askEarlierRolls(Component parent, String item, List<DrynessTracker.ActivityOption> options,
-		String preselect, Map<String, Integer> levels, Consumer<EarlierRolls> onOk)
+		String preselect, Map<String, Integer> levels, Map<String, Long> counted, Consumer<EarlierRolls> onOk)
 	{
 		if (options.isEmpty())
 		{
@@ -68,16 +74,29 @@ final class Dialogs
 		JSpinner count = new JSpinner(new SpinnerNumberModel(0L, 0L, 100_000_000L, 100L));
 		JSpinner level = new JSpinner(new SpinnerNumberModel(99, 1, 99, 1));
 		JLabel levelLabel = new JLabel("Level at the time");
+		JCheckBox maxXp = new JCheckBox("Done at 200m experience (15x the pet chance)");
+		JLabel already = new JLabel(" ");
 		Runnable updateLevel = () ->
 		{
 			DrynessTracker.ActivityOption o = (DrynessTracker.ActivityOption) activity.getSelectedItem();
 			boolean dependent = o != null && o.levelDependent();
 			level.setEnabled(dependent);
 			levelLabel.setEnabled(dependent);
+			// Pets with a fixed rate in a skill (Phoenix, Quetzin) are 15x at 200m too
+			boolean skill = o != null && o.getSkill() != null;
+			maxXp.setEnabled(skill);
+			if (!skill)
+			{
+				maxXp.setSelected(false);
+			}
 			if (dependent)
 			{
 				level.setValue(Math.max(1, Math.min(99, levels.getOrDefault(o.getSkill(), 99))));
 			}
+			long n = o == null ? 0 : counted.getOrDefault(o.getLabel(), 0L);
+			// Rolls filled in from a kill count already: entering them again would count them twice
+			already.setText(n > 0 ? "Already counted for this activity: " + Format.count(n, "roll")
+				+ ". Only add rolls on top of these." : " ");
 		};
 		activity.addActionListener(e -> updateLevel.run());
 		updateLevel.run();
@@ -90,9 +109,14 @@ final class Dialogs
 		addRow(form, c, 0, new JLabel("Activity"), activity);
 		addRow(form, c, 1, new JLabel("Rolls (kills, laps, actions...)"), count);
 		addRow(form, c, 2, levelLabel, level);
-		c.gridx = 0;
+		c.gridx = 1;
 		c.gridy = 3;
+		form.add(maxXp, c);
+		c.gridx = 0;
+		c.gridy = 4;
 		c.gridwidth = 2;
+		form.add(already, c);
+		c.gridy = 5;
 		form.add(new JLabel("<html><body style='width:260px'>Only enter rolls since your last " + item
 			+ " (all of them if you never had it). If your level changed during the grind, use an average. Not sure "
 			+ "how many? For skilling, divide the experience you gained by the experience per action.</body></html>"), c);
@@ -102,7 +126,7 @@ final class Dialogs
 		if (result == JOptionPane.OK_OPTION && ((Number) count.getValue()).longValue() > 0)
 		{
 			onOk.accept(new EarlierRolls((DrynessTracker.ActivityOption) activity.getSelectedItem(),
-				((Number) count.getValue()).longValue(), (Integer) level.getValue()));
+				((Number) count.getValue()).longValue(), (Integer) level.getValue(), maxXp.isSelected()));
 		}
 	}
 
@@ -147,7 +171,10 @@ final class Dialogs
 			JCheckBox box = new JCheckBox(text, c.suggested());
 			boxes.add(box);
 			rows.add(box);
+			// Items you already have only add to lifetime totals: out of the way unless asked for
+			box.setVisible(!c.isAlreadyHave());
 		}
+		long owned = candidates.stream().filter(DrynessTracker.ImportCandidate::isAlreadyHave).count();
 		if (!skipped.isEmpty())
 		{
 			rows.add(new JLabel(" "));
@@ -166,12 +193,29 @@ final class Dialogs
 		scroll.setPreferredSize(new Dimension(520, 360));
 		content.add(scroll, BorderLayout.CENTER);
 		JPanel all = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
-		javax.swing.JButton tickAll = new javax.swing.JButton("Tick all");
-		tickAll.addActionListener(e -> boxes.forEach(b -> b.setSelected(true)));
+		javax.swing.JButton tickAll = new javax.swing.JButton("Tick all shown");
+		tickAll.addActionListener(e -> boxes.forEach(b -> b.setSelected(b.isVisible() || b.isSelected())));
 		javax.swing.JButton tickNone = new javax.swing.JButton("Tick none");
 		tickNone.addActionListener(e -> boxes.forEach(b -> b.setSelected(false)));
 		all.add(tickAll);
 		all.add(tickNone);
+		if (owned > 0)
+		{
+			JCheckBox showOwned = new JCheckBox("Show " + Format.count(owned, "line") + " for items you already have");
+			showOwned.addActionListener(e ->
+			{
+				for (int i = 0; i < boxes.size(); i++)
+				{
+					if (candidates.get(i).isAlreadyHave())
+					{
+						boxes.get(i).setVisible(showOwned.isSelected());
+					}
+				}
+				rows.revalidate();
+				rows.repaint();
+			});
+			all.add(showOwned);
+		}
 		content.add(all, BorderLayout.SOUTH);
 
 		int result = JOptionPane.showConfirmDialog(parent, content, "Import earlier rolls",

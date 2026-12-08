@@ -71,7 +71,8 @@ settings).
   - Runecraft XP drops, counted per essence used.
   - XP drops only confirm that an action happened. Their size is never used, so bonus-XP equipment doesn't matter.
 - **Monsters:** each kill, including kills that drop nothing. Location-specific drop tables only count where they
-  apply.
+  apply. A kill with no loot for you isn't yours when someone else hit it: for ironmen whenever another player hit it
+  (no kill credit), otherwise when they did at least as much damage (the drop is theirs).
 - **Chests, crates, reward pools and caskets:** RuneLite's Loot Tracker events.
 - **Obor's and Bryophyta's chests:** opening the chest with a key.
 - **Runs:** the chance is worked out when the reward arrives, from the wiki's reward mechanics:

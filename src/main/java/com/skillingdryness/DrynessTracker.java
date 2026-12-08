@@ -1459,6 +1459,11 @@ public class DrynessTracker
 						RollDefinition s = new RollDefinition();
 						// No share at all: no chance (e.g. no damage dealt)
 						s.oneIn = share <= 0 ? Double.POSITIVE_INFINITY : r.oneIn / share;
+						Double cap = d.contributionMaxOneIn == null ? null : d.contributionMaxOneIn.get(item);
+						if (cap != null && share > 0)
+						{
+							s.oneIn = Math.min(s.oneIn, cap);
+						}
 						scaled.put(item, s);
 					}
 				}
@@ -1906,6 +1911,12 @@ public class DrynessTracker
 	/** Chance per roll of an activity, at the given level for skilling pets. */
 	public static double probabilityAtLevel(ActivityOption option, int level)
 	{
+		return probabilityAtLevel(option, level, false);
+	}
+
+	/** @param maxExperience done with 200m experience in the skill (15x the pet chance) */
+	public static double probabilityAtLevel(ActivityOption option, int level, boolean maxExperience)
+	{
 		return probability(option.roll, new Levels()
 		{
 			@Override
@@ -1917,7 +1928,7 @@ public class DrynessTracker
 			@Override
 			public boolean hasMaxExperience(String skill)
 			{
-				return false;
+				return maxExperience;
 			}
 		});
 	}
@@ -2176,6 +2187,12 @@ public class DrynessTracker
 	}
 
 	/** The pet that was rolled most recently, if it was within {@code window} ticks. */
+	public boolean isPet(String itemName)
+	{
+		String item = canonicalName(itemName);
+		return item != null && petItems.contains(item);
+	}
+
 	public String recentPet(int tick, int window)
 	{
 		return lastPetRolled != null && tick - lastPetRollTick <= window ? lastPetRolled : null;

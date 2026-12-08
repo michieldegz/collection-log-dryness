@@ -131,6 +131,9 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | E41 | Pickpocketing | Pickpocket a Paladin a few times | No Paladin kills counted (only the pickpocket rolls) |
 | E42 | Mimic casket | Fight a Mimic from a master casket and claim the reward | The master casket items +1 as well as the Mimic's own rolls. If only the Mimic's change, the casket roll is missed (send a chat log) |
 | E43 | Continuous skilling | Mine Ascension rocks, chop the Engorged bloodwood tree, steal valuables in Civitas, hunt goats on Wyrmscraig | Rock golem / Beaver / Rocky / Mr McGroot +1 per XP drop until you click something else |
+| E44 | Shared kills | As an ironman, let another player hit a monster you kill; as a main, let someone out-damage you on one with no loot for you | No roll for that kill |
+| E45 | Following pet | Pick up your skilling pet while skilling | No new drop, no chat line |
+| E46 | Add earlier rolls | After opening a boss's log page, right-click an item, Add earlier rolls | The dialog says how many are already counted; "Done at 200m" is offered for skilling pets |
 
 ## Found in testing
 

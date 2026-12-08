@@ -370,7 +370,7 @@ public class RunRewardsTest
 		double full = 1 / 43.0 * 3 / 12;
 		assertEquals("Zaryte vambraces at a quarter of the solo rate", full / 4,
 			t.progressFor("Zaryte vambraces").expected, full * 0.02);
-		assertEquals("Nexling is not scaled", 1 / 500.0, t.progressFor("Nexling").expected, 1e-6);
+		assertEquals("Nexling scales with the share too", 1 / 2000.0, t.progressFor("Nexling").expected, 1e-6);
 	}
 
 	@Test

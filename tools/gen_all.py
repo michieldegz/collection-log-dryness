@@ -829,10 +829,11 @@ for _src in sources.values():
 # The Nightmare uniques by damage, The Hueycoatl "1/18 x contribution" and Huberte, Royal Titans crowns and
 # prayer scrolls linear in damage %). The plugin measures the share from its own and all hitsplats on the boss.
 CONTRIBUTION_ITEMS = {
+    # wiki Nex: the Nexling's "individual chance [is] affected by their contribution" (Mod Ash)
     'Nex': ['Ancient hilt', 'Nihil horn', 'Torva full helm (damaged)', 'Torva platebody (damaged)',
-            'Torva platelegs (damaged)', 'Zaryte vambraces'],
+            'Torva platelegs (damaged)', 'Zaryte vambraces', 'Nexling'],
     'The Nightmare': ['Nightmare staff', "Inquisitor's great helm", "Inquisitor's hauberk", "Inquisitor's plateskirt",
-                      "Inquisitor's mace", 'Eldritch orb', 'Harmonised orb', 'Volatile orb'],
+                      "Inquisitor's mace", 'Eldritch orb', 'Harmonised orb', 'Volatile orb', 'Little Nightmare'],
     'The Hueycoatl': ['Dragon hunter wand', 'Tome of Earth (empty)', 'Hueycoatl hide', 'Huberte'],
     'Branda the Fire Queen': ['Fire element staff crown', 'Mystic vigour prayer scroll'],
     'Eldric the Ice King': ['Ice element staff crown', 'Deadeye prayer scroll'],
@@ -854,6 +855,9 @@ for _src in sources.values():
         _items = [i for i in CONTRIBUTION_ITEMS.get(_t.get('npc'), []) if i in _t['rolls']]
         if _items:
             _t['contributionItems'] = _items
+            if _t.get('npc') == 'The Nightmare' and 'Little Nightmare' in _items:
+                # wiki: the pet is 1/800 solo and 1/4,000 from 5 players up (800 x team size, at most 4,000)
+                _t['contributionMaxOneIn'] = {'Little Nightmare': 4000}
             _t['note'] = (_t.get('note') or '') + (' Rates shown are for doing all the damage: %s scale with your '
                                                    'share of the damage on the boss.' % ', '.join(_items))
 

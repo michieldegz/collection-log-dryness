@@ -8428,14 +8428,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Shared-loot boss. The unique rates are per kill for the whole team (1/43 unique table): one player gets the item, weighted by contribution (+10% for the MVP), so with n equal players your own chance is about 1/n of these rates. The Nexling is a separate 1/500 roll. Solo, the rates are exact. Rates shown are for doing all the damage: Ancient hilt, Nihil horn, Torva full helm (damaged), Torva platebody (damaged), Torva platelegs (damaged), Zaryte vambraces scale with your share of the damage on the boss.",
+     "note": "Rates from the OSRS Wiki drop tables. Shared-loot boss. The unique rates are per kill for the whole team (1/43 unique table): one player gets the item, weighted by contribution (+10% for the MVP), so with n equal players your own chance is about 1/n of these rates. The Nexling is a separate 1/500 roll. Solo, the rates are exact. Rates shown are for doing all the damage: Ancient hilt, Nihil horn, Torva full helm (damaged), Torva platebody (damaged), Torva platelegs (damaged), Zaryte vambraces, Nexling scale with your share of the damage on the boss.",
      "contributionItems": [
       "Ancient hilt",
       "Nihil horn",
       "Torva full helm (damaged)",
       "Torva platebody (damaged)",
       "Torva platelegs (damaged)",
-      "Zaryte vambraces"
+      "Zaryte vambraces",
+      "Nexling"
      ]
     },
     {
@@ -8585,7 +8586,7 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Shared-loot boss. Unique rates are per kill (rolled for the team, then given to one player weighted by damage), so in a team your own chance is roughly your damage share of these rates; from 6 players up there is also a (party size - 5)% chance of a second unique roll. Little Nightmare is 1/800 solo, 1/1,600 duo, 1/2,400 trio, 1/3,200 for 4 and 1/4,000 for 5+ (team size at the start): the 1/800 used here is the solo rate. Rates shown are for doing all the damage: Nightmare staff, Inquisitor's great helm, Inquisitor's hauberk, Inquisitor's plateskirt, Inquisitor's mace, Eldritch orb, Harmonised orb, Volatile orb scale with your share of the damage on the boss.",
+     "note": "Rates from the OSRS Wiki drop tables. Shared-loot boss. Unique rates are per kill (rolled for the team, then given to one player weighted by damage), so in a team your own chance is roughly your damage share of these rates; from 6 players up there is also a (party size - 5)% chance of a second unique roll. Little Nightmare is 1/800 solo, 1/1,600 duo, 1/2,400 trio, 1/3,200 for 4 and 1/4,000 for 5+ (team size at the start): the 1/800 used here is the solo rate. Rates shown are for doing all the damage: Nightmare staff, Inquisitor's great helm, Inquisitor's hauberk, Inquisitor's plateskirt, Inquisitor's mace, Eldritch orb, Harmonised orb, Volatile orb, Little Nightmare scale with your share of the damage on the boss.",
      "contributionItems": [
       "Nightmare staff",
       "Inquisitor's great helm",
@@ -8594,8 +8595,12 @@
       "Inquisitor's mace",
       "Eldritch orb",
       "Harmonised orb",
-      "Volatile orb"
-     ]
+      "Volatile orb",
+      "Little Nightmare"
+     ],
+     "contributionMaxOneIn": {
+      "Little Nightmare": 4000
+     }
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",

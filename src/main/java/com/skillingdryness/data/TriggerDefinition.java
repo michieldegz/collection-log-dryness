@@ -52,6 +52,8 @@ public class TriggerDefinition
 	 * {@link #rolls} are the rates for doing all the damage.
 	 */
 	public java.util.List<String> contributionItems;
+	/** For {@link #contributionItems}: the rarest the share-scaled rate gets (Little Nightmare: 1/4,000). */
+	public java.util.Map<String, Double> contributionMaxOneIn;
 	/**
 	 * Items whose chance rises with kill count until the first one (Desert Treasure II quartz: 1/200 to 1/50 at
 	 * 300 kills): item -> the best rate and the kill count it is reached at. {@link #rolls} is the base rate.

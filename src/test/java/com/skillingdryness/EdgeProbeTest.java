@@ -98,12 +98,13 @@ public class EdgeProbeTest
 	}
 
 	@Test
-	public void p04_catchUpFillsNexlingWhichIsNotContributionScaled() throws Exception
+	public void p04_catchUpLeavesNexlingToImportBecauseItScalesWithTheShare() throws Exception
 	{
+		// wiki Nex: the Nexling's chance is "affected by their contribution", so past kills' rate isn't known
 		DrynessTracker t = real();
 		t.updateOwned("Nexling", false);
 		List<DrynessTracker.ImportCandidate> added = t.catchUp("Nex", 100, 0, L);
-		assertTrue(added.stream().anyMatch(c -> c.item.equals("Nexling")));
+		assertTrue(added.stream().noneMatch(c -> c.item.equals("Nexling")));
 	}
 
 	// ---- 5. Loot Tracker received names are not canonicalised
