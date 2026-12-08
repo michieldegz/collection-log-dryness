@@ -428,6 +428,46 @@ public class DrynessTracker
 		return progress.computeIfAbsent(item, k -> new ItemProgress());
 	}
 
+	/** The tracked item a player typed, ignoring case; an exact name first, else the only name containing it. */
+	public String findItem(String query)
+	{
+		String exact = canonicalName(query);
+		if (exact != null)
+		{
+			return exact;
+		}
+		String q = query.toLowerCase(Locale.ROOT);
+		String found = null;
+		for (String name : trackedItems.values())
+		{
+			if (name.toLowerCase(Locale.ROOT).contains(q))
+			{
+				if (found != null)
+				{
+					return null;
+				}
+				found = name;
+			}
+		}
+		return found;
+	}
+
+	/** The item with the highest chance that a player would have had it by now, among items not owned. */
+	public String driestItem()
+	{
+		String driest = null;
+		double best = -1;
+		for (Map.Entry<String, ItemProgress> e : progress.entrySet())
+		{
+			if (e.getValue().rolls > 0 && !isOwned(e.getKey()) && e.getValue().chanceToHaveByNow() > best)
+			{
+				best = e.getValue().chanceToHaveByNow();
+				driest = e.getKey();
+			}
+		}
+		return driest;
+	}
+
 	public boolean isTracked(String itemName)
 	{
 		return canonicalName(itemName) != null;
@@ -983,11 +1023,26 @@ public class DrynessTracker
 		return !bossNpcs.contains(k) && !bossOnly;
 	}
 
+	/**
+	 * Bosses whose names differ from their collection log page, and bodyguards that always drop bones: a death
+	 * without loot means another player got the loot (multi-combat), not a kill without a drop.
+	 */
+	private static final Set<String> NAMED_BOSSES = new HashSet<>(Arrays.asList(
+		"dagannoth prime", "dagannoth rex", "dagannoth supreme",
+		"sergeant grimspike", "sergeant steelwill", "sergeant strongstack",
+		"zakl'n gritch", "tstanon karlak", "balfrug kreeyath",
+		"flight kilisa", "wingman skree", "flockleader geerin",
+		"starlight", "bree", "growler"));
+
 	/** Whether the NPC is the boss a page is named after: "Zulrah", "The Leviathan", "Callisto and Artio". */
 	static boolean isBossOf(String page, String npc)
 	{
 		String p = page.toLowerCase(Locale.ROOT);
 		String n = npc.toLowerCase(Locale.ROOT);
+		if (NAMED_BOSSES.contains(n))
+		{
+			return true;
+		}
 		if (p.equals(n) || p.equals("the " + n) || n.equals("the " + p))
 		{
 			return true;
@@ -1244,6 +1299,14 @@ public class DrynessTracker
 	 *
 	 * @return the progress before the reset, or null if this was a duplicate signal or the item is not tracked
 	 */
+	/** Whether a drop of the item was recorded in the last {@code window} ticks. */
+	public boolean obtainedWithin(String itemName, int tick, int window)
+	{
+		String item = canonicalName(itemName);
+		Integer last = item == null ? null : lastObtainTick.get(key(item));
+		return last != null && tick - last <= window;
+	}
+
 	public ItemProgress recordObtained(String itemName, int tick, int dedupeWindow)
 	{
 		String item = canonicalName(itemName);

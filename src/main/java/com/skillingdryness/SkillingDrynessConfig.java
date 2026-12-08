@@ -90,4 +90,26 @@ public interface SkillingDrynessConfig extends Config
 	{
 		return 4;
 	}
+
+	@ConfigItem(
+		keyName = "dryCommand",
+		name = "!dry command",
+		description = "Type !dry <item> in chat to see how dry you are on it (only you see the answer)",
+		position = 8
+	)
+	default boolean dryCommand()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "checkInCollectionLog",
+		name = "Dryness on collection log Check",
+		description = "When you Check an item in the collection log, post how dry you are on it",
+		position = 9
+	)
+	default boolean checkInCollectionLog()
+	{
+		return true;
+	}
 }

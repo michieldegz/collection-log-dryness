@@ -45,6 +45,7 @@ import net.runelite.api.Player;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Skill;
+import net.runelite.api.WorldType;
 import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.HitsplatApplied;
@@ -65,6 +66,7 @@ import net.runelite.api.widgets.Widget;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.chat.ChatColorType;
+import net.runelite.client.chat.ChatCommandManager;
 import net.runelite.client.chat.ChatMessageBuilder;
 import net.runelite.client.chat.ChatMessageManager;
 import net.runelite.client.chat.QueuedMessage;
@@ -145,9 +147,15 @@ public class SkillingDrynessPlugin extends Plugin
 	/** A drop must show up within this many ticks of a roll to be attributed to it. */
 	private static final int ROLL_WINDOW = 5;
 	private static final int DEDUPE_WINDOW = 10;
+	private static final String DRY_COMMAND = "!dry";
+	/** "You have received 3 x Dragon bones." after Check on a collection log item (collection-log-luck plugin). */
+	private static final Pattern CLOG_CHECK = Pattern.compile("^You have received ([\\d,]+) x (.+)\\.$");
+	private static final Set<WorldType> UNTRACKED_WORLDS = EnumSet.of(WorldType.SEASONAL, WorldType.DEADMAN,
+		WorldType.TOURNAMENT_WORLD, WorldType.BETA_WORLD, WorldType.NOSAVE_MODE, WorldType.QUEST_SPEEDRUNNING,
+		WorldType.PVP_ARENA, WorldType.LAST_MAN_STANDING);
 	/** "New item:<br>Dragon pickaxe" in the collection log pop-up (RuneLite ScreenshotPlugin). */
 	private static final String CLOG_POPUP_PREFIX = "New item:";
-	/** A pop-up this many ticks after the chat message for the same item is that message's drop. */
+	/** A pop-up this many ticks after the drop was recorded another way is that same drop. */
 	private static final int CLOG_POPUP_WINDOW = 500;
 	private static final int SAVE_EVERY_TICKS = 50;
 
@@ -180,6 +188,9 @@ public class SkillingDrynessPlugin extends Plugin
 	private ChatMessageManager chatMessageManager;
 
 	@Inject
+	private ChatCommandManager chatCommandManager;
+
+	@Inject
 	private ClientThread clientThread;
 
 	private DrynessTracker tracker;
@@ -206,8 +217,6 @@ public class SkillingDrynessPlugin extends Plugin
 	private final Map<Integer, Integer> countedWithoutLoot = new HashMap<>();
 	/** NPC index → tick its loot arrived. */
 	private final Map<Integer, Integer> lootedRecently = new HashMap<>();
-	/** Lower-case item name → tick of its collection log chat message. */
-	private final Map<String, Integer> clogChatTicks = new HashMap<>();
 	private boolean notificationStarted;
 
 	private static final class PendingDeath
@@ -283,6 +292,7 @@ public class SkillingDrynessPlugin extends Plugin
 			.panel(panel)
 			.build();
 		clientToolbar.addNavigation(navButton);
+		chatCommandManager.registerCommand(DRY_COMMAND, this::onDryCommand);
 		refreshPanel();
 	}
 
@@ -290,6 +300,7 @@ public class SkillingDrynessPlugin extends Plugin
 	protected void shutDown()
 	{
 		clientToolbar.removeNavigation(navButton);
+		chatCommandManager.unregisterCommand(DRY_COMMAND);
 		panel = null;
 		// Tracker state belongs to the client thread: save and tear down there
 		clientThread.invoke(() ->
@@ -314,7 +325,6 @@ public class SkillingDrynessPlugin extends Plugin
 		pendingDeaths.clear();
 		countedWithoutLoot.clear();
 		lootedRecently.clear();
-		clogChatTicks.clear();
 		notificationStarted = false;
 		inventoryGains.clear();
 		petMessageTick = -1;
@@ -358,10 +368,20 @@ public class SkillingDrynessPlugin extends Plugin
 	 * The name the plugin uses for an item id: the tracked collection log name when the id is known (so "Trident of
 	 * the seas (full)" is recognised as "Trident of the Seas"), otherwise the game's own name.
 	 */
+	/**
+	 * Leagues, Deadman, tournament, beta, no-save and speedrunning worlds have their own drop rates or don't keep what
+	 * you get, so nothing is counted there.
+	 */
+	private boolean tracksThisWorld()
+	{
+		return java.util.Collections.disjoint(client.getWorldType(), UNTRACKED_WORLDS);
+	}
+
 	private String itemName(int id)
 	{
 		String known = namesById.get(id);
-		return known != null ? known : itemManager.getItemComposition(id).getName();
+		// The members name: on free-to-play worlds getName() is "Members object" for members items
+		return known != null ? known : itemManager.getItemComposition(id).getMembersName();
 	}
 
 	private Integer itemId(String item)
@@ -446,35 +466,8 @@ public class SkillingDrynessPlugin extends Plugin
 	private void loadProgress()
 	{
 		loadedProfile = configManager.getRSProfileKey();
-		String json = configManager.getRSProfileConfiguration(SkillingDrynessConfig.GROUP, PROGRESS_KEY);
-		Map<String, ItemProgress> progress = null;
-		if (json != null)
-		{
-			try
-			{
-				progress = gson.fromJson(json, PROGRESS_TYPE);
-			}
-			catch (RuntimeException e)
-			{
-				log.warn("Unable to read saved dryness progress", e);
-			}
-		}
-		tracker.setProgress(progress);
-
-		String ownedJson = configManager.getRSProfileConfiguration(SkillingDrynessConfig.GROUP, OWNED_KEY);
-		Set<String> owned = null;
-		if (ownedJson != null)
-		{
-			try
-			{
-				owned = gson.fromJson(ownedJson, OWNED_TYPE);
-			}
-			catch (RuntimeException e)
-			{
-				log.warn("Unable to read saved collection log items", e);
-			}
-		}
-		tracker.setOwned(owned);
+		tracker.setProgress(readJson(PROGRESS_KEY, PROGRESS_TYPE));
+		tracker.setOwned(readJson(OWNED_KEY, OWNED_TYPE));
 		tracker.setActivityCounts(readJson(ACTIVITY_COUNTS_KEY, COUNTS_TYPE));
 		tracker.setImportedCounts(readJson(IMPORTED_COUNTS_KEY, COUNTS_TYPE));
 		Map<String, Long> counts = readJson(GAME_COUNTS_KEY, COUNTS_TYPE);
@@ -516,7 +509,10 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		catch (RuntimeException e)
 		{
-			log.warn("Unable to read saved {}", key, e);
+			// The next save would overwrite it: keep the unreadable data under a backup key so it isn't lost
+			String backup = key + "_backup_" + System.currentTimeMillis();
+			log.warn("Unable to read saved {}, kept as {}", key, backup, e);
+			configManager.setRSProfileConfiguration(SkillingDrynessConfig.GROUP, backup, json);
 			return null;
 		}
 	}
@@ -627,6 +623,10 @@ public class SkillingDrynessPlugin extends Plugin
 	@Subscribe
 	public void onStatChanged(StatChanged event)
 	{
+		if (!tracksThisWorld())
+		{
+			return;
+		}
 		Integer before = lastXp.put(event.getSkill(), event.getXp());
 		// The first update after logging in is the baseline, not a gain
 		if (before != null && event.getXp() > before)
@@ -638,6 +638,10 @@ public class SkillingDrynessPlugin extends Plugin
 	@Subscribe
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
+		if (!tracksThisWorld())
+		{
+			return;
+		}
 		MenuAction action = event.getMenuAction();
 		boolean gameObject = action == MenuAction.GAME_OBJECT_FIRST_OPTION
 			|| action == MenuAction.GAME_OBJECT_SECOND_OPTION || action == MenuAction.GAME_OBJECT_THIRD_OPTION
@@ -723,6 +727,10 @@ public class SkillingDrynessPlugin extends Plugin
 	@Subscribe
 	public void onChatMessage(ChatMessage event)
 	{
+		if (!tracksThisWorld())
+		{
+			return;
+		}
 		ChatMessageType type = event.getType();
 		if (type != ChatMessageType.GAMEMESSAGE && type != ChatMessageType.SPAM && type != ChatMessageType.MESBOX)
 		{
@@ -752,12 +760,21 @@ public class SkillingDrynessPlugin extends Plugin
 			dirty = true;
 		}
 
+		Matcher check = CLOG_CHECK.matcher(message);
+		if (type == ChatMessageType.GAMEMESSAGE && check.matches() && config.checkInCollectionLog()
+			&& tracker.isTracked(check.group(2)))
+		{
+			chatMessageManager.queue(QueuedMessage.builder()
+				.type(ChatMessageType.CONSOLE)
+				.runeLiteFormattedMessage(drynessLine(check.group(2)))
+				.build());
+			return;
+		}
+
 		Matcher clog = COLLECTION_LOG.matcher(message);
 		if (clog.find())
 		{
-			String item = clog.group(1).trim();
-			clogChatTicks.put(item.toLowerCase(Locale.ROOT), tick);
-			obtained(item, tick);
+			obtained(clog.group(1).trim(), tick);
 			return;
 		}
 
@@ -773,6 +790,10 @@ public class SkillingDrynessPlugin extends Plugin
 	@Subscribe
 	public void onNpcLootReceived(NpcLootReceived event)
 	{
+		if (!tracksThisWorld())
+		{
+			return;
+		}
 		NPC npc = event.getNpc();
 		int tick = client.getTickCount();
 		pendingDeaths.remove(npc.getIndex());
@@ -798,6 +819,10 @@ public class SkillingDrynessPlugin extends Plugin
 	@Subscribe
 	public void onHitsplatApplied(HitsplatApplied event)
 	{
+		if (!tracksThisWorld())
+		{
+			return;
+		}
 		if (event.getActor() instanceof NPC && event.getHitsplat().isMine())
 		{
 			engaged.put(((NPC) event.getActor()).getIndex(), client.getTickCount());
@@ -807,6 +832,10 @@ public class SkillingDrynessPlugin extends Plugin
 	@Subscribe
 	public void onInteractingChanged(InteractingChanged event)
 	{
+		if (!tracksThisWorld())
+		{
+			return;
+		}
 		if (event.getSource() == client.getLocalPlayer() && event.getTarget() instanceof NPC)
 		{
 			engaged.put(((NPC) event.getTarget()).getIndex(), client.getTickCount());
@@ -820,6 +849,10 @@ public class SkillingDrynessPlugin extends Plugin
 	@Subscribe
 	public void onActorDeath(ActorDeath event)
 	{
+		if (!tracksThisWorld())
+		{
+			return;
+		}
 		if (!(event.getActor() instanceof NPC))
 		{
 			return;
@@ -888,12 +921,15 @@ public class SkillingDrynessPlugin extends Plugin
 		engaged.values().removeIf(t -> tick - t > ENGAGED_WINDOW);
 		countedWithoutLoot.values().removeIf(t -> tick - t > 100);
 		lootedRecently.values().removeIf(t -> tick - t > LOOT_BEFORE_DEATH_WINDOW);
-		clogChatTicks.values().removeIf(t -> tick - t > CLOG_POPUP_WINDOW);
 	}
 
 	@Subscribe
 	public void onLootReceived(LootReceived event)
 	{
+		if (!tracksThisWorld())
+		{
+			return;
+		}
 		// NPC kills are handled by onNpcLootReceived; this is for chests, crates, reward pools, pickpockets etc.
 		if (event.getType() == LootRecordType.NPC)
 		{
@@ -955,6 +991,10 @@ public class SkillingDrynessPlugin extends Plugin
 	@Subscribe
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
+		if (!tracksThisWorld())
+		{
+			return;
+		}
 		if (event.getContainerId() != InventoryID.INV)
 		{
 			return;
@@ -1014,21 +1054,16 @@ public class SkillingDrynessPlugin extends Plugin
 	}
 
 	/**
-	 * While a collection log page is open, records which tracked items on it the player has. Items the player
-	 * doesn't have are drawn faded, so an opacity of 0 means the item is in the log.
-	 */
-	/**
-	 * After the game draws a collection log page, records which tracked items on it the player has. Items the player
-	 * doesn't have are drawn faded; an opacity of 0 means the item is in the log. This is how RuneLite's own chat
-	 * commands plugin reads the log (ChatCommandsPlugin, "All Pets").
-	 */
-	/**
 	 * The collection log pop-up, for players who turned the chat notification off. It can be shown well after the drop
 	 * when other pop-ups are queued, so an item the chat message already reported is skipped.
 	 */
 	@Subscribe
 	public void onScriptPreFired(ScriptPreFired event)
 	{
+		if (!tracksThisWorld())
+		{
+			return;
+		}
 		if (event.getScriptId() == ScriptID.NOTIFICATION_START)
 		{
 			notificationStarted = true;
@@ -1052,17 +1087,26 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		String item = text.substring(CLOG_POPUP_PREFIX.length()).trim();
 		int tick = client.getTickCount();
-		Integer chat = clogChatTicks.get(item.toLowerCase(Locale.ROOT));
-		if (chat != null && tick - chat <= CLOG_POPUP_WINDOW)
+		// Already recorded from the chat message, the loot or the inventory
+		if (tracker.obtainedWithin(item, tick, CLOG_POPUP_WINDOW))
 		{
 			return;
 		}
 		obtained(item, tick);
 	}
 
+	/**
+	 * After the game draws a collection log page, records which tracked items on it the player has. Items the player
+	 * doesn't have are drawn faded; an opacity of 0 means the item is in the log. This is how RuneLite's own chat
+	 * commands plugin reads the log (ChatCommandsPlugin, "All Pets").
+	 */
 	@Subscribe
 	public void onScriptPostFired(ScriptPostFired event)
 	{
+		if (!tracksThisWorld())
+		{
+			return;
+		}
 		if (event.getScriptId() != ScriptID.COLLECTION_DRAW_LIST || tracker == null)
 		{
 			return;
@@ -1426,6 +1470,44 @@ public class SkillingDrynessPlugin extends Plugin
 				}
 			}
 		}
+	}
+
+	/** "!dry Dragon pickaxe": answers with the item's dryness. Only the player's own messages are answered. */
+	private void onDryCommand(ChatMessage chatMessage, String message)
+	{
+		Player local = client.getLocalPlayer();
+		boolean own = chatMessage.getType() == ChatMessageType.PRIVATECHATOUT
+			|| (local != null && local.getName() != null
+			&& Text.sanitize(chatMessage.getName()).equals(Text.sanitize(local.getName())));
+		if (!config.dryCommand() || !own || !tracksThisWorld())
+		{
+			return;
+		}
+		String query = message.length() > DRY_COMMAND.length() ? message.substring(DRY_COMMAND.length()).trim() : "";
+		String item = query.isEmpty() ? tracker.driestItem() : tracker.findItem(query);
+		String response = item == null
+			? new ChatMessageBuilder().append(ChatColorType.NORMAL)
+			.append(query.isEmpty() ? "No dryness tracked yet." : "Not tracked: " + query).build()
+			: drynessLine(item);
+		chatMessage.getMessageNode().setRuneLiteFormatMessage(response);
+		client.refreshChat();
+	}
+
+	/** "Dragon pickaxe: 1,234 rolls since your last one, 2.30x the rate, 90% of players would have it." */
+	private String drynessLine(String itemName)
+	{
+		String item = tracker.canonicalName(itemName);
+		ItemProgress p = item == null ? null : tracker.getProgress().get(item);
+		ChatMessageBuilder b = new ChatMessageBuilder().append(ChatColorType.HIGHLIGHT).append(item == null ? itemName : item)
+			.append(ChatColorType.NORMAL);
+		if (p == null || p.rolls == 0)
+		{
+			return b.append(p != null && p.obtained > 0 ? ": no rolls since your last one." : ": no rolls tracked yet.")
+				.build();
+		}
+		String since = p.obtained > 0 || tracker.isOwned(item) ? " since your last one" : "";
+		return b.append(": " + Format.count(p.rolls, "roll") + since + ", " + Format.rate(p.expected) + " the rate, "
+			+ Format.percent(p.chanceToHaveByNow()) + " of players would have it by now.").build();
 	}
 
 	/** Progress changed outside of normal rolls: save and redraw. */

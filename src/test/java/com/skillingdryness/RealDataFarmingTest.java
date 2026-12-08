@@ -198,4 +198,15 @@ public class RealDataFarmingTest
 		}
 		assertEquals(1.0 / 8000, t.progressFor("Giant Squirrel").expected, 1e-7);
 	}
+
+	@Test
+	public void dryCommandFindsItemsByNameOrPart() throws Exception
+	{
+		DrynessTracker t = tracker();
+		assertEquals("Tangleroot", t.findItem("tangleroot"));
+		assertEquals("Pharaoh's sceptre (uncharged)", t.findItem("pharaoh's sceptre"));
+		assertEquals(null, t.findItem("zzz not an item"));
+		t.handleMessage("The herb patch is now empty.", 30, LEVELS);
+		assertEquals("Tangleroot", t.driestItem());
+	}
 }
