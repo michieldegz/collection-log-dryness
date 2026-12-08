@@ -458,7 +458,7 @@
      "note": "RuneLite crowdsourcing list."
     },
     {
-     "pattern": "^You get some arctic pine logs\\.$",
+     "pattern": "^You get an arctic (?:pine )?log\\.?$",
      "label": "Arctic pine logs",
      "rolls": {
       "Beaver": {
@@ -467,7 +467,7 @@
       }
      },
      "verified": true,
-     "note": "chunk-tasks plugin message list."
+     "note": "RuneLite WoodcuttingPluginTest 'You get an arctic log.' and CrowdsourcingWoodcutting 'You get an arctic pine log'. The old 'some arctic pine logs' text never appears."
     },
     {
      "pattern": "^You get some yew logs\\.$",
@@ -625,7 +625,7 @@
    ],
    "triggers": [
     {
-     "pattern": "^You manage to mine some (?:clay|copper|tin|iron|silver)\\.",
+     "pattern": "^You manage to mine some (?:soft clay|clay|copper|tin|iron|silver)\\.",
      "label": "Copper/tin/iron/silver/clay",
      "rolls": {
       "Rock golem": {
@@ -634,7 +634,7 @@
       }
      },
      "verified": true,
-     "note": "Advanced-Mining plugin message table; 'clay' also in RuneLite test, 'iron' in rsprox packet capture."
+     "note": "Advanced-Mining plugin message table; 'clay' also in RuneLite test, 'iron' in rsprox packet capture. 'soft clay' (RuneLite ItemChargePluginTest, mining with a bracelet of clay)."
     },
     {
      "pattern": "^You manage to mine some (?:blurite|limestone|lead|sandstone|volcanic ash|barronite shards)\\.",
@@ -793,7 +793,7 @@
      "note": "Motherlode Mine. Wiki crowdsourcing plugin + rsprox capture."
     },
     {
-     "pattern": "^You mine out ",
+     "pattern": "^You mine out (?!.*alongside).*fragment",
      "label": "Volcanic Mine fragments",
      "rolls": {
       "Rock golem": {
@@ -802,7 +802,7 @@
       }
      },
      "verified": false,
-     "note": "Volcanic Mine ore fragment. Prefix from wiki crowdsourcing plugin (VM_BOULDER_REWARDS_PREFIX); full text unknown; pet is rolled when an ore fragment is received (wiki)."
+     "note": "Volcanic Mine ore fragment. Same test as the UltimateVolcanicMine plugin: 'mine out' and 'fragment', not 'alongside'. Full text still unconfirmed."
     },
     {
      "pattern": "^You manage to mine some stardust",
@@ -1235,7 +1235,6 @@
    ],
    "triggers": [
     {
-     "pattern": "^You've caught a chinchompa",
      "label": "Grey chinchompa",
      "rolls": {
       "Baby chinchompa": {
@@ -1244,10 +1243,15 @@
       }
      },
      "verified": false,
-     "note": "Grey. From the 'Skilling Pet Chance' plugin regex only."
+     "note": "Caught box trap object ID from RuneLite HunterPlugin (HUNTING_BOXTRAP_FULL_CHINCHOMPA*); Check/Reset are the box trap options (MenuEntrySwapperPlugin). Confirmed by the Hunter XP drop. Replaces the unconfirmed 'You've caught a ... chinchompa' message. 'Shaking box' is the caught trap's name; the object ID is what is matched.",
+     "menuOption": "Check|Reset",
+     "objectIds": [
+      9382
+     ],
+     "xp": "HUNTER",
+     "menuTarget": "Shaking box"
     },
     {
-     "pattern": "^You've caught a (?:carnivorous|red) chinchompa",
      "label": "Red chinchompa",
      "rolls": {
       "Baby chinchompa": {
@@ -1256,10 +1260,15 @@
       }
      },
      "verified": false,
-     "note": "Red. 'carnivorous' from the same plugin regex; unconfirmed."
+     "note": "Caught box trap object ID from RuneLite HunterPlugin (HUNTING_BOXTRAP_FULL_CHINCHOMPA*); Check/Reset are the box trap options (MenuEntrySwapperPlugin). Confirmed by the Hunter XP drop. Replaces the unconfirmed 'You've caught a ... chinchompa' message. 'Shaking box' is the caught trap's name; the object ID is what is matched.",
+     "menuOption": "Check|Reset",
+     "objectIds": [
+      9383
+     ],
+     "xp": "HUNTER",
+     "menuTarget": "Shaking box"
     },
     {
-     "pattern": "^You've caught a black chinchompa",
      "label": "Black chinchompa",
      "rolls": {
       "Baby chinchompa": {
@@ -1268,7 +1277,13 @@
       }
      },
      "verified": false,
-     "note": "Black. Same plugin."
+     "note": "Caught box trap object ID from RuneLite HunterPlugin (HUNTING_BOXTRAP_FULL_CHINCHOMPA*); Check/Reset are the box trap options (MenuEntrySwapperPlugin). Confirmed by the Hunter XP drop. Replaces the unconfirmed 'You've caught a ... chinchompa' message. 'Shaking box' is the caught trap's name; the object ID is what is matched.",
+     "menuOption": "Check|Reset",
+     "objectIds": [
+      721
+     ],
+     "xp": "HUNTER",
+     "menuTarget": "Shaking box"
     },
     {
      "pattern": "^Your herbiboar harvest count is",
@@ -2422,7 +2437,7 @@
     "Dragon pickaxe (broken)"
    ],
    "triggers": [],
-   "note": "NO TRIGGER. Dragon pickaxe (broken) 1/100 per ore pack (bought for 4,000 points). Only the success message is documented ('You find something unexpected in the ore pack... it's a broken pickaxe!'); RuneLite detects ore-pack opening by menu action (WBR_VM_OREPACK). Ash covered tome is SHOP-ONLY (40,000 points). Rock golem at VM is in the mining source."
+   "note": "Dragon pickaxe (broken) 1/100 per ore pack (bought for 4,000 points). Counted per ore pack opened: RuneLite's Loot Tracker event 'Ore Pack (Volcanic Mine)' (Open on WBR_VM_OREPACK). Ash covered tome is SHOP-ONLY (40,000 points). Rock golem at VM is in the mining source."
   },
   {
    "id": "pyramid_plunder",
@@ -2477,8 +2492,20 @@
    "items": [
     "Petal garland"
    ],
-   "triggers": [],
-   "note": "NO TRIGGER. Petal garland 1/30 per completed Flowering Bush event (wiki); only the success message is documented ('The Dryad also hands you a Petal garland.'). Twitcher's gloves, Funky shaped log, Felling axe handle and Cape pouch are SHOP-ONLY (Forestry Shop, anima-infused bark)."
+   "triggers": [
+    {
+     "pattern": "^Well done, you completed \\d+ steps of the ritual",
+     "label": "Enchantment Ritual",
+     "rolls": {
+      "Petal garland": {
+       "oneIn": 30
+      }
+     },
+     "verified": false,
+     "note": "Message from the forestry-tracker plugin's tests ('Well done, you completed 8 steps of the ritual! The Dryad has left you a gift...'). Petal garland 1/30 per completed ritual (wiki)."
+    }
+   ],
+   "note": "Petal garland is rolled per completed Enchantment Ritual (the Dryad event). Twitcher's gloves, Funky shaped log, Felling axe handle and Cape pouch are SHOP-ONLY (Forestry Shop, anima-infused bark). Lumberjack pieces are not tracked yet."
   },
   {
    "id": "vale_totems",

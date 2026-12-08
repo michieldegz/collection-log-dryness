@@ -72,6 +72,18 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 - **200m XP:** a click or the essence used counts instead of an XP drop (not testable unless you're 200m).
 - **Obor/Bryophyta:** if the chest gives a new key in the same tick yours is used, that opening is missed (about 1 in 16).
 
+## Added after comparing with other plugins (to test)
+
+| # | What changed | How to test | Expected |
+|---|---|---|---|
+| D1 | Ordinary monsters listed on boss pages (jellies, dust devils, dragons…) count kills without loot again | Kill 10 (Warped) jellies | Mithril boots / Ancient shard +10 |
+| D2 | Kills are yours only if you attacked or hit them; burst/barrage hits count | Barrage a stack of monsters | One roll per monster that dies |
+| D3 | Chinchompas: Check/Reset on a caught trap + Hunter XP | Catch a chinchompa | Baby chinchompa +1 |
+| D4 | Arctic pine: "You get an arctic log." | Chop one log | Beaver +1 |
+| D5 | Forestry Enchantment Ritual: "Well done, you completed N steps of the ritual" | Finish a ritual | Petal garland +1 |
+| D6 | Sailing salvage items (Dull knife, bottles, Dragon cannonball…) from the Loot Tracker's salvage events | Sort one salvage | Those items +1 |
+| D7 | Collection log pop-up is read when the chat message is off | Get a new log slot with only the pop-up on | The drop is recorded once |
+
 ## Found in testing
 
 - **Fixed:** clue casket drops were reported twice. The collection log message arrived before the Loot Tracker's

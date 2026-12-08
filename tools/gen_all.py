@@ -104,7 +104,6 @@ LOOT_EVENTS = {
     "Hunters' loot sack (adept)": "Hunters' loot sack (adept)",
     "Hunters' loot sack (expert)": "Hunters' loot sack (expert)",
     "Hunters' loot sack (master)": "Hunters' loot sack (master)",
-    "Rogue's equipment crate": "Rogue's equipment crate",
     'Lunar Chest': 'Lunar Chest',  # Moons of Peril, InterfaceID.PMOON_REWARD
     # Opened items whose Loot Tracker event is the item's own name (LootTrackerPlugin: itemManager
     # .getItemComposition(id).getName()/getMembersName() for GOTR_INTRICATE_POUCH, YAMA_DOSSIER, ENT_TOTEMS_LOOT;
@@ -113,9 +112,18 @@ LOOT_EVENTS = {
     'Dossier': 'Dossier',
     'Vale offerings': 'Vale offerings',
 }
+# Sailing salvage: LootTrackerPlugin SALVAGE_PATTERN "You sort through the <tier> salvage" -> "<Tier> salvage"
+# (WordUtils.capitalizeFully; test "You sort through the large salvage and find: 4 x Steel nails.")
+for _tier in ('Small', 'Fishy', 'Barracuda', 'Large', 'Plundered', 'Martial', 'Fremennik', 'Opulent'):
+    LOOT_EVENTS[_tier + ' salvage'] = _tier + ' salvage'
+# Items a loot event's wiki table folds in from an item that has its own event: rolling them on both would count
+# every roll twice (GotR's 1/1680 Lost bag is the 1/28 Intricate pouch times the pouch's 1/60)
+LOOT_EXCLUDED_ITEMS = {'Guardians of the Rift': {'Lost bag', 'Tarnished locket'}}
+# Loot events whose amount is not a number of rolls: Courier tasks reports the quantity of the reward items
+LOOT_ONE_ROLL_PER_EVENT = {'Courier tasks'}
 # Loot event names that come from item/NPC names and could not be confirmed against RuneLite's source
-UNVERIFIED_LOOT = {n for n in LOOT_EVENTS.values() if n.startswith("Hunters' loot sack") or n in (
-    "Rogue's equipment crate", 'Dossier', 'Vale offerings')}
+# (none left: the Hunters' loot sacks, Dossier and Vale offerings are item names from RuneLite's gameval ItemID)
+UNVERIFIED_LOOT = set()
 
 # Loot events whose wiki rate is not exactly per event
 LOOT_NOTES = {
@@ -667,6 +675,10 @@ def make_trigger(key, rolls):
             notes.append(SHARED_LOOT[name])
         if name in NPC_NOTES:
             notes.append(NPC_NOTES[name])
+    if kind == 'loot':
+        rolls = {i: r for i, r in rolls.items() if i not in LOOT_EXCLUDED_ITEMS.get(name, ())}
+        if name in LOOT_ONE_ROLL_PER_EVENT:
+            t['onePerEvent'] = True
     t['rolls'] = {item: {'oneIn': round(1 / p, 2)} for item, (p, _) in sorted(rolls.items())}
     t['verified'] = verified
     t['note'] = ' '.join(notes)

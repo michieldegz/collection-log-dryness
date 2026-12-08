@@ -30,6 +30,8 @@ public class TriggerDefinition
 	 * (e.g. 100 Vale offerings per rummage).
 	 */
 	public Integer amountPerRoll;
+	/** One roll per Loot Tracker event, whatever its amount (e.g. Courier tasks reports the reward quantity). */
+	public Boolean onePerEvent;
 	/**
 	 * For pattern triggers: only fire when one of these items entered the inventory recently. Picks the right crop
 	 * for "The allotment is now empty." (Strawberry, Potato, ...), whose chance differs per crop.

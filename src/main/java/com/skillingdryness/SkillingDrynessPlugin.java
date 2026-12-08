@@ -47,6 +47,7 @@ import net.runelite.api.ItemContainer;
 import net.runelite.api.Skill;
 import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.ChatMessage;
+import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.InteractingChanged;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
@@ -54,10 +55,12 @@ import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.NpcSpawned;
 import net.runelite.api.events.ScriptPostFired;
+import net.runelite.api.events.ScriptPreFired;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.ScriptID;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.callback.ClientThread;
@@ -123,6 +126,10 @@ public class SkillingDrynessPlugin extends Plugin
 	private static final int NO_LOOT_DELAY = 8;
 	/** NPCs the player fought within this many ticks count as their kills when they die. */
 	private static final int ENGAGED_WINDOW = 30;
+	/** Loot that arrived this many ticks before an NPC's death event belongs to that death. */
+	private static final int LOOT_BEFORE_DEATH_WINDOW = 5;
+	/** A pet message waits this many ticks for the roll it belongs to (the kill's loot can come after it). */
+	private static final int PET_MESSAGE_WINDOW = 10;
 	private static final Type OWNED_TYPE = new TypeToken<HashSet<String>>()
 	{
 	}.getType();
@@ -138,6 +145,10 @@ public class SkillingDrynessPlugin extends Plugin
 	/** A drop must show up within this many ticks of a roll to be attributed to it. */
 	private static final int ROLL_WINDOW = 5;
 	private static final int DEDUPE_WINDOW = 10;
+	/** "New item:<br>Dragon pickaxe" in the collection log pop-up (RuneLite ScreenshotPlugin). */
+	private static final String CLOG_POPUP_PREFIX = "New item:";
+	/** A pop-up this many ticks after the chat message for the same item is that message's drop. */
+	private static final int CLOG_POPUP_WINDOW = 500;
 	private static final int SAVE_EVERY_TICKS = 50;
 
 	/** Items that count as one essence each when crafting runes. */
@@ -193,6 +204,11 @@ public class SkillingDrynessPlugin extends Plugin
 	private final Map<Integer, PendingDeath> pendingDeaths = new HashMap<>();
 	/** NPC index -> tick a kill was already counted without loot, so late loot doesn't count it twice. */
 	private final Map<Integer, Integer> countedWithoutLoot = new HashMap<>();
+	/** NPC index → tick its loot arrived. */
+	private final Map<Integer, Integer> lootedRecently = new HashMap<>();
+	/** Lower-case item name → tick of its collection log chat message. */
+	private final Map<String, Integer> clogChatTicks = new HashMap<>();
+	private boolean notificationStarted;
 
 	private static final class PendingDeath
 	{
@@ -291,6 +307,9 @@ public class SkillingDrynessPlugin extends Plugin
 		engaged.clear();
 		pendingDeaths.clear();
 		countedWithoutLoot.clear();
+		lootedRecently.clear();
+		clogChatTicks.clear();
+		notificationStarted = false;
 		inventoryGains.clear();
 		petMessageTick = -1;
 	}
@@ -724,7 +743,9 @@ public class SkillingDrynessPlugin extends Plugin
 		Matcher clog = COLLECTION_LOG.matcher(message);
 		if (clog.find())
 		{
-			obtained(clog.group(1).trim(), tick);
+			String item = clog.group(1).trim();
+			clogChatTicks.put(item.toLowerCase(Locale.ROOT), tick);
+			obtained(item, tick);
 			return;
 		}
 
@@ -743,10 +764,12 @@ public class SkillingDrynessPlugin extends Plugin
 		NPC npc = event.getNpc();
 		int tick = client.getTickCount();
 		pendingDeaths.remove(npc.getIndex());
+		lootedRecently.put(npc.getIndex(), tick);
 		Integer counted = countedWithoutLoot.remove(npc.getIndex());
 		if (counted != null && tick - counted < 100)
 		{
-			// Late loot for a kill that was already counted
+			// Late loot for a kill that was already counted: the kill isn't counted again, but its drops are
+			obtainedFromLoot(event.getItems(), tick);
 			return;
 		}
 		onRolled(tracker.handleNpcKill(npc.getName(), tick, currentRegion(), levels));
@@ -757,6 +780,16 @@ public class SkillingDrynessPlugin extends Plugin
 	public void onNpcSpawned(NpcSpawned event)
 	{
 		countedWithoutLoot.remove(event.getNpc().getIndex());
+	}
+
+	/** Hits the player lands count as fighting the NPC, which covers monsters hit by burst and barrage spells. */
+	@Subscribe
+	public void onHitsplatApplied(HitsplatApplied event)
+	{
+		if (event.getActor() instanceof NPC && event.getHitsplat().isMine())
+		{
+			engaged.put(((NPC) event.getActor()).getIndex(), client.getTickCount());
+		}
 	}
 
 	@Subscribe
@@ -782,10 +815,14 @@ public class SkillingDrynessPlugin extends Plugin
 		NPC npc = (NPC) event.getActor();
 		int tick = client.getTickCount();
 		Integer fought = engaged.get(npc.getIndex());
-		boolean mine = (fought != null && tick - fought <= ENGAGED_WINDOW) || npc.getInteracting() == client.getLocalPlayer();
+		// Only NPCs the player attacked or hit recently: an NPC attacking the player that someone else kills is not theirs
+		boolean mine = fought != null && tick - fought <= ENGAGED_WINDOW;
 		// The index may belong to a respawned NPC: an earlier no-loot kill must not swallow this one's loot
 		countedWithoutLoot.remove(npc.getIndex());
-		if (mine && tracker.countsDeathWithoutLoot(npc.getName()))
+		Integer looted = lootedRecently.get(npc.getIndex());
+		// RuneLite can deliver the loot before the death event: that kill is already counted
+		boolean alreadyLooted = looted != null && tick - looted <= LOOT_BEFORE_DEATH_WINDOW;
+		if (mine && !alreadyLooted && tracker.countsDeathWithoutLoot(npc.getName()))
 		{
 			pendingDeaths.put(npc.getIndex(), new PendingDeath(npc.getName(), tick, currentRegion()));
 		}
@@ -800,12 +837,17 @@ public class SkillingDrynessPlugin extends Plugin
 		int tick = client.getTickCount();
 		if (petMessageTick >= 0)
 		{
-			String pet = tracker.recentPet(tick, ROLL_WINDOW);
+			// The roll can come shortly before the message, or after it when the kill's loot arrives later
+			String pet = tracker.recentPet(tick, tick - petMessageTick + ROLL_WINDOW);
 			if (pet != null)
 			{
 				obtained(pet, tick);
+				petMessageTick = -1;
 			}
-			petMessageTick = -1;
+			else if (tick - petMessageTick >= PET_MESSAGE_WINDOW)
+			{
+				petMessageTick = -1;
+			}
 		}
 		for (String name : inventoryGains)
 		{
@@ -833,6 +875,8 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		engaged.values().removeIf(t -> tick - t > ENGAGED_WINDOW);
 		countedWithoutLoot.values().removeIf(t -> tick - t > 100);
+		lootedRecently.values().removeIf(t -> tick - t > LOOT_BEFORE_DEATH_WINDOW);
+		clogChatTicks.values().removeIf(t -> tick - t > CLOG_POPUP_WINDOW);
 	}
 
 	@Subscribe
@@ -966,6 +1010,44 @@ public class SkillingDrynessPlugin extends Plugin
 	 * doesn't have are drawn faded; an opacity of 0 means the item is in the log. This is how RuneLite's own chat
 	 * commands plugin reads the log (ChatCommandsPlugin, "All Pets").
 	 */
+	/**
+	 * The collection log pop-up, for players who turned the chat notification off. It can be shown well after the drop
+	 * when other pop-ups are queued, so an item the chat message already reported is skipped.
+	 */
+	@Subscribe
+	public void onScriptPreFired(ScriptPreFired event)
+	{
+		if (event.getScriptId() == ScriptID.NOTIFICATION_START)
+		{
+			notificationStarted = true;
+			return;
+		}
+		if (event.getScriptId() != ScriptID.NOTIFICATION_DELAY || !notificationStarted)
+		{
+			return;
+		}
+		notificationStarted = false;
+		String title = client.getVarcStrValue(VarClientID.NOTIFICATION_TITLE);
+		String main = client.getVarcStrValue(VarClientID.NOTIFICATION_MAIN);
+		if (title == null || main == null || !title.equalsIgnoreCase("Collection log"))
+		{
+			return;
+		}
+		String text = Text.removeTags(main).trim();
+		if (!text.startsWith(CLOG_POPUP_PREFIX))
+		{
+			return;
+		}
+		String item = text.substring(CLOG_POPUP_PREFIX.length()).trim();
+		int tick = client.getTickCount();
+		Integer chat = clogChatTicks.get(item.toLowerCase(Locale.ROOT));
+		if (chat != null && tick - chat <= CLOG_POPUP_WINDOW)
+		{
+			return;
+		}
+		obtained(item, tick);
+	}
+
 	@Subscribe
 	public void onScriptPostFired(ScriptPostFired event)
 	{

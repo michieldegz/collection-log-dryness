@@ -227,6 +227,9 @@ public class DrynessTracker
 	private final Set<String> killLabels = new HashSet<>();
 	/** Lower-case names of NPCs in boss sources: they always drop loot, so their kills only count through loot. */
 	private final Set<String> bossNpcs = new HashSet<>();
+	/** NPCs listed on boss pages, and NPCs listed on other pages: boss pages also list ordinary monsters. */
+	private final Set<String> bossPageNpcs = new HashSet<>();
+	private final Set<String> otherPageNpcs = new HashSet<>();
 	private final Map<String, Integer> lastObtainTick = new HashMap<>();
 	/** Items whose one late roll after a drop has been used (see LATE_ROLL_WINDOW). */
 	private final Set<String> lateRollUsed = new HashSet<>();
@@ -314,7 +317,15 @@ public class DrynessTracker
 					killLabels.add(labelOf(trigger));
 					if ("Boss".equalsIgnoreCase(source.category))
 					{
-						bossNpcs.add(key(trigger.npc));
+						bossPageNpcs.add(key(trigger.npc));
+						if (isBossOf(source.name, trigger.npc))
+						{
+							bossNpcs.add(key(trigger.npc));
+						}
+					}
+					else
+					{
+						otherPageNpcs.add(key(trigger.npc));
 					}
 				}
 				for (Map.Entry<String, RollDefinition> roll : trigger.rolls.entrySet())
@@ -625,7 +636,7 @@ public class DrynessTracker
 		for (CompiledTrigger trigger : lootTriggers.getOrDefault(key(eventName), Collections.emptyList()))
 		{
 			Integer per = trigger.definition.amountPerRoll;
-			int rolls = Math.max(1, amount);
+			int rolls = Boolean.TRUE.equals(trigger.definition.onePerEvent) ? 1 : Math.max(1, amount);
 			if (per != null && per > 1)
 			{
 				// e.g. 100 offerings per roll; carry the remainder so 150 + 50 still makes 2 rolls
@@ -928,7 +939,34 @@ public class DrynessTracker
 	 */
 	public boolean countsDeathWithoutLoot(String npcName)
 	{
-		return npcName != null && npcTriggers.containsKey(key(npcName)) && !bossNpcs.contains(key(npcName));
+		if (npcName == null || !npcTriggers.containsKey(key(npcName)))
+		{
+			return false;
+		}
+		String k = key(npcName);
+		// Bosses always drop loot and some have several forms that each die, so they only count through loot. Ordinary
+		// monsters on a boss page (e.g. jellies for Skotizo's ancient shard) still count kills without loot.
+		boolean bossOnly = bossPageNpcs.contains(k) && !otherPageNpcs.contains(k);
+		return !bossNpcs.contains(k) && !bossOnly;
+	}
+
+	/** Whether the NPC is the boss a page is named after: "Zulrah", "The Leviathan", "Callisto and Artio". */
+	static boolean isBossOf(String page, String npc)
+	{
+		String p = page.toLowerCase(Locale.ROOT);
+		String n = npc.toLowerCase(Locale.ROOT);
+		if (p.equals(n) || p.equals("the " + n) || n.equals("the " + p))
+		{
+			return true;
+		}
+		for (String part : p.split(" and "))
+		{
+			if (part.trim().equals(n))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public boolean isKillActivity(String label)

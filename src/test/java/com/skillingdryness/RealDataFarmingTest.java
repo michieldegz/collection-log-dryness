@@ -7,6 +7,8 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /** Replays in-game farming messages against the bundled sources.json. */
@@ -73,5 +75,51 @@ public class RealDataFarmingTest
 		// Fishing XP elsewhere isn't aerial fishing
 		t.handleXpDrop("FISHING", 30, 0, 12345, LEVELS);
 		assertEquals(2, t.progressFor("Golden tench").rolls);
+	}
+
+	@Test
+	public void ordinaryMonstersOnBossPagesCountKillsWithoutLoot() throws Exception
+	{
+		DrynessTracker t = tracker();
+		// Listed on Skotizo's and the Kalphite Queen's pages, but ordinary monsters that can drop nothing
+		assertTrue(t.countsDeathWithoutLoot("Warped Jelly"));
+		assertTrue(t.countsDeathWithoutLoot("Dust devil"));
+		// The bosses themselves only count through loot (several forms, long death animations)
+		assertFalse(t.countsDeathWithoutLoot("Kalphite Queen"));
+		assertFalse(t.countsDeathWithoutLoot("Zulrah"));
+		assertFalse(t.countsDeathWithoutLoot("Callisto"));
+		assertFalse(t.countsDeathWithoutLoot("Branda the Fire Queen"));
+		assertFalse(t.countsDeathWithoutLoot("Skotizo"));
+	}
+
+	@Test
+	public void chinchompasCountPerCaughtTrapCheckedWithHunterXp() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleMenuClick("Check", "Shaking box", 9383, 10, LEVELS);
+		t.handleXpDrop("HUNTER", 11, 0, 9773, LEVELS);
+		// An empty or failed trap gives no XP, so it doesn't count
+		t.handleMenuClick("Reset", "Box trap", 9380, 20, LEVELS);
+		assertEquals(1, t.progressFor("Baby chinchompa").rolls);
+		assertEquals(98373 - 25 * 80, t.progressFor("Baby chinchompa").breakdown.get("Red chinchompa").averageOneIn(),
+			1e-6);
+	}
+
+	@Test
+	public void courierTaskIsOneRollWhateverTheRewardQuantity() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleLoot("Courier tasks", 2500, 1, LEVELS);
+		assertEquals(1, t.progressFor("Shark paint").rolls);
+	}
+
+	@Test
+	public void guardiansOfTheRiftRollsPouchContentsOnlyWhenThePouchIsOpened() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleLoot("Guardians of the Rift", 1, 1, LEVELS);
+		assertEquals(0, t.progressFor("Lost bag") == null ? 0 : t.progressFor("Lost bag").rolls);
+		t.handleLoot("Intricate pouch", 1, 2, LEVELS);
+		assertEquals(1, t.progressFor("Lost bag").rolls);
 	}
 }

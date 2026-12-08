@@ -41,8 +41,8 @@ you were.
 
 - **Keep RuneLite's Loot Tracker plugin enabled.** Chest, crate, reward pool, casket and pickpocket rolls are counted
   from its events.
-- **Turn on the collection log notification:** in-game Settings → Chat → "Collection log - New addition
-  notification". The plugin uses it to see new drops.
+- **Keep the collection log notification on** (the chat message or the pop-up): in-game Settings → Chat →
+  "Collection log - New addition notification". The plugin uses it to see new drops.
 - **Open the collection log pages you care about once,** so items you already have are hidden.
 
 ## How rolls are counted
