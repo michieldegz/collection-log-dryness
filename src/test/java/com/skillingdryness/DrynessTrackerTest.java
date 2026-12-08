@@ -686,6 +686,8 @@ public class DrynessTrackerTest
 	{
 		DrynessTracker t = miningTracker();
 		java.util.Map<String, Long> counts = java.util.Collections.singletonMap("Greater abyssal demon", 100L);
+		// Seen in the collection log as not owned
+		t.updateOwned("Imbued heart", false);
 		t.catchUp("Greater abyssal demon", 100, 0, level(99, false));
 		assertEquals(100, t.progressFor("Imbued heart").rolls);
 		assertTrue(t.removeEarlierRolls("Imbued heart", "Greater abyssal demon"));
@@ -693,5 +695,30 @@ public class DrynessTrackerTest
 			.noneMatch(c -> c.getItem().equals("Imbued heart") && c.getCount() > 1));
 		assertTrue("Import still offers them", t.importCandidates(counts, null, "test", level(99, false)).stream()
 			.anyMatch(c -> c.getItem().equals("Imbued heart")));
+	}
+
+	@Test
+	public void catchUpWaitsUntilTheCollectionLogSlotWasRead()
+	{
+		DrynessTracker t = miningTracker();
+		assertTrue("not seen yet: the player may own it", t.catchUp("Greater abyssal demon", 500, 0, level(99, false))
+			.isEmpty());
+		// The page is opened: owned, so it never gets the lifetime as rolls since the last drop
+		t.updateOwned("Imbued heart", true);
+		assertTrue(t.catchUp("Greater abyssal demon", 500, 0, level(99, false)).isEmpty());
+		assertEquals(0, t.progressFor("Imbued heart").rolls);
+	}
+
+	@Test
+	public void countNamesFromOtherPluginsFindTheirActivities()
+	{
+		String json = "{\"sources\":[{\"id\":\"b\",\"name\":\"Barrows Chests\",\"items\":[\"Dharok's helm\"],"
+			+ "\"triggers\":[{\"loot\":\"Barrows\",\"label\":\"Barrows chest\",\"rolls\":{\"Dharok's helm\":{\"oneIn\":350}}}]},"
+			+ "{\"id\":\"n\",\"name\":\"The Nightmare\",\"items\":[\"Nightmare staff\"],"
+			+ "\"triggers\":[{\"npc\":\"The Nightmare\",\"rolls\":{\"Nightmare staff\":{\"oneIn\":300}}}]}]}";
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(json, SourceDefinitions.class));
+		assertTrue(t.hasActivity("barrows chests"));
+		assertTrue(t.hasActivity("Barrows"));
+		assertTrue(t.hasActivity("nightmare"));
 	}
 }

@@ -143,8 +143,20 @@ public class DrynessTracker
 		final boolean alreadyHave;
 		@Getter
 		final String origin;
+		/** The chance depends on the run (raids, Barrows): past runs can only be counted at a typical rate. */
+		@Getter
+		final boolean typicalRate;
+		/** The player removed these earlier rolls before. */
+		@Getter
+		final boolean removedBefore;
 
 		ImportCandidate(String item, String label, long count, double p, boolean alreadyHave, String origin)
+		{
+			this(item, label, count, p, alreadyHave, origin, false, false);
+		}
+
+		ImportCandidate(String item, String label, long count, double p, boolean alreadyHave, String origin,
+			boolean typicalRate, boolean removedBefore)
 		{
 			this.item = item;
 			this.label = label;
@@ -152,6 +164,14 @@ public class DrynessTracker
 			this.p = p;
 			this.alreadyHave = alreadyHave;
 			this.origin = origin;
+			this.typicalRate = typicalRate;
+			this.removedBefore = removedBefore;
+		}
+
+		/** Ticked in the Import dialog unless there's a reason to look first. */
+		public boolean suggested()
+		{
+			return !alreadyHave && !typicalRate && !removedBefore;
 		}
 	}
 
@@ -207,7 +227,7 @@ public class DrynessTracker
 	private final Map<String, List<CompiledTrigger>> lootTriggers = new HashMap<>();
 	/** Computed triggers without a Loot Tracker event, started by the plugin, by model name. */
 	private final Map<String, List<CompiledTrigger>> computedTriggers = new HashMap<>();
-	/** Chat triggers whose label is also a Loot Tracker event's (salvage): only the loot event counts the activity. */
+	/** Loot triggers whose label is also a chat trigger's (salvage): only the chat trigger counts the activity. */
 	private final Set<CompiledTrigger> sharedWithLoot = new HashSet<>();
 	/** Lower-case item name -> the spelling used in the definitions. */
 	private final Map<String, String> trackedItems = new HashMap<>();
@@ -218,6 +238,7 @@ public class DrynessTracker
 	/** Canonical names of tracked items the player already has in their collection log. */
 	@Getter
 	private Set<String> owned = new HashSet<>();
+	private Set<String> logSeen = new HashSet<>();
 	private final Map<String, Integer> lastRollTick = new HashMap<>();
 	/**
 	 * Lifetime count per activity label (kills of a monster, chests opened...), including imports. Used so imports
@@ -370,8 +391,9 @@ public class DrynessTracker
 		indexBaseNames();
 		for (CompiledTrigger t : all)
 		{
-			if (t.definition.pattern != null && byLabel.getOrDefault(key(t.label), Collections.emptyList()).stream()
-				.anyMatch(o -> o.definition.loot != null))
+			// The chat message always comes; the Loot Tracker event only with its plugin on: the chat one counts
+			if (t.definition.loot != null && byLabel.getOrDefault(key(t.label), Collections.emptyList()).stream()
+				.anyMatch(o -> o.definition.pattern != null))
 			{
 				sharedWithLoot.add(t);
 			}
@@ -383,7 +405,8 @@ public class DrynessTracker
 	private static final String DISMISSED = "|dismissed";
 
 	private static final Pattern COUNT_MESSAGE_TRIGGER = Pattern.compile(
-		"^\\^Your (.+?) (?:(?:kill|harvest|lap|completion|success|Total Ticket) )?count is");
+		"^\\^(?:Your (.+?) (?:(?:kill|harvest|lap|completion|success|Total Ticket) )?count is"
+			+ "|You have opened (?:the )?(.+?) \\[)");
 
 	private void index(CompiledTrigger compiled)
 	{
@@ -404,13 +427,18 @@ public class DrynessTracker
 			return null;
 		}
 		Matcher m = COUNT_MESSAGE_TRIGGER.matcher(d.pattern);
-		return m.find() ? m.group(1).replace("\\", "") : null;
+		if (!m.find())
+		{
+			return null;
+		}
+		String name = m.group(1) != null ? m.group(1) : m.group(2);
+		return name.replace("\\", "");
 	}
 
 	/** Whether this name's rolls come from its count message itself (laps), so the count already includes them. */
 	public boolean countedByItsMessage(String name)
 	{
-		for (CompiledTrigger t : byLabel.getOrDefault(key(name), Collections.emptyList()))
+		for (CompiledTrigger t : named(name))
 		{
 			if (countName(t.definition) != null)
 			{
@@ -437,9 +465,12 @@ public class DrynessTracker
 		{
 			long dismissed = importedCounts.getOrDefault(c.item + "|" + c.label + DISMISSED, 0L);
 			long rest = c.count - dismissed;
-			if (!c.alreadyHave && rest > 0)
+			// Only items the collection log shows the player doesn't have: an item they own but whose page wasn't
+			// opened yet would otherwise get the whole lifetime as rolls since its last drop. Run-based chances
+			// (raids, Barrows) are left to Import..., because past runs can only be imported at typical rates.
+			if (!c.alreadyHave && rest > 0 && logSeen.contains(c.item) && !c.typicalRate)
 			{
-				added.add(new ImportCandidate(c.item, c.label, rest, c.p, false, c.origin));
+				added.add(new ImportCandidate(c.item, c.label, rest, c.p, false, c.origin, false, false));
 			}
 		}
 		applyImports(added);
@@ -534,7 +565,21 @@ public class DrynessTracker
 		{
 			return false;
 		}
-		return has ? owned.add(name) : owned.remove(name);
+		boolean newlySeen = logSeen.add(name);
+		return (has ? owned.add(name) : owned.remove(name)) || newlySeen;
+	}
+
+	/** Items whose collection log slot has been read (owned or not): only those are caught up automatically. */
+	public Set<String> getLogSeen()
+	{
+		return logSeen;
+	}
+
+	public void setLogSeen(Set<String> seen)
+	{
+		logSeen = seen == null ? new HashSet<>() : seen;
+		// Items known to be owned were seen (or marked by hand)
+		logSeen.addAll(owned);
 	}
 
 	public ItemProgress progressFor(String item)
@@ -1165,7 +1210,40 @@ public class DrynessTracker
 	/** Whether any trigger counts this NPC or Loot Tracker event name. */
 	public boolean hasActivity(String name)
 	{
-		return byLabel.containsKey(key(name));
+		return !named(name).isEmpty();
+	}
+
+	/**
+	 * Count names that differ from our labels: RuneLite's chat commands save "barrows chests" and "nightmare", the
+	 * Loot Tracker records "Barrows", the Sepulchre's coffin count is "Hallowed Sepulchre".
+	 */
+	private static final Map<String, String> COUNT_ALIASES = new HashMap<>();
+
+	static
+	{
+		COUNT_ALIASES.put("barrows", "barrows chest");
+		COUNT_ALIASES.put("barrows chests", "barrows chest");
+		COUNT_ALIASES.put("nightmare", "the nightmare");
+		COUNT_ALIASES.put("hallowed sepulchre", "grand hallowed coffin");
+	}
+
+	/** The triggers an outside count name belongs to, by label or the game's own name for it. */
+	private List<CompiledTrigger> named(String name)
+	{
+		String k = key(name);
+		List<CompiledTrigger> found = byLabel.get(COUNT_ALIASES.getOrDefault(k, k));
+		if (found == null)
+		{
+			// "The Leviathan" / "Leviathan"
+			found = byLabel.get(k.startsWith("the ") ? k.substring(4) : "the " + k);
+		}
+		List<CompiledTrigger> result = found == null ? new ArrayList<>() : new ArrayList<>(found);
+		if ("fishing trawler".equals(k))
+		{
+			// The Heron is rolled by its own trigger for the same games
+			result.addAll(byLabel.getOrDefault("fishing trawler (heron)", Collections.emptyList()));
+		}
+		return result;
 	}
 
 	/**
@@ -1344,14 +1422,33 @@ public class DrynessTracker
 	{
 		List<ImportCandidate> result = new ArrayList<>();
 		Set<String> seen = new HashSet<>();
+		Levels past = new Levels()
+		{
+			@Override
+			public int level(String skill)
+			{
+				return levels.level(skill);
+			}
+
+			@Override
+			public boolean hasMaxExperience(String skill)
+			{
+				return false;
+			}
+		};
 		for (Map.Entry<String, Long> count : counts.entrySet())
 		{
-			for (CompiledTrigger trigger : byLabel.getOrDefault(key(count.getKey()), Collections.emptyList()))
+			for (CompiledTrigger trigger : named(count.getKey()))
 			{
 				if (trigger.definition.npc == null && trigger.definition.loot == null
 					&& trigger.definition.pattern == null)
 				{
 					// Clicks and XP drops have no outside count
+					continue;
+				}
+				if (Boolean.TRUE.equals(trigger.definition.onePerEvent))
+				{
+					// The outside amount isn't a number of events (Courier tasks counts reward items)
 					continue;
 				}
 				// Outside counts are in loot amounts (e.g. offerings); convert to rolls
@@ -1373,8 +1470,10 @@ public class DrynessTracker
 						continue;
 					}
 					boolean have = isOwned(item) || (got != null && got.stream().anyMatch(item::equalsIgnoreCase));
-					result.add(new ImportCandidate(item, trigger.label, missing, probability(roll.getValue(), levels),
-						have, origin));
+					// Past rolls weren't at 200m experience (15x pet chance), whatever the player has now
+					result.add(new ImportCandidate(item, trigger.label, missing, probability(roll.getValue(), past),
+						have, origin, trigger.definition.computed != null,
+						importedCounts.containsKey(item + "|" + trigger.label + DISMISSED)));
 				}
 			}
 		}

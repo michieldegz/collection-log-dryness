@@ -140,8 +140,10 @@ final class Dialogs
 		for (DrynessTracker.ImportCandidate c : candidates)
 		{
 			String text = c.getItem() + " · " + c.getLabel() + " · " + Format.rolls(c.getCount()) + " ("
-				+ c.getOrigin() + ")" + (c.isAlreadyHave() ? " (you already have it)" : "");
-			JCheckBox box = new JCheckBox(text, !c.isAlreadyHave());
+				+ c.getOrigin() + ")" + (c.isAlreadyHave() ? " (you already have it)" : "")
+				+ (c.isTypicalRate() ? " (at a typical rate: the chance depends on each run)" : "")
+				+ (c.isRemovedBefore() ? " (you removed these before)" : "");
+			JCheckBox box = new JCheckBox(text, c.suggested());
 			boxes.add(box);
 			rows.add(box);
 		}

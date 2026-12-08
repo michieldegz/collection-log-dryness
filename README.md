@@ -33,7 +33,9 @@ A collapsible tree in the sidebar, like the collection log's tabs:
   - Mark it as in your collection log yourself.
 - **Missed rolls are filled in automatically** from the counts the game shows: kill, lap and chest counts in chat,
   collection log page headers and the counts RuneLite's chat commands plugin saved. That covers what you did before
-  installing the plugin, and on mobile. Items you already have are left alone. You can turn this off.
+  installing the plugin, and on mobile. This only happens for items the collection log shows you don't have, so open
+  your collection log pages once. Items you already have are left alone. Raids and Barrows are left to Import…,
+  because past runs can only be counted at a typical rate. You can turn this off.
 - **Import…** does the same on request, and also reads RuneLite's Loot Tracker, without counting anything twice.
 - **Chat:** type `!dry <item>` (or `!dry` for your driest item), or Check an item in the collection log, to see how
   dry you are on it. Only you see the answer.

@@ -95,6 +95,8 @@ public class SkillingDrynessPlugin extends Plugin
 {
 	private static final String PROGRESS_KEY = "progress";
 	private static final String OWNED_KEY = "owned";
+	/** Items whose collection log slot was read, owned or not. */
+	private static final String LOG_SEEN_KEY = "logSeen";
 	private static final String ACTIVITY_COUNTS_KEY = "activityCounts";
 	private static final String GAME_COUNTS_KEY = "gameCounts";
 	private static final String IMPORTED_COUNTS_KEY = "importedCounts";
@@ -525,6 +527,7 @@ public class SkillingDrynessPlugin extends Plugin
 		loadedProfile = configManager.getRSProfileKey();
 		tracker.setProgress(readJson(PROGRESS_KEY, PROGRESS_TYPE));
 		tracker.setOwned(readJson(OWNED_KEY, OWNED_TYPE));
+		tracker.setLogSeen(readJson(LOG_SEEN_KEY, OWNED_TYPE));
 		tracker.setActivityCounts(readJson(ACTIVITY_COUNTS_KEY, COUNTS_TYPE));
 		tracker.setImportedCounts(readJson(IMPORTED_COUNTS_KEY, COUNTS_TYPE));
 		Map<String, Long> counts = readJson(GAME_COUNTS_KEY, COUNTS_TYPE);
@@ -541,6 +544,7 @@ public class SkillingDrynessPlugin extends Plugin
 		// Save to the profile the progress was loaded from, even if the client has switched profiles already
 		save(PROGRESS_KEY, gson.toJson(tracker.getProgress(), PROGRESS_TYPE));
 		save(OWNED_KEY, gson.toJson(tracker.getOwned(), OWNED_TYPE));
+		save(LOG_SEEN_KEY, gson.toJson(tracker.getLogSeen(), OWNED_TYPE));
 		save(ACTIVITY_COUNTS_KEY, gson.toJson(tracker.getActivityCounts(), COUNTS_TYPE));
 		save(IMPORTED_COUNTS_KEY, gson.toJson(tracker.getImportedCounts(), COUNTS_TYPE));
 		save(GAME_COUNTS_KEY, gson.toJson(gameCounts, COUNTS_TYPE));
@@ -641,6 +645,14 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return;
 		}
+		if (tracker.getLogSeen().isEmpty())
+		{
+			chatMessageManager.queue(QueuedMessage.builder()
+				.type(ChatMessageType.CONSOLE)
+				.runeLiteFormattedMessage("Collection Log Dryness: open your collection log pages once, so rolls from "
+					+ "before you installed the plugin can be added for the items you don't have yet.")
+				.build());
+		}
 		Map<String, Long> counts = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 		readCoreKillCounts(counts);
 		gameCounts.forEach((name, n) -> counts.merge(name, n, Math::max));
@@ -707,7 +719,8 @@ public class SkillingDrynessPlugin extends Plugin
 	public void onConfigChanged(ConfigChanged event)
 	{
 		if (SkillingDrynessConfig.GROUP.equals(event.getGroup()) && !PROGRESS_KEY.equals(event.getKey())
-			&& !OWNED_KEY.equals(event.getKey()) && !EXPANDED_KEY.equals(event.getKey())
+			&& !OWNED_KEY.equals(event.getKey()) && !LOG_SEEN_KEY.equals(event.getKey())
+			&& !EXPANDED_KEY.equals(event.getKey())
 			&& !COLLAPSED_KEY.equals(event.getKey())
 			&& !ACTIVITY_COUNTS_KEY.equals(event.getKey()) && !GAME_COUNTS_KEY.equals(event.getKey())
 			&& !IMPORTED_COUNTS_KEY.equals(event.getKey()))
@@ -1345,8 +1358,6 @@ public class SkillingDrynessPlugin extends Plugin
 			// Another player's collection log, opened through their Adventure Log
 			return;
 		}
-		readCollectionLogCounts();
-
 		Widget items = client.getWidget(InterfaceID.Collection.ITEMS_CONTENTS);
 		Widget[] children = items == null ? null : items.getChildren();
 		if (children == null)
@@ -1371,6 +1382,8 @@ public class SkillingDrynessPlugin extends Plugin
 			dirty = true;
 			panelDirty = true;
 		}
+		// After the items: the page's kill count can then fill in missed rolls for the items it shows as not owned
+		readCollectionLogCounts();
 	}
 
 	private static final Pattern ADVENTURE_LOG_TITLE = Pattern.compile("The Exploits of (.+)");
@@ -1457,7 +1470,8 @@ public class SkillingDrynessPlugin extends Plugin
 			{
 				gameCounts.put(name, count);
 				dirty = true;
-				catchUp(name, count, false);
+				// A kill still waiting for its loot is in the game's count but not counted yet
+				catchUp(name, count, !pendingDeaths.isEmpty());
 			}
 		}
 	}
