@@ -155,7 +155,9 @@ final class Dialogs
 		JPanel content = new JPanel(new BorderLayout(0, 6));
 		content.add(new JLabel("<html><body style='width:420px'>Ticked lines are added as earlier rolls. Items you "
 			+ "already have are unticked: ticking them adds the count to their lifetime total only, because the "
-			+ "rolls since your last drop are unknown.</body></html>"), BorderLayout.NORTH);
+			+ "rolls since your last drop are unknown. RuneLite's Loot Tracker doesn't save kills that dropped nothing, so "
+			+ "for monsters that can drop nothing (e.g. jellies) its counts are a minimum.</body></html>"),
+			BorderLayout.NORTH);
 		JScrollPane scroll = new JScrollPane(rows);
 		scroll.setPreferredSize(new Dimension(520, 360));
 		content.add(scroll, BorderLayout.CENTER);
