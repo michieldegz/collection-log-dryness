@@ -3,6 +3,9 @@
 Tracks how dry you are on collection log items: skilling pets, big fish, skilling minigames, Slayer and other
 monster drops, superiors, simple bosses and clue scroll rewards.
 
+Also raids (Chambers of Xeric, Theatre of Blood, Tombs of Amascut), Barrows, Doom of Mokhaiotl, Fortis Colosseum and
+the Maggot King, where the chance depends on the run itself.
+
 For every item it shows, since your last drop:
 
 - **Rolls**: how many chances you've had (kills, caskets, catches, laps...).
@@ -28,10 +31,12 @@ A collapsible tree in the sidebar, like the collection log's tabs:
   - Add earlier rolls (e.g. 9,000 pay-dirt from before you installed the plugin), or remove them again.
   - Reset the item.
   - Mark it as in your collection log yourself.
-- **Import…** adds kill counts you already have, without counting anything twice. It reads them from:
-  - RuneLite's Loot Tracker.
-  - Kill counts shown on collection log pages.
-  - Kill-count chat messages.
+- **Missed rolls are filled in automatically** from the counts the game shows: kill, lap and chest counts in chat,
+  collection log page headers and the counts RuneLite's chat commands plugin saved. That covers what you did before
+  installing the plugin, and on mobile. Items you already have are left alone. You can turn this off.
+- **Import…** does the same on request, and also reads RuneLite's Loot Tracker, without counting anything twice.
+- **Chat:** type `!dry <item>` (or `!dry` for your driest item), or Check an item in the collection log, to see how
+  dry you are on it. Only you see the answer.
 
 Info boxes show the items your current kill or action rolls for (driest first, items you own left out, at most 4
 by default). When you get an item, a chat message tells you how dry
@@ -56,6 +61,16 @@ you were.
   apply.
 - **Chests, crates, reward pools and caskets:** RuneLite's Loot Tracker events.
 - **Obor's and Bryophyta's chests:** opening the chest with a key.
+- **Runs:** the chance is worked out when the reward arrives, from the wiki's reward mechanics:
+  - Barrows: brothers killed and reward potential.
+  - Chambers of Xeric: your points and the team's (Challenge Mode dust and kit within the time limit).
+  - Theatre of Blood: team size, mode and your deaths. MVP points can't be seen, so your share is estimated.
+  - Tombs of Amascut: raid level, team size and your points, estimated from your own damage; other players are
+    assumed to score like you.
+  - Doom of Mokhaiotl: every delve level up to the one you claim. Fortis Colosseum: every wave you completed.
+  - Maggot King: Open-stomach for the uniques, and every egg you pop for the pet, by egg type.
+- **Pyramid Plunder:** chests and sarcophagi at the rate of the room you're in.
+- Nothing is counted on Leagues, Deadman, tournament, beta and other special worlds.
 
 ## Data and privacy
 
@@ -71,11 +86,11 @@ you were.
 
 - **Tracking starts when you install the plugin.** Use Import… or Add earlier rolls to add what came before.
 - **Some sources aren't tracked:**
-  - Raids, Barrows, Doom of Mokhaiotl and Fortis Colosseum: their chances depend on points, waves or levels.
+  - The Fractured Archive (not researched yet), and guaranteed raid rewards (kits, phalanx, remnants, shrouds).
   - Items that are bought or guaranteed.
   - `tools/UNTRACKED.md` lists every untracked item and why.
 - **Some rates are approximations:**
-  - Group bosses use your personal share.
+  - Group bosses use your personal share. Theatre of Blood and Tombs of Amascut points are estimates.
   - Clue rates are converted from per draw to per casket.
   - The Hallowed Sepulchre lockpick uses the floor 5 rate on every floor.
   - Each source's `note` field in `sources.json` says how its rate was worked out.

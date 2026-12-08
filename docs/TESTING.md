@@ -84,6 +84,22 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | D6 | Sailing salvage items (Dull knife, bottles, Dragon cannonball…) from the Loot Tracker's salvage events | Sort one salvage | Those items +1 |
 | D7 | Collection log pop-up is read when the chat message is off | Get a new log slot with only the pop-up on | The drop is recorded once |
 
+## Added in the coverage update (to test)
+
+| # | What changed | How to test | Expected |
+|---|---|---|---|
+| E1 | Barrows per run | Kill some brothers, loot the chest | Pieces of the brothers you killed +1, others unchanged |
+| E2 | CoX per points | Finish a raid, open the chest | Uniques +1 at a rate that matches your points (hover the item) |
+| E3 | ToB / ToA estimates | Finish a raid | Uniques +1; Entry Mode ToB adds nothing |
+| E4 | Doom / Fortis | Claim at a delve level / after some waves | Rolls +1, higher rate at deeper levels / more waves |
+| E5 | Maggot King | Open-stomach once; Take-eggs and Pop an egg | Fang/kisten +1; Maggot marquess +1 per egg |
+| E6 | Pyramid Plunder | Search a Grand Gold Chest in a room | Sceptre and Rocky +1 at that room's rate |
+| E7 | Sepulchre partial runs | Stop after floor 2 | Giant squirrel rolls for floors 1 and 2 |
+| E8 | Automatic catch-up | Do a lap (or kill) after logging in | If you did laps before (or on mobile), a chat line says how many earlier rolls were added |
+| E9 | `!dry` and Check | Type `!dry tangleroot`; Check an item in the log | Your own chat line shows its dryness |
+| E10 | Thieving stalls | Steal from a stall | Rocky +1 (stall messages are no longer used) |
+| E11 | Special worlds | Play on a Leagues/Deadman world | Nothing counts |
+
 ## Found in testing
 
 - **Fixed:** clue casket drops were reported twice. The collection log message arrived before the Loot Tracker's

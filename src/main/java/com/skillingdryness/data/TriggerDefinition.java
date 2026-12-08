@@ -45,6 +45,8 @@ public class TriggerDefinition
 	 * a maggot egg).
 	 */
 	public String computed;
+	/** For XP triggers: another skill's XP counts instead once {@link #xp} is at 200m (no XP drops), e.g. Hunter. */
+	public String xpFallback;
 	public java.util.Map<String, java.util.Map<String, RollDefinition>> rollsByVarbit;
 	/**
 	 * For pattern triggers: only fire when one of these items entered the inventory recently. Picks the right crop

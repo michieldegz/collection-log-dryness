@@ -14,6 +14,7 @@ If location data is missing for some NPC pages, the list is written to <location
 fetch_locations.py and run gen_all.py again. See tools/GENERATOR.md.
 """
 import json
+import os
 import re
 import sys
 from collections import Counter, defaultdict
@@ -477,6 +478,11 @@ for s in researched['sources']:
 sources = {s['id']: s for s in researched['sources']}
 order = [s['id'] for s in researched['sources']]
 untracked = defaultdict(set)        # reason -> items
+_run_path = os.path.join(os.path.dirname(os.path.abspath(out_path)), 'run_sources.json')
+RUN_SOURCE_ITEMS = {}
+if os.path.exists(_run_path):
+    for _s in json.load(open(_run_path, encoding='utf-8'))['sources']:
+        RUN_SOURCE_ITEMS[_s['name']] = set(_s['items'])
 excluded_sections = {}              # section -> (reason, items)
 variant_stats = Counter()
 variant_dropped = defaultdict(set)  # reason -> "item (source)"
@@ -486,6 +492,15 @@ for section, data in sections.items():
     if section in SKIP_SECTIONS:
         continue
     if section in EXCLUDED_SECTIONS:
+        # Sections whose chances come from the run are computed by the plugin (run_sources.json, RunRewards.java):
+        # only the items it doesn't roll are reported here
+        run_items = RUN_SOURCE_ITEMS.get(section)
+        if run_items is not None:
+            rest = [i for i in data['items'] if i not in run_items]
+            if rest:
+                excluded_sections[section] = ('tracked per run in run_sources.json; not luck-based or not modelled: '
+                                              'guaranteed rewards, cosmetics, commons', rest)
+            continue
         excluded_sections[section] = (EXCLUDED_SECTIONS[section], data['items'])
         continue
     tracked_sections.append(section)

@@ -299,6 +299,11 @@ public class DrynessTracker
 					{
 						CompiledTrigger compiled = new CompiledTrigger(source, trigger, null);
 						xpTriggers.computeIfAbsent(trigger.xp.toUpperCase(Locale.ROOT), k -> new ArrayList<>()).add(compiled);
+						if (trigger.xpFallback != null)
+						{
+							xpTriggers.computeIfAbsent(trigger.xpFallback.toUpperCase(Locale.ROOT), k -> new ArrayList<>())
+								.add(compiled);
+						}
 						index(compiled);
 					}
 					else if (trigger.loot != null)
@@ -886,6 +891,11 @@ public class DrynessTracker
 		for (CompiledTrigger trigger : xpTriggers.getOrDefault(skillKey, Collections.emptyList()))
 		{
 			TriggerDefinition d = trigger.definition;
+			if (!skillKey.equalsIgnoreCase(d.xp) && !levels.hasMaxExperience(d.xp))
+			{
+				// The fallback skill only counts once the trigger's own skill gives no more XP drops
+				continue;
+			}
 			if (d.regions != null && !d.regions.contains(region))
 			{
 				continue;

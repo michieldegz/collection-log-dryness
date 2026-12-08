@@ -383,7 +383,8 @@
       }
      },
      "verified": true,
-     "note": "One roll per Fishing XP drop at Lake Molch (map region 5432, Molch Island: wiki map 1370,3633 and RuneLite's own area map; the Aerial Fishing Tracker plugin also counts catches by XP there). The catch message 'Your cormorant returns with its catch.' doesn't always appear (seen in-game), while every catch gives Fishing XP; the wiki says the Heron is rolled when experience is given. Heron base 636,833, Golden tench 1/20,000 per catch."
+     "note": "One roll per Fishing XP drop at Lake Molch (map region 5432, Molch Island: wiki map 1370,3633 and RuneLite's own area map; the Aerial Fishing Tracker plugin also counts catches by XP there). The catch message 'Your cormorant returns with its catch.' doesn't always appear (seen in-game), while every catch gives Fishing XP; the wiki says the Heron is rolled when experience is given. Heron base 636,833, Golden tench 1/20,000 per catch. At 200m Fishing XP there are no Fishing XP drops, so Hunter XP counts instead (as the Aerial Fishing Tracker plugin does).",
+     "xpFallback": "HUNTER"
     }
    ],
    "note": "Pearl rods, fish sack and angler pieces at Lake Molch are bought with molch pearls (shop)."
@@ -393,7 +394,11 @@
    "name": "Woodcutting",
    "category": "Skilling",
    "items": [
-    "Beaver"
+    "Beaver",
+    "Evil chicken head",
+    "Evil chicken wings",
+    "Evil chicken legs",
+    "Evil chicken feet"
    ],
    "triggers": [
     {
@@ -623,6 +628,31 @@
      },
      "verified": false,
      "note": "Message not seen. Wrong unit, kept as an estimate: the wiki (Summer Sweep-Up news, 22 Jul 2026) gives 1/969,283 per 'Chop' swing on a bloodwood tree, not per log, so counting logs undercounts the rolls (dryness is understated). Engorged bloodwood is 1/319,283 per successful cut and cannot be told apart by message."
+    },
+    {
+     "menuOption": "Use",
+     "menuTarget": "Shrine",
+     "objectIds": [
+      29088
+     ],
+     "consumes": "Bird's egg",
+     "label": "Bird's egg offering",
+     "rolls": {
+      "Evil chicken head": {
+       "oneIn": 1200
+      },
+      "Evil chicken wings": {
+       "oneIn": 1200
+      },
+      "Evil chicken legs": {
+       "oneIn": 1200
+      },
+      "Evil chicken feet": {
+       "oneIn": 1200
+      }
+     },
+     "verified": false,
+     "note": "Using a bird's egg on the Woodcutting Guild shrine (WCGUILD_SHRINE 29088), confirmed by the egg leaving the inventory. Each evil chicken piece 1/1,200 per offering (wiki 'Bird's egg'); the wiki says you get pieces you don't have first, which isn't modelled."
     }
    ],
    "note": "Beaver 1/(base - 25*WC level) per log received (wiki). Nature-offering extra logs do not roll. Logs consumed by infernal/felling axe still roll and still print the message (assumed). Ents, bruma roots, Miscellania/Etceteria, Pest Control and Forestry 'Rising Roots' roots give no pet; the '$' anchor excludes the Miscellania/Etceteria messages."

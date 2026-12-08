@@ -209,4 +209,39 @@ public class RealDataFarmingTest
 		t.handleMessage("The herb patch is now empty.", 30, LEVELS);
 		assertEquals("Tangleroot", t.driestItem());
 	}
+
+	@Test
+	public void aerialFishingAtMaxFishingCountsHunterXp() throws Exception
+	{
+		DrynessTracker t = tracker();
+		DrynessTracker.Levels maxedFishing = new DrynessTracker.Levels()
+		{
+			@Override
+			public int level(String skill)
+			{
+				return 99;
+			}
+
+			@Override
+			public boolean hasMaxExperience(String skill)
+			{
+				return skill.equals("FISHING");
+			}
+		};
+		t.handleXpDrop("HUNTER", 10, 0, 5432, maxedFishing);
+		assertEquals(1, t.progressFor("Heron").rolls);
+		// Below 200m a catch gives both: Hunter XP must not count a second time
+		t.handleXpDrop("FISHING", 20, 0, 5432, LEVELS);
+		t.handleXpDrop("HUNTER", 20, 0, 5432, LEVELS);
+		assertEquals(2, t.progressFor("Heron").rolls);
+	}
+
+	@Test
+	public void birdsEggOnTheShrineRollsTheEvilChickenOutfit() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleMenuClick("Use", "Bird's egg -> Shrine", 29088, 10, LEVELS);
+		t.handleItemsRemoved(Collections.singletonList("Bird's egg"), 11, LEVELS);
+		assertEquals(1, t.progressFor("Evil chicken head").rolls);
+	}
 }

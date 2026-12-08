@@ -194,4 +194,42 @@ public class RunRewardsTest
 		ItemProgress fang = t.getProgress().get("Osmumten's fang");
 		assertFalse(fang != null && fang.rolls > 0);
 	}
+
+	/** Every item a model computes must be listed on its trigger, or its chance is silently dropped. */
+	@Test
+	public void computedItemsAreListedOnTheirTriggers() throws Exception
+	{
+		SourceDefinitions defs;
+		try (Reader r = new InputStreamReader(SkillingDrynessPlugin.class.getResourceAsStream("run_sources.json"),
+			StandardCharsets.UTF_8))
+		{
+			defs = new Gson().fromJson(r, SourceDefinitions.class);
+		}
+		Map<String, Map<String, Double>> samples = new java.util.HashMap<>();
+		samples.put("barrows", RunRewards.barrows(new HashSet<>(RunRewards.BROTHERS), 1000));
+		Map<String, Double> cox = new java.util.HashMap<>(RunRewards.cox(900_000, 100_000, true, 3, 40 * 60));
+		cox.putAll(RunRewards.cox(900_000, 100_000, false, 3, -1));
+		samples.put("cox", cox);
+		samples.put("tob", RunRewards.tob(true, 3, 0));
+		samples.put("toa", RunRewards.toa(500, 3, 30_000, 10, Collections.emptySet()));
+		samples.put("doom", RunRewards.doom(10));
+		samples.put("fortis", RunRewards.fortis(12));
+		samples.put("maggot_egg", RunRewards.maggotEgg(10));
+		samples.put("maggot_stomach", RunRewards.maggotStomach());
+		int checked = 0;
+		for (com.skillingdryness.data.SourceDefinition source : defs.sources)
+		{
+			for (com.skillingdryness.data.TriggerDefinition t : source.triggers)
+			{
+				Map<String, Double> sample = samples.get(t.computed);
+				assertTrue("no sample for " + t.computed, sample != null);
+				for (String item : sample.keySet())
+				{
+					assertTrue(t.computed + " computes " + item + ", not listed", t.rolls.containsKey(item));
+				}
+				checked++;
+			}
+		}
+		assertEquals(8, checked);
+	}
 }

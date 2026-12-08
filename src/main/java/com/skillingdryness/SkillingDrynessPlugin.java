@@ -734,7 +734,9 @@ public class SkillingDrynessPlugin extends Plugin
 		MenuAction action = event.getMenuAction();
 		boolean gameObject = action == MenuAction.GAME_OBJECT_FIRST_OPTION
 			|| action == MenuAction.GAME_OBJECT_SECOND_OPTION || action == MenuAction.GAME_OBJECT_THIRD_OPTION
-			|| action == MenuAction.GAME_OBJECT_FOURTH_OPTION || action == MenuAction.GAME_OBJECT_FIFTH_OPTION;
+			|| action == MenuAction.GAME_OBJECT_FOURTH_OPTION || action == MenuAction.GAME_OBJECT_FIFTH_OPTION
+			// Using an inventory item on an object, e.g. a bird's egg on the Woodcutting Guild shrine
+			|| action == MenuAction.WIDGET_TARGET_ON_GAME_OBJECT;
 		// Inventory item options (e.g. Open on a Mystery box) are widget ops
 		boolean item = action == MenuAction.CC_OP || action == MenuAction.CC_OP_LOW_PRIORITY;
 		// NPC options, e.g. Talk-to on the Sandwich lady
