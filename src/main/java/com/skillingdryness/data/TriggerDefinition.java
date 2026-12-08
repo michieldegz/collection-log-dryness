@@ -33,6 +33,13 @@ public class TriggerDefinition
 	/** One roll per Loot Tracker event, whatever its amount (e.g. Courier tasks reports the reward quantity). */
 	public Boolean onePerEvent;
 	/**
+	 * For rates that depend on game state, e.g. the Pyramid Plunder room: the varbit to read when the roll happens,
+	 * and the rolls per varbit value. No roll happens for a value that isn't listed. {@link #rolls} still lists every
+	 * item (at one of the rates), for the panel and for entering earlier rolls.
+	 */
+	public Integer varbit;
+	public java.util.Map<String, java.util.Map<String, RollDefinition>> rollsByVarbit;
+	/**
 	 * For pattern triggers: only fire when one of these items entered the inventory recently. Picks the right crop
 	 * for "The allotment is now empty." (Strawberry, Potato, ...), whose chance differs per crop.
 	 */

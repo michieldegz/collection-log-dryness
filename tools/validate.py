@@ -108,7 +108,17 @@ def validate(path):
             rolls = t.get('rolls') or {}
             if not rolls:
                 errors.append(where + ': trigger without rolls')
-            for item, roll in rolls.items():
+            if (t.get('varbit') is None) != (t.get('rollsByVarbit') is None):
+                errors.append(where + ': varbit and rollsByVarbit go together')
+            all_rolls = list(rolls.items())
+            for value, by_value in (t.get('rollsByVarbit') or {}).items():
+                if not value.isdigit() or not by_value:
+                    errors.append('%s: rollsByVarbit needs varbit values with rolls, got %r' % (where, value))
+                    continue
+                if not set(by_value) <= set(rolls):
+                    errors.append('%s: rollsByVarbit %s rolls items not in rolls' % (where, value))
+                all_rolls += list(by_value.items())
+            for item, roll in all_rolls:
                 rw = '%s/%s' % (sid, item)
                 has_one_in = roll.get('oneIn') is not None
                 has_base = roll.get('base') is not None

@@ -250,6 +250,12 @@ public class SkillingDrynessPlugin extends Plugin
 			Skill s = skill(skill);
 			return s != null && client.getSkillExperience(s) >= 200_000_000;
 		}
+
+		@Override
+		public int varbit(int id)
+		{
+			return client.getVarbitValue(id);
+		}
 	};
 
 	@Provides
@@ -642,6 +648,12 @@ public class SkillingDrynessPlugin extends Plugin
 		boolean npc = action == MenuAction.NPC_FIRST_OPTION || action == MenuAction.NPC_SECOND_OPTION
 			|| action == MenuAction.NPC_THIRD_OPTION || action == MenuAction.NPC_FOURTH_OPTION
 			|| action == MenuAction.NPC_FIFTH_OPTION;
+		boolean walk = action == MenuAction.WALK;
+		if (gameObject || npc || walk)
+		{
+			// A new action in the game world replaces the one an earlier click was waiting on
+			tracker.cancelPendingXpClicks();
+		}
 		if (!gameObject && !item && !npc)
 		{
 			return;

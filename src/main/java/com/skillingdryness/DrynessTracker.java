@@ -41,6 +41,12 @@ public class DrynessTracker
 		int level(String skill);
 
 		boolean hasMaxExperience(String skill);
+
+		/** Current value of a varbit, for rates that depend on game state (e.g. the Pyramid Plunder room). */
+		default int varbit(int id)
+		{
+			return 0;
+		}
 	}
 
 	private static final class CompiledTrigger
@@ -701,6 +707,17 @@ public class DrynessTracker
 	}
 
 	/**
+	 * Clicking somewhere else in the game world cancels the action a click was waiting on (the player walks off), so
+	 * a later XP drop from that other action must not confirm it. Harvests that wait for the patch to empty, and
+	 * clicks confirmed by an item, are left alone.
+	 */
+	public void cancelPendingXpClicks()
+	{
+		pendingActions.removeIf(p -> p.trigger.definition.xp != null && p.trigger.definition.consumes == null
+			&& p.trigger.definition.gainsAny == null && !Boolean.TRUE.equals(p.trigger.definition.whenEmptied));
+	}
+
+	/**
 	 * Handles an XP drop. Only the fact that XP was gained matters, never the amount.
 	 *
 	 * @param essenceUsed essence that left the inventory on this tick, for triggers rolling per essence
@@ -862,15 +879,31 @@ public class DrynessTracker
 		applyRolls(trigger, count, tick, levels, rolled, Collections.emptySet());
 	}
 
+	/** The rolls of a trigger right now: per varbit value for state-dependent rates, else its fixed rolls. */
+	static Map<String, RollDefinition> rollsNow(TriggerDefinition d, Levels levels)
+	{
+		if (d.varbit == null || d.rollsByVarbit == null)
+		{
+			return d.rolls;
+		}
+		Map<String, RollDefinition> rolls = d.rollsByVarbit.get(String.valueOf(levels.varbit(d.varbit)));
+		return rolls == null ? Collections.emptyMap() : rolls;
+	}
+
 	private void applyRolls(CompiledTrigger trigger, int count, int tick, Levels levels,
 		List<SourceDefinition> rolled, Set<String> skipItems)
 	{
+		if (trigger.definition.varbit != null && rollsNow(trigger.definition, levels).isEmpty())
+		{
+			// Outside the state the rates are for (e.g. a Sarcophagus that isn't in Pyramid Plunder)
+			return;
+		}
 		// The same activity can appear in several sources (a monster in Slayer and Miscellaneous): count it once
 		if (countedThisEvent.add(trigger.label))
 		{
 			activityCounts.merge(trigger.label, (long) count, Long::sum);
 		}
-		for (Map.Entry<String, RollDefinition> entry : trigger.definition.rolls.entrySet())
+		for (Map.Entry<String, RollDefinition> entry : rollsNow(trigger.definition, levels).entrySet())
 		{
 			double p = probability(entry.getValue(), levels);
 			if (p <= 0)

@@ -122,4 +122,80 @@ public class RealDataFarmingTest
 		t.handleLoot("Intricate pouch", 1, 2, LEVELS);
 		assertEquals(1, t.progressFor("Lost bag").rolls);
 	}
+
+	private static DrynessTracker.Levels inRoom(int room)
+	{
+		return new DrynessTracker.Levels()
+		{
+			@Override
+			public int level(String skill)
+			{
+				return 80;
+			}
+
+			@Override
+			public boolean hasMaxExperience(String skill)
+			{
+				return false;
+			}
+
+			@Override
+			public int varbit(int id)
+			{
+				return id == 2377 ? room : 0;
+			}
+		};
+	}
+
+	@Test
+	public void pyramidPlunderRatesFollowTheRoom() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleMenuClick("Search", "Grand Gold Chest", 0, 10, inRoom(8));
+		t.handleXpDrop("THIEVING", 12, 0, 7749, inRoom(8));
+		ItemProgress sceptre = t.progressFor("Pharaoh's sceptre (uncharged)");
+		assertEquals(1, sceptre.rolls);
+		assertEquals(1.0 / 650, sceptre.expected, 1e-12);
+		assertEquals(1.0 / (6893 - 25 * 80), t.progressFor("Rocky").expected, 1e-12);
+
+		t.handleMenuClick("Open", "Sarcophagus", 0, 20, inRoom(1));
+		t.handleXpDrop("STRENGTH", 22, 0, 7749, inRoom(1));
+		assertEquals(2, sceptre.rolls);
+		assertEquals(1.0 / 650 + 1.0 / 4200, sceptre.expected, 1e-12);
+	}
+
+	@Test
+	public void sarcophagiOutsidePyramidPlunderDoNotRoll() throws Exception
+	{
+		DrynessTracker t = tracker();
+		// e.g. searching a sarcophagus at Barrows, then fighting: room varbit is 0
+		t.handleMenuClick("Search", "Sarcophagus", 0, 10, inRoom(0));
+		t.handleXpDrop("STRENGTH", 12, 0, 14231, inRoom(0));
+		ItemProgress sceptre = t.progressFor("Pharaoh's sceptre (uncharged)");
+		assertEquals(0, sceptre == null ? 0 : sceptre.rolls);
+	}
+
+	@Test
+	public void clickingElsewhereCancelsAWaitingClick() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleMenuClick("Search", "Grand Gold Chest", 0, 10, inRoom(5));
+		// The player clicks an urn instead; its Thieving XP must not count as the chest
+		t.cancelPendingXpClicks();
+		t.handleXpDrop("THIEVING", 14, 0, 7749, inRoom(5));
+		ItemProgress sceptre = t.progressFor("Pharaoh's sceptre (uncharged)");
+		assertEquals(0, sceptre == null ? 0 : sceptre.rolls);
+	}
+
+	@Test
+	public void sepulchreRunsAddUpToTheirHighestFloorsRate() throws Exception
+	{
+		DrynessTracker t = tracker();
+		for (int floor = 1; floor <= 3; floor++)
+		{
+			t.handleMessage("You have completed Floor " + floor + " of the Hallowed Sepulchre! Total completions: 9.",
+				floor * 100, LEVELS);
+		}
+		assertEquals(1.0 / 8000, t.progressFor("Giant Squirrel").expected, 1e-7);
+	}
 }
