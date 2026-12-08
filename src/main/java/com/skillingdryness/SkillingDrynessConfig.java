@@ -29,6 +29,7 @@ public interface SkillingDrynessConfig extends Config
 		position = 2
 	)
 	@Units(Units.MINUTES)
+	@Range(min = 1)
 	default int infoBoxTimeout()
 	{
 		return 5;
@@ -43,6 +44,18 @@ public interface SkillingDrynessConfig extends Config
 	default boolean chatOnObtain()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+		keyName = "chatMinOneIn",
+		name = "Chat only for drops rarer than 1 in",
+		description = "Only post the drop message for items whose rate was at least this rare (e.g. 50 = 1 in 50)",
+		position = 4
+	)
+	@Range(min = 1)
+	default int chatMinOneIn()
+	{
+		return 50;
 	}
 
 	@ConfigItem(

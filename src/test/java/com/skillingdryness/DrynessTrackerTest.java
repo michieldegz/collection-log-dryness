@@ -680,4 +680,18 @@ public class DrynessTrackerTest
 		t.expirePending(300);
 		assertTrue(t.handleItemsGained(java.util.Collections.singletonList("Kebab"), 301, level(99, false)).isEmpty());
 	}
+
+	@Test
+	public void removedEarlierRollsAreNotAddedAgainByTheCatchUp()
+	{
+		DrynessTracker t = miningTracker();
+		java.util.Map<String, Long> counts = java.util.Collections.singletonMap("Greater abyssal demon", 100L);
+		t.catchUp("Greater abyssal demon", 100, 0, level(99, false));
+		assertEquals(100, t.progressFor("Imbued heart").rolls);
+		assertTrue(t.removeEarlierRolls("Imbued heart", "Greater abyssal demon"));
+		assertTrue("catch-up leaves them out", t.catchUp("Greater abyssal demon", 101, 0, level(99, false)).stream()
+			.noneMatch(c -> c.getItem().equals("Imbued heart") && c.getCount() > 1));
+		assertTrue("Import still offers them", t.importCandidates(counts, null, "test", level(99, false)).stream()
+			.anyMatch(c -> c.getItem().equals("Imbued heart")));
+	}
 }

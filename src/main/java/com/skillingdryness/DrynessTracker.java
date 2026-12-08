@@ -379,6 +379,9 @@ public class DrynessTracker
 	}
 
 	/** "^Your Ape Atoll Agility lap count is": the name the game uses in its own count message. */
+	/** importedCounts suffix: earlier rolls the player removed, which the automatic catch-up leaves out. */
+	private static final String DISMISSED = "|dismissed";
+
 	private static final Pattern COUNT_MESSAGE_TRIGGER = Pattern.compile(
 		"^\\^Your (.+?) (?:(?:kill|harvest|lap|completion|success|Total Ticket) )?count is");
 
@@ -432,9 +435,11 @@ public class DrynessTracker
 		for (ImportCandidate c : importCandidates(Collections.singletonMap(name, count - slack), null, "game count",
 			levels))
 		{
-			if (!c.alreadyHave)
+			long dismissed = importedCounts.getOrDefault(c.item + "|" + c.label + DISMISSED, 0L);
+			long rest = c.count - dismissed;
+			if (!c.alreadyHave && rest > 0)
 			{
-				added.add(c);
+				added.add(new ImportCandidate(c.item, c.label, rest, c.p, false, c.origin));
 			}
 		}
 		applyImports(added);
@@ -1294,6 +1299,11 @@ public class DrynessTracker
 			return false;
 		}
 		Long imported = importedCounts.remove(item + "|" + label);
+		if (imported != null)
+		{
+			// The automatic catch-up must not add them again; Import... still offers them
+			importedCounts.merge(item + "|" + label + DISMISSED, imported, Long::sum);
+		}
 		ItemProgress p = progressFor(item);
 		if (p.removeImported(label))
 		{
@@ -1373,6 +1383,8 @@ public class DrynessTracker
 				progressFor(c.item).addImported(c.label, c.count, c.p);
 			}
 			importedCounts.merge(c.item + "|" + c.label, c.count, Long::sum);
+			// Imported again on purpose
+			importedCounts.remove(c.item + "|" + c.label + DISMISSED);
 		}
 	}
 

@@ -35,6 +35,23 @@ import net.runelite.client.ui.PluginPanel;
  */
 class DrynessPanel extends PluginPanel
 {
+	/** Called when the panel is opened in the sidebar, to redraw what changed while it was closed. */
+	private Runnable onShown;
+
+	void setOnShown(Runnable onShown)
+	{
+		this.onShown = onShown;
+	}
+
+	@Override
+	public void onActivate()
+	{
+		if (onShown != null)
+		{
+			onShown.run();
+		}
+	}
+
 	interface Actions
 	{
 		void setExpanded(String id, boolean expanded);

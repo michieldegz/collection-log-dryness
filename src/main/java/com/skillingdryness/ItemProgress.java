@@ -16,6 +16,7 @@ public class ItemProgress
 {
 	/** Shown for rolls saved by version 1, which had no per-activity breakdown. */
 	static final double MAX_P = 1 - 1e-9;
+	static final int MAX_HISTORY = 100;
 	static final String NO_BREAKDOWN = "Earlier rolls (no breakdown)";
 
 	/** Rolls since the last time the item was obtained (or since tracking started). */
@@ -99,6 +100,11 @@ public class ItemProgress
 	{
 		obtained++;
 		history.add(rolls);
+		// Common items can be obtained thousands of times: keep the latest drops only
+		while (history.size() > MAX_HISTORY)
+		{
+			history.remove(0);
+		}
 		resetStreak();
 	}
 

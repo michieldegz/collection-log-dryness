@@ -49,7 +49,7 @@ import net.runelite.api.WorldType;
 import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.HitsplatApplied;
-import net.runelite.api.events.InteractingChanged;
+import net.runelite.api.events.NpcDespawned;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
@@ -129,7 +129,7 @@ public class SkillingDrynessPlugin extends Plugin
 	/** A kill without loot is counted when no loot event arrived this many ticks after the death. */
 	private static final int NO_LOOT_DELAY = 8;
 	/** NPCs the player fought within this many ticks count as their kills when they die. */
-	private static final int ENGAGED_WINDOW = 30;
+	private static final int ENGAGED_WINDOW = 16;
 	/** Loot that arrived this many ticks before an NPC's death event belongs to that death. */
 	private static final int LOOT_BEFORE_DEATH_WINDOW = 5;
 	/** A pet message waits this many ticks for the roll it belongs to (the kill's loot can come after it). */
@@ -232,6 +232,12 @@ public class SkillingDrynessPlugin extends Plugin
 	/** NPC index → tick its loot arrived. */
 	private final Map<Integer, Integer> lootedRecently = new HashMap<>();
 	private boolean notificationStarted;
+	/** Touched on the Swing thread only. */
+	private boolean importOpen;
+	/** Some saved data couldn't be read this session. */
+	private boolean loadFailed;
+	/** The panel changed while it was closed. */
+	private volatile boolean panelStale = true;
 	private final RunTracker runTracker = new RunTracker();
 	private int lastStomachTick = -100;
 
@@ -259,6 +265,7 @@ public class SkillingDrynessPlugin extends Plugin
 	private int essenceUsedThisTick;
 	private boolean dirty;
 	private int ticksSinceSave;
+	private int ticksSincePanel;
 
 	private final DrynessTracker.Levels levels = new DrynessTracker.Levels()
 	{
@@ -302,11 +309,26 @@ public class SkillingDrynessPlugin extends Plugin
 		tracker.addPets(loadPets());
 		loadProgress();
 		clientThread.invoke(this::baselineXp);
+		// Enabled while logged in: no profile change will follow
+		clientThread.invoke(() ->
+		{
+			if (client.getGameState() == GameState.LOGGED_IN && tracker != null)
+			{
+				catchUpFromSavedCounts();
+			}
+		});
 
 		expanded = loadIdSet(EXPANDED_KEY);
 		userCollapsed = loadIdSet(COLLAPSED_KEY);
 		itemIds = loadItemIds();
 		panel = new DrynessPanel(panelActions, this::applyIcon);
+		panel.setOnShown(() -> clientThread.invoke(() ->
+		{
+			if (panelStale)
+			{
+				refreshPanel();
+			}
+		}));
 		navButton = NavigationButton.builder()
 			.tooltip("Collection Log Dryness")
 			.icon(navIcon())
@@ -325,8 +347,14 @@ public class SkillingDrynessPlugin extends Plugin
 		chatCommandManager.unregisterCommand(DRY_COMMAND);
 		panel = null;
 		// Tracker state belongs to the client thread: save and tear down there
+		DrynessTracker stopping = tracker;
 		clientThread.invoke(() ->
 		{
+			if (tracker != stopping)
+			{
+				// Started again before this ran: the new instance's state is not ours to clear
+				return;
+			}
 			saveProgress();
 			infoBoxes.values().forEach(infoBoxManager::removeInfoBox);
 			infoBoxes.clear();
@@ -493,6 +521,7 @@ public class SkillingDrynessPlugin extends Plugin
 
 	private void loadProgress()
 	{
+		loadFailed = false;
 		loadedProfile = configManager.getRSProfileKey();
 		tracker.setProgress(readJson(PROGRESS_KEY, PROGRESS_TYPE));
 		tracker.setOwned(readJson(OWNED_KEY, OWNED_TYPE));
@@ -537,10 +566,15 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		catch (RuntimeException e)
 		{
-			// The next save would overwrite it: keep the unreadable data under a backup key so it isn't lost
-			String backup = key + "_backup_" + System.currentTimeMillis();
+			// The next save would overwrite it: keep the unreadable data under a backup key so it isn't lost (the
+			// first unreadable copy; later ones would only be the empty data saved since)
+			String backup = key + "_backup";
 			log.warn("Unable to read saved {}, kept as {}", key, backup, e);
-			configManager.setRSProfileConfiguration(SkillingDrynessConfig.GROUP, backup, json);
+			if (configManager.getRSProfileConfiguration(SkillingDrynessConfig.GROUP, backup) == null)
+			{
+				configManager.setRSProfileConfiguration(SkillingDrynessConfig.GROUP, backup, json);
+			}
+			loadFailed = true;
 			return null;
 		}
 	}
@@ -593,6 +627,16 @@ public class SkillingDrynessPlugin extends Plugin
 	 */
 	private void catchUpFromSavedCounts()
 	{
+		if (loadFailed)
+		{
+			// Without the saved counts, catching up would count everything again
+			chatMessageManager.queue(QueuedMessage.builder()
+				.type(ChatMessageType.CONSOLE)
+				.runeLiteFormattedMessage("Collection Log Dryness: some saved progress couldn't be read and was kept as a "
+					+ "backup; missed rolls are not filled in this session.")
+				.build());
+			return;
+		}
 		if (!config.catchUpFromCounts() || !tracksThisWorld())
 		{
 			return;
@@ -652,6 +696,8 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		if (event.getGameState() == GameState.LOGIN_SCREEN || event.getGameState() == GameState.HOPPING)
 		{
+			// Kills still waiting to see if loot follows won't get any now
+			flushPendingDeaths();
 			saveProgress();
 			clearSessionState();
 		}
@@ -689,9 +735,11 @@ public class SkillingDrynessPlugin extends Plugin
 		processXpDrops();
 		processDeathsWithoutLoot();
 		resolveDrops();
-		if (panelDirty)
+		// At most every 3 ticks: rebuilding the tree on every roll makes the sidebar lag while skilling
+		if (panelDirty && ++ticksSincePanel >= 3)
 		{
 			panelDirty = false;
+			ticksSincePanel = 0;
 			refreshPanel();
 		}
 
@@ -765,8 +813,9 @@ public class SkillingDrynessPlugin extends Plugin
 			lastStomachTick = tick;
 			onRolled(tracker.handleComputed(RunTracker.MAGGOT_STOMACH, tick, levels));
 		}
-		onRolled(tracker.handleMenuClick(event.getMenuOption(), Text.removeTags(event.getMenuTarget()), event.getId(),
-			client.getTickCount(), levels));
+		// For NPC options getId() is the NPC's index and for item options the op number: not an object id
+		onRolled(tracker.handleMenuClick(event.getMenuOption(), Text.removeTags(event.getMenuTarget()),
+			gameObject ? event.getId() : -1, client.getTickCount(), levels));
 	}
 
 	/**
@@ -915,6 +964,11 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		changed();
 		long rolls = added.stream().mapToLong(DrynessTracker.ImportCandidate::getCount).max().orElse(0);
+		if (rolls < 10)
+		{
+			// A kill or two whose loot wasn't seen (e.g. a team kill): filled in quietly
+			return;
+		}
 		chatMessageManager.queue(QueuedMessage.builder()
 			.type(ChatMessageType.CONSOLE)
 			.runeLiteFormattedMessage(new ChatMessageBuilder().append(ChatColorType.NORMAL)
@@ -968,16 +1022,15 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 	}
 
+	/** An NPC that left the scene is no longer being fought; its index can be reused by a new NPC. */
 	@Subscribe
-	public void onInteractingChanged(InteractingChanged event)
+	public void onNpcDespawned(NpcDespawned event)
 	{
-		if (!tracksThisWorld())
+		NPC npc = event.getNpc();
+		// A dead NPC despawns after its death animation: keep it until its death has been handled
+		if (!npc.isDead())
 		{
-			return;
-		}
-		if (event.getSource() == client.getLocalPlayer() && event.getTarget() instanceof NPC)
-		{
-			engaged.put(((NPC) event.getTarget()).getIndex(), client.getTickCount());
+			engaged.remove(npc.getIndex());
 		}
 	}
 
@@ -1048,6 +1101,30 @@ public class SkillingDrynessPlugin extends Plugin
 		inventoryGains.clear();
 	}
 
+	private void flushPendingDeaths()
+	{
+		if (tracker == null)
+		{
+			return;
+		}
+		int tick = client.getTickCount();
+		for (PendingDeath death : pendingDeaths.values())
+		{
+			onRolled(tracker.handleNpcKill(death.name, tick, death.region, levels));
+		}
+		pendingDeaths.clear();
+	}
+
+	/** Closing RuneLite doesn't stop plugins: save what changed since the last save. */
+	@Subscribe
+	public void onClientShutdown(net.runelite.client.events.ClientShutdown event)
+	{
+		if (tracker != null)
+		{
+			saveProgress();
+		}
+	}
+
 	private void processDeathsWithoutLoot()
 	{
 		int tick = client.getTickCount();
@@ -1075,7 +1152,8 @@ public class SkillingDrynessPlugin extends Plugin
 			return;
 		}
 		// NPC kills are handled by onNpcLootReceived; this is for chests, crates, reward pools, pickpockets etc.
-		if (event.getType() == LootRecordType.NPC)
+		// Player kills (PvP) are not drops.
+		if (event.getType() != LootRecordType.EVENT && event.getType() != LootRecordType.PICKPOCKET)
 		{
 			return;
 		}
@@ -1420,10 +1498,11 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return;
 		}
+		// Saved with the next regular save, on logout and on shutdown
 		dirty = true;
-		saveProgress();
 
-		if (config.chatOnObtain() && before.rolls > 0)
+		// Common items (e.g. clue casket rewards) would post a line almost every time
+		if (config.chatOnObtain() && before.rolls > 0 && before.averageOneIn() >= config.chatMinOneIn())
 		{
 			String text = new ChatMessageBuilder()
 				.append(ChatColorType.HIGHLIGHT)
@@ -1565,6 +1644,12 @@ public class SkillingDrynessPlugin extends Plugin
 		@Override
 		public void importCounts()
 		{
+			if (importOpen)
+			{
+				// A second click while the first import is being prepared or shown
+				return;
+			}
+			importOpen = true;
 			clientThread.invoke(() ->
 			{
 				// Names differ in case between sources ("Brimstone Chest" / "Brimstone chest"): merge them, highest count wins
@@ -1577,12 +1662,39 @@ public class SkillingDrynessPlugin extends Plugin
 				gameCounts.forEach((name, n) -> counts.merge(name, n, Math::max));
 				List<DrynessTracker.ImportCandidate> candidates =
 					tracker.importCandidates(counts, received, "Loot Tracker / game counts", levels);
-				SwingUtilities.invokeLater(() -> Dialogs.confirmImport(panel, candidates, skipped,
-					chosen -> clientThread.invoke(() ->
+				String profile = loadedProfile;
+				SwingUtilities.invokeLater(() ->
+				{
+					try
 					{
-						tracker.applyImports(chosen);
-						changed();
-					})));
+						Dialogs.confirmImport(panel, candidates, skipped, chosen -> clientThread.invoke(() ->
+						{
+							if (tracker == null || !java.util.Objects.equals(profile, loadedProfile))
+							{
+								// The account changed while the dialog was open
+								return;
+							}
+							// Worked out again: rolls counted meanwhile (a kill, a catch-up) aren't added twice
+							Set<String> ticked = new HashSet<>();
+							chosen.forEach(c -> ticked.add(c.getItem() + "|" + c.getLabel()));
+							List<DrynessTracker.ImportCandidate> now = new ArrayList<>();
+							for (DrynessTracker.ImportCandidate c : tracker.importCandidates(counts, received,
+								"Loot Tracker / game counts", levels))
+							{
+								if (ticked.contains(c.getItem() + "|" + c.getLabel()))
+								{
+									now.add(c);
+								}
+							}
+							tracker.applyImports(now);
+							changed();
+						}));
+					}
+					finally
+					{
+						importOpen = false;
+					}
+				});
 			});
 		}
 	};
@@ -1767,6 +1879,13 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return;
 		}
+		if (!panel.isShowing())
+		{
+			// Rebuilt when the panel is opened (DrynessPanel.onActivate)
+			panelStale = true;
+			return;
+		}
+		panelStale = false;
 		clientThread.invoke(() ->
 		{
 			DrynessTracker t = tracker;
