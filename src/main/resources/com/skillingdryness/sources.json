@@ -8160,47 +8160,71 @@
     },
     {
      "npc": "Brutal black dragon",
-     "label": "Brutal black dragon",
+     "label": "Brutal black dragon (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 123.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Brutal black dragon): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Brutal blue dragon",
-     "label": "Brutal blue dragon",
+     "label": "Brutal blue dragon (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 170.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Brutal blue dragon): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Brutal red dragon",
-     "label": "Brutal red dragon",
+     "label": "Brutal red dragon (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 143.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Brutal red dragon): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Choke devil",
-     "label": "Choke devil",
+     "label": "Choke devil (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 133.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Choke devil): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Cyclops",
@@ -8238,36 +8262,54 @@
     },
     {
      "npc": "Deviant spectre",
-     "label": "Deviant spectre",
+     "label": "Deviant spectre (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 206.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Deviant spectre): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Dust devil",
-     "label": "Dust devil",
+     "label": "Dust devil (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 246.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Dust devil#Regular): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Fire giant",
-     "label": "Fire giant",
+     "label": "Fire giant (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 246.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Fire giant#Level 104,Level 109): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Greater Nechryael",
@@ -8288,14 +8330,20 @@
     },
     {
      "npc": "Greater abyssal demon",
-     "label": "Greater abyssal demon",
+     "label": "Greater abyssal demon (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 66.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Greater abyssal demon): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Greater demon",
@@ -8350,14 +8398,20 @@
     },
     {
      "npc": "Insatiable mutated Bloodveld",
-     "label": "Insatiable mutated Bloodveld",
+     "label": "Insatiable mutated Bloodveld (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 66.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Insatiable mutated Bloodveld): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Iron dragon",
@@ -8378,14 +8432,20 @@
     },
     {
      "npc": "King Sand Crab",
-     "label": "King Sand Crab",
+     "label": "King Sand Crab (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 200.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (King Sand Crab): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Lesser demon",
@@ -8407,14 +8467,20 @@
     },
     {
      "npc": "Magic axe",
-     "label": "Magic axe",
+     "label": "Magic axe (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 303.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Magic axe): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Moss giant",
@@ -8435,25 +8501,37 @@
     },
     {
      "npc": "Mutated Bloodveld",
-     "label": "Mutated Bloodveld",
+     "label": "Mutated Bloodveld (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 220.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Mutated Bloodveld): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Nechryarch",
-     "label": "Nechryarch",
+     "label": "Nechryarch (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 120.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Nechryarch#Greater): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Possessed pickaxe",
@@ -8474,25 +8552,37 @@
     },
     {
      "npc": "Repugnant spectre",
-     "label": "Repugnant spectre",
+     "label": "Repugnant spectre (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 73.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Repugnant spectre): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Screaming twisted banshee",
-     "label": "Screaming twisted banshee",
+     "label": "Screaming twisted banshee (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 186.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Screaming twisted banshee): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Shade",
@@ -8572,36 +8662,54 @@
     },
     {
      "npc": "Twisted Banshee",
-     "label": "Twisted Banshee",
+     "label": "Twisted Banshee (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 260.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Twisted Banshee): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Vitreous Warped Jelly",
-     "label": "Vitreous Warped Jelly",
+     "label": "Vitreous Warped Jelly (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 186.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Vitreous Warped Jelly): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Warped Jelly",
-     "label": "Warped Jelly",
+     "label": "Warped Jelly (Catacombs of Kourend)",
+     "regions": [
+      6556,
+      6557,
+      6812,
+      6813
+     ],
      "rolls": {
       "Ancient shard": {
        "oneIn": 240.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Warped Jelly): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",

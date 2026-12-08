@@ -50,6 +50,10 @@ final class Format
 	/** Expected drops as "x times the rate": 12.3x, 1.40x, 0.032x, 0.00011x, 0x. */
 	static String rate(double expected)
 	{
+		if (!Double.isFinite(expected))
+		{
+			return "?";
+		}
 		if (expected <= 0)
 		{
 			return "0x";
@@ -68,6 +72,10 @@ final class Format
 	/** Share of players who'd have it: >99.99%, 63.2%, 0.011%, 0%. */
 	static String percent(double chance)
 	{
+		if (!Double.isFinite(chance))
+		{
+			return "?";
+		}
 		double pct = chance * 100;
 		if (pct <= 0)
 		{

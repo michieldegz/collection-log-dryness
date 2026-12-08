@@ -15,6 +15,7 @@ import java.util.Map;
 public class ItemProgress
 {
 	/** Shown for rolls saved by version 1, which had no per-activity breakdown. */
+	static final double MAX_P = 1 - 1e-9;
 	static final String NO_BREAKDOWN = "Earlier rolls (no breakdown)";
 
 	/** Rolls since the last time the item was obtained (or since tracking started). */
@@ -33,6 +34,8 @@ public class ItemProgress
 
 	void addRolls(String activity, long count, double p)
 	{
+		// p = 1 would make logNone -Infinity, which can't be saved
+		p = Math.min(Math.max(p, 0), MAX_P);
 		rolls += count;
 		lifetimeRolls += count;
 		expected += count * p;
@@ -46,6 +49,7 @@ public class ItemProgress
 	/** Adds earlier rolls entered by the player or imported; they count fully but can be removed again. */
 	void addImported(String activity, long count, double p)
 	{
+		p = Math.min(Math.max(p, 0), MAX_P);
 		addRolls(activity, count, p);
 		ActivityProgress a = breakdown().get(activity);
 		a.importedRolls += count;

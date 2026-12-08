@@ -207,6 +207,8 @@ public class DrynessTracker
 	private final Map<String, List<CompiledTrigger>> lootTriggers = new HashMap<>();
 	/** Computed triggers without a Loot Tracker event, started by the plugin, by model name. */
 	private final Map<String, List<CompiledTrigger>> computedTriggers = new HashMap<>();
+	/** Chat triggers whose label is also a Loot Tracker event's (salvage): only the loot event counts the activity. */
+	private final Set<CompiledTrigger> sharedWithLoot = new HashSet<>();
 	/** Lower-case item name -> the spelling used in the definitions. */
 	private final Map<String, String> trackedItems = new HashMap<>();
 	private final Set<String> petItems = new HashSet<>();
@@ -245,6 +247,8 @@ public class DrynessTracker
 	private final Set<String> bossPageNpcs = new HashSet<>();
 	private final Set<String> otherPageNpcs = new HashSet<>();
 	private final Map<String, Integer> lastObtainTick = new HashMap<>();
+	/** Items whose last drop was read from loot items. */
+	private final Set<String> lastObtainFromLoot = new HashSet<>();
 	/** Items whose one late roll after a drop has been used (see LATE_ROLL_WINDOW). */
 	private final Set<String> lateRollUsed = new HashSet<>();
 	/** The sources and activity of the most recent roll: the player's current activity. */
@@ -364,6 +368,14 @@ public class DrynessTracker
 			}
 		}
 		indexBaseNames();
+		for (CompiledTrigger t : all)
+		{
+			if (t.definition.pattern != null && byLabel.getOrDefault(key(t.label), Collections.emptyList()).stream()
+				.anyMatch(o -> o.definition.loot != null))
+			{
+				sharedWithLoot.add(t);
+			}
+		}
 	}
 
 	/** "^Your Ape Atoll Agility lap count is": the name the game uses in its own count message. */
@@ -448,6 +460,7 @@ public class DrynessTracker
 		pendingActions.clear();
 		lastRollTick.clear();
 		lastObtainTick.clear();
+		lastObtainFromLoot.clear();
 		lateRollUsed.clear();
 		lastRollFromLoot.clear();
 		recentGains.clear();
@@ -455,6 +468,7 @@ public class DrynessTracker
 		lastPetRolled = null;
 		currentSources.clear();
 		lastActivity = null;
+		leftover.clear();
 	}
 
 	public void setProgress(Map<String, ItemProgress> progress)
@@ -1056,18 +1070,25 @@ public class DrynessTracker
 	private void applyRolls(CompiledTrigger trigger, int count, int tick, Levels levels,
 		List<SourceDefinition> rolled, Set<String> skipItems)
 	{
-		if ((trigger.definition.varbit != null || trigger.definition.computed != null)
-			&& rollsNow(trigger.definition, levels).isEmpty())
+		Map<String, RollDefinition> rollsNow = rollsNow(trigger.definition, levels);
+		if (trigger.definition.varbit != null && rollsNow.isEmpty())
 		{
 			// Outside the state the rates are for (e.g. a Sarcophagus that isn't in Pyramid Plunder)
 			return;
 		}
-		// The same activity can appear in several sources (a monster in Slayer and Miscellaneous): count it once
-		if (countedThisEvent.add(trigger.label))
+		// The same activity can appear in several sources (a monster in Slayer and Miscellaneous): count it once.
+		// A chat trigger sharing its label with a Loot Tracker event (salvage) is the same action counted twice.
+		if (!sharedWithLoot.contains(trigger) && countedThisEvent.add(trigger.label))
 		{
 			activityCounts.merge(trigger.label, (long) count, Long::sum);
 		}
-		for (Map.Entry<String, RollDefinition> entry : rollsNow(trigger.definition, levels).entrySet())
+		if (rollsNow.isEmpty())
+		{
+			// A run with no chance at anything (e.g. a Barrows chest without brothers killed): it still happened,
+			// so a later count doesn't import it again
+			return;
+		}
+		for (Map.Entry<String, RollDefinition> entry : rollsNow.entrySet())
 		{
 			double p = probability(entry.getValue(), levels);
 			if (p <= 0)
@@ -1313,9 +1334,8 @@ public class DrynessTracker
 				// Outside counts are in loot amounts (e.g. offerings); convert to rolls
 				Integer per = trigger.definition.amountPerRoll;
 				long external = per != null && per > 1 ? count.getValue() / per : count.getValue();
-				long missing = external - activityCounts.getOrDefault(trigger.label, 0L)
-					- importedFor(trigger.label);
-				if (missing <= 0)
+				long tracked = external - activityCounts.getOrDefault(trigger.label, 0L);
+				if (tracked <= 0)
 				{
 					continue;
 				}
@@ -1323,7 +1343,9 @@ public class DrynessTracker
 				for (Map.Entry<String, RollDefinition> roll : trigger.definition.rolls.entrySet())
 				{
 					String item = roll.getKey();
-					if (!seen.add(item + "|" + trigger.label))
+					// Per item: earlier rolls entered by hand for one item don't cover the others
+					long missing = tracked - importedCounts.getOrDefault(item + "|" + trigger.label, 0L);
+					if (missing <= 0 || !seen.add(item + "|" + trigger.label))
 					{
 						continue;
 					}
@@ -1435,17 +1457,35 @@ public class DrynessTracker
 
 	public ItemProgress recordObtained(String itemName, int tick, int dedupeWindow)
 	{
+		return recordObtained(itemName, tick, dedupeWindow, false);
+	}
+
+	/**
+	 * @param fromLoot the drop was read from a kill's or Loot Tracker event's items: two such stacks are two copies
+	 *                 (e.g. two kills of a barrage), while a message about the same drop is not
+	 */
+	public ItemProgress recordObtained(String itemName, int tick, int dedupeWindow, boolean fromLoot)
+	{
 		String item = canonicalName(itemName);
 		if (item == null)
 		{
 			return null;
 		}
 		Integer last = lastObtainTick.get(key(item));
-		if (last != null && tick - last <= dedupeWindow)
+		boolean anotherCopy = fromLoot && lastObtainFromLoot.contains(key(item));
+		if (last != null && tick - last <= dedupeWindow && !anotherCopy)
 		{
 			return null;
 		}
 		lastObtainTick.put(key(item), tick);
+		if (fromLoot)
+		{
+			lastObtainFromLoot.add(key(item));
+		}
+		else
+		{
+			lastObtainFromLoot.remove(key(item));
+		}
 		// A roll can come in just before (normal) or just after (late) the drop signal: allow one late roll
 		boolean rolledJustBefore = lastRollTick.containsKey(key(item)) && tick - lastRollTick.get(key(item)) <= 1;
 		if (rolledJustBefore)

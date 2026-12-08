@@ -232,4 +232,61 @@ public class RunRewardsTest
 		}
 		assertEquals(8, checked);
 	}
+
+	@Test
+	public void aFortisRunWithoutAClaimDoesNotCarryOver()
+	{
+		RunTracker run = new RunTracker();
+		run.onChat("Wave 9 completed! Wave duration: 1:00");
+		// Died on wave 10; the next run starts at wave 1
+		run.onChat("Wave: 1  Normal");
+		run.onChat("Wave 4 completed! Wave duration: 1:00");
+		assertEquals(RunRewards.fortis(4), run.chances(RunTracker.FORTIS, id -> 0, id -> 0, Collections.emptySet()));
+	}
+
+	@Test
+	public void aRunWithNoChancesStillCountsSoItIsNotImportedLater() throws Exception
+	{
+		SourceDefinitions defs;
+		try (Reader r = new InputStreamReader(SkillingDrynessPlugin.class.getResourceAsStream("run_sources.json"),
+			StandardCharsets.UTF_8))
+		{
+			defs = new Gson().fromJson(r, SourceDefinitions.class);
+		}
+		DrynessTracker t = new DrynessTracker(defs);
+		DrynessTracker.Levels nothing = new DrynessTracker.Levels()
+		{
+			@Override
+			public int level(String skill)
+			{
+				return 99;
+			}
+
+			@Override
+			public boolean hasMaxExperience(String skill)
+			{
+				return false;
+			}
+
+			@Override
+			public Map<String, Double> computedChances(String model)
+			{
+				return Collections.emptyMap();
+			}
+		};
+		t.handleLoot("Barrows", 1, 1, nothing);
+		assertTrue(t.importCandidates(Collections.singletonMap("Barrows chest", 1L), null, "test", nothing).isEmpty());
+	}
+
+	@Test
+	public void twoLootCopiesWithinTheWindowAreTwoDrops()
+	{
+		String json = "{\"sources\":[{\"id\":\"s\",\"name\":\"S\",\"items\":[\"Ancient shard\"],\"triggers\":["
+			+ "{\"npc\":\"Dust devil\",\"rolls\":{\"Ancient shard\":{\"oneIn\":200}}}]}]}";
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(json, SourceDefinitions.class));
+		assertTrue(t.recordObtained("Ancient shard", 10, 10, true) != null);
+		assertTrue("second kill's copy", t.recordObtained("Ancient shard", 12, 10, true) != null);
+		assertNull("its collection log message is the same drop", t.recordObtained("Ancient shard", 12, 10, false));
+		assertEquals(2, t.progressFor("Ancient shard").obtained);
+	}
 }

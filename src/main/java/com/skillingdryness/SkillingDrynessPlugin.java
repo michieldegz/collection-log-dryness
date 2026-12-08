@@ -1102,7 +1102,7 @@ public class SkillingDrynessPlugin extends Plugin
 			String name = itemName(stack.getId());
 			if (tracker.isTracked(name))
 			{
-				obtained(name, tick);
+				obtained(name, tick, true);
 			}
 		}
 	}
@@ -1410,7 +1410,12 @@ public class SkillingDrynessPlugin extends Plugin
 
 	private void obtained(String item, int tick)
 	{
-		ItemProgress before = tracker.recordObtained(item, tick, DEDUPE_WINDOW);
+		obtained(item, tick, false);
+	}
+
+	private void obtained(String item, int tick, boolean fromLoot)
+	{
+		ItemProgress before = tracker.recordObtained(item, tick, DEDUPE_WINDOW, fromLoot);
 		if (before == null)
 		{
 			return;

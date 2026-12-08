@@ -297,6 +297,8 @@ ITEM_ONLY_IN = {
     'Dark totem base': ('Catacombs of Kourend', CATACOMBS_REGIONS, {'Skotizo'}),
     'Dark totem middle': ('Catacombs of Kourend', CATACOMBS_REGIONS, {'Skotizo'}),
     'Dark totem top': ('Catacombs of Kourend', CATACOMBS_REGIONS, {'Skotizo'}),
+    # wiki Ancient shard: "dropped by monsters in the Catacombs of Kourend"
+    'Ancient shard': ('Catacombs of Kourend', CATACOMBS_REGIONS, {'Skotizo'}),
     # wiki Ecumenical key: "dropped by any monster in the Wilderness God Wars Dungeon"
     'Ecumenical key': ('Wilderness God Wars Dungeon', WILDERNESS_GWD_REGIONS, set()),
 }

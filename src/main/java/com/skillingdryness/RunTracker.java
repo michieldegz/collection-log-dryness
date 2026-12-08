@@ -103,6 +103,8 @@ class RunTracker
 		fortisWaveCompleted = 0;
 		doomLevel = 0;
 		eggOneIn = 0;
+		toaCompletions = 0;
+		lastRegion = -1;
 	}
 
 	private void resetToa()
@@ -158,6 +160,11 @@ class RunTracker
 			if (start.find())
 			{
 				fortisWaveStarted = Integer.parseInt(start.group(1));
+				if (fortisWaveStarted == 1)
+				{
+					// A new run: waves of a run that ended without a claim (death, leaving) don't count
+					fortisWaveCompleted = 0;
+				}
 			}
 		}
 		Matcher done = FORTIS_WAVE_DONE.matcher(message);
@@ -170,6 +177,12 @@ class RunTracker
 	/** The player's map region, every tick. A new Theatre of Blood run starts in the Maiden's room. */
 	void onRegion(int region)
 	{
+		if (TOA_REGIONS.contains(lastRegion) && !TOA_REGIONS.contains(region))
+		{
+			// Left the raid (finished, died out or teleported): a later raid starts from scratch. Loot reclaimed from
+			// the Rewards Niche in the lobby then has no points and isn't rolled.
+			resetToa();
+		}
 		if (region == TOB_MAIDEN_REGION && lastRegion != TOB_MAIDEN_REGION && !TOB_REGIONS.contains(lastRegion))
 		{
 			tobDeaths = 0;

@@ -380,7 +380,9 @@ public class DrynessTrackerTest
 		java.util.List<DrynessTracker.ImportCandidate> c = t.importCandidates(counts, null, "test", level(99, false));
 		for (DrynessTracker.ImportCandidate candidate : c)
 		{
-			assertEquals("only the 50 not entered by hand", 50, candidate.getCount());
+			// Per item: the heart had 200 entered by hand, the other items of the same monster had none
+			assertEquals("only the 50 not entered by hand", candidate.getItem().equals("Imbued heart") ? 50 : 250,
+				candidate.getCount());
 		}
 		assertTrue(t.removeEarlierRolls("Imbued heart", "Greater abyssal demon"));
 		assertEquals(0, t.progressFor("Imbued heart").rolls);
