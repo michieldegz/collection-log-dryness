@@ -643,4 +643,21 @@ public class DrynessTrackerTest
 		assertEquals("state suffix still works", "Trident of the Seas", t.canonicalName("Trident of the seas (full)"));
 		assertEquals("a variant of a tracked item is not that item", null, t.canonicalName("Trident of the seas (e)"));
 	}
+
+	@Test
+	public void openingAMysteryBoxRollsOnceWhenTheBoxIsUsed()
+	{
+		String json = "{\"sources\":[{\"id\":\"random_events\",\"name\":\"Random Events\",\"items\":[\"Stale baguette\"],\"triggers\":["
+			+ "{\"menuOption\":\"Open\",\"menuTarget\":\"Mystery box\",\"consumes\":\"Mystery box\",\"label\":\"Mystery box\","
+			+ "\"rolls\":{\"Stale baguette\":{\"oneIn\":256}}}]}]}";
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(json, SourceDefinitions.class));
+		t.handleMenuClick("Open", "Mystery box", 6199, 5, level(99, false));
+		assertTrue("an XP drop doesn't confirm it", t.handleXpDrop("FISHING", 6, 0, 0, level(99, false)).isEmpty());
+		assertEquals(1, t.handleItemsRemoved(java.util.Collections.singletonList("Mystery box"), 6, level(99, false)).size());
+		assertEquals(1, t.progressFor("Stale baguette").rolls);
+		// A click without the box being used (e.g. inventory full) is no roll
+		t.handleMenuClick("Open", "Mystery box", 6199, 20, level(99, false));
+		t.expirePending(40);
+		assertTrue(t.handleItemsRemoved(java.util.Collections.singletonList("Mystery box"), 41, level(99, false)).isEmpty());
+	}
 }

@@ -614,9 +614,12 @@ public class SkillingDrynessPlugin extends Plugin
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
 		MenuAction action = event.getMenuAction();
-		if (action != MenuAction.GAME_OBJECT_FIRST_OPTION && action != MenuAction.GAME_OBJECT_SECOND_OPTION
-			&& action != MenuAction.GAME_OBJECT_THIRD_OPTION && action != MenuAction.GAME_OBJECT_FOURTH_OPTION
-			&& action != MenuAction.GAME_OBJECT_FIFTH_OPTION)
+		boolean gameObject = action == MenuAction.GAME_OBJECT_FIRST_OPTION
+			|| action == MenuAction.GAME_OBJECT_SECOND_OPTION || action == MenuAction.GAME_OBJECT_THIRD_OPTION
+			|| action == MenuAction.GAME_OBJECT_FOURTH_OPTION || action == MenuAction.GAME_OBJECT_FIFTH_OPTION;
+		// Inventory item options (e.g. Open on a Mystery box) are widget ops
+		boolean item = action == MenuAction.CC_OP || action == MenuAction.CC_OP_LOW_PRIORITY;
+		if (!gameObject && !item)
 		{
 			return;
 		}

@@ -22599,10 +22599,50 @@
      },
      "verified": true,
      "note": "Rates from the OSRS Wiki drop tables. One roll per Chewed bone laid to rest: the message (seen in-game) only counts when a Chewed bone leaves the inventory at the same time."
+    },
+    {
+     "menuOption": "Open",
+     "menuTarget": "Mystery box",
+     "consumes": "Mystery box",
+     "label": "Mystery box",
+     "rolls": {
+      "Dragon spear": {
+       "oneIn": 5405.03
+      },
+      "Shield left half": {
+       "oneIn": 4053.77
+      }
+     },
+     "verified": false,
+     "note": "Rates from the OSRS Wiki drop tables. One roll per Mystery box opened: an \"Open\" click on the item, confirmed by the item leaving the inventory."
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
    "category": "Other"
+  },
+  {
+   "id": "random_events",
+   "name": "Random Events",
+   "items": [
+    "Stale baguette"
+   ],
+   "triggers": [
+    {
+     "menuOption": "Open",
+     "menuTarget": "Mystery box",
+     "consumes": "Mystery box",
+     "label": "Mystery box",
+     "rolls": {
+      "Stale baguette": {
+       "oneIn": 256.0
+      }
+     },
+     "verified": false,
+     "note": "Rates from the OSRS Wiki drop tables. One roll per Mystery box opened: an \"Open\" click on the item, confirmed by the item leaving the inventory."
+    }
+   ],
+   "category": "Other",
+   "note": "Generated from the OSRS Wiki drop database."
   }
  ]
 }

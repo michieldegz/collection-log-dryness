@@ -742,6 +742,46 @@ for spec in CONSUMED_ITEM_TRIGGERS:
             'pattern': spec['pattern'], 'consumes': spec['consumes'], 'label': spec['label'], 'rolls': rolls,
             'verified': True, 'note': 'Rates from the OSRS Wiki drop tables. ' + spec['note']})
 
+# Inventory items that roll when opened: an "Open" click on the item, confirmed by the item leaving the inventory.
+# Mystery box (random event reward): Stale baguette 1/256, Dragon spear, Shield left half (wiki dropsline).
+OPENED_ITEM_TRIGGERS = [
+    {'item': 'Mystery box', 'option': 'Open', 'prefer': 'Members'},
+]
+for spec in OPENED_ITEM_TRIGGERS:
+    per_sec = defaultdict(dict)
+    for item, rows in cache.items():
+        best = None
+        for row in rows:
+            page, _, variant = row.get('Dropped from', '').partition('#')
+            if page != spec['item']:
+                continue
+            p, _ = parse_rarity(row.get('Rarity'))
+            if p and (best is None or variant == spec['prefer']):
+                best = p
+        if best is None or not item_sections.get(item):
+            continue
+        section = sorted(item_sections[item], key=lambda s: section_rank[s])[0]
+        per_sec[section][item] = best
+    for section, rolls in per_sec.items():
+        sid = slug(section)
+        src = sources.get(sid)
+        if src is None:
+            src = {'id': sid, 'name': section, 'items': [], 'triggers': [],
+                   'category': SECTION_CATEGORY.get(section, TAB_CATEGORY[sections[section]['tab']]),
+                   'note': 'Generated from the OSRS Wiki drop database.'}
+            sources[sid] = src
+            order.append(sid)
+        for item in rolls:
+            if item not in src['items']:
+                src['items'].append(item)
+            for untracked_items in untracked.values():
+                untracked_items.discard(item)
+        src['triggers'].append({
+            'menuOption': spec['option'], 'menuTarget': spec['item'], 'consumes': spec['item'], 'label': spec['item'],
+            'rolls': {i: {'oneIn': round(1 / p, 2)} for i, p in sorted(rolls.items())}, 'verified': False,
+            'note': ('Rates from the OSRS Wiki drop tables. One roll per %s opened: an "%s" click on the item, confirmed '
+                     'by the item leaving the inventory.' % (spec['item'], spec['option']))})
+
 out = {'sources': [sources[i] for i in order if sources[i]['items']]}
 json.dump(out, open(out_path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
 
