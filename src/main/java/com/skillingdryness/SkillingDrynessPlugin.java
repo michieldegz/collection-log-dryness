@@ -2083,7 +2083,12 @@ public class SkillingDrynessPlugin extends Plugin
 		if (p != null)
 		{
 			// expanded is only touched on the Swing thread, so read it there
-			SwingUtilities.invokeLater(() -> p.render(lastModel, new HashSet<>(expanded)));
+			boolean compact = config.compactMode();
+			SwingUtilities.invokeLater(() ->
+			{
+				p.setCompact(compact);
+				p.render(lastModel, new HashSet<>(expanded));
+			});
 		}
 	}
 

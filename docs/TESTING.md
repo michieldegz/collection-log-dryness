@@ -111,6 +111,7 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | E22 | Collection log overlay | Turn on "Dryness on collection log slots", open a log page | % (or x rate) on slots you don't have, coloured green/yellow/red; nothing on owned slots or on someone else's log |
 | E23 | Report a problem | Right-click an item, "Report a problem with this item…" | Browser opens a new GitHub issue with the item filled in |
 | E24 | Shipwreck salvage | Salvage a shipwreck yourself ("You reel in some salvage.") | Soup +1 per salvage at that wreck's rate; nothing for "watching your crew work" |
+| E25 | Compact panel | Turn on "Compact panel" | One line per item, % on the right; hovering shows rolls and x rate; nothing cut off |
 | E11 | Special worlds | Play on a Leagues/Deadman world | Nothing counts |
 
 ## Found in testing

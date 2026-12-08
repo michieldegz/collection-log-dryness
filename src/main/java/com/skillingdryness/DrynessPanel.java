@@ -99,6 +99,11 @@ class DrynessPanel extends PluginPanel
 	private static final int ACTIVITY_INDENT = ITEM_INDENT + ITEM_ICON_W + 4;
 
 	private final JPanel list = new JPanel();
+	/** Compact mode: one line per item (the % on the right), no explanation or item counts. */
+	private boolean compact;
+	private JLabel intro;
+	private static final int COMPACT_ICON_W = 20;
+	private static final int COMPACT_ICON_H = 18;
 	private final Actions actions;
 	private final IconSource icons;
 
@@ -110,9 +115,10 @@ class DrynessPanel extends PluginPanel
 		setBorder(new EmptyBorder(OUTER_BORDER, OUTER_BORDER, OUTER_BORDER, OUTER_BORDER));
 
 		JPanel top = new JPanel(new BorderLayout(0, 6));
-		top.add(wrapped("Rolls since your last drop. <b>x</b> is how many times the drop rate you've done; "
+		intro = wrapped("Rolls since your last drop. <b>x</b> is how many times the drop rate you've done; "
 			+ "<b>%</b> is the share of players who'd have it by now. Right-click an item for more.",
-			Color.LIGHT_GRAY, null, CONTENT_WIDTH), BorderLayout.NORTH);
+			Color.LIGHT_GRAY, null, CONTENT_WIDTH);
+		top.add(intro, BorderLayout.NORTH);
 
 		JPanel buttons = new JPanel(new GridLayout(1, 3, 4, 0));
 		buttons.add(button("Expand", "Expand everything", actions::expandAll));
@@ -136,6 +142,12 @@ class DrynessPanel extends PluginPanel
 		b.setMargin(new Insets(2, 2, 2, 2));
 		b.addActionListener(e -> action.run());
 		return b;
+	}
+
+	void setCompact(boolean compact)
+	{
+		this.compact = compact;
+		intro.setVisible(!compact);
 	}
 
 	void render(List<PanelModel.GroupNode> groups, Set<String> expanded)
@@ -216,11 +228,19 @@ class DrynessPanel extends PluginPanel
 		box.setBorder(new EmptyBorder(4, 0, 0, 0));
 
 		boolean got = p != null && p.obtained > 0;
+		if (compact)
+		{
+			box.setBorder(new EmptyBorder(2, 0, 0, 0));
+		}
 		List<Line> lines = new ArrayList<>();
 		lines.add(new Line((expandable ? (open ? ARROW_EXPANDED : ARROW_COLLAPSED) : "") + item.getName()
 			+ (got ? " (" + p.obtained + "x)" : "") + (item.isOwned() ? " ✓" : ""),
 			got || item.isOwned() ? ColorScheme.PROGRESS_COMPLETE_COLOR : Color.LIGHT_GRAY, null));
-		if (p == null || p.rolls == 0)
+		if (compact)
+		{
+			// Rolls and x rate are in the tooltip; the % sits on the right like the headers
+		}
+		else if (p == null || p.rolls == 0)
 		{
 			lines.add(new Line(p == null ? "No rolls yet" : "No rolls since your last drop", Color.GRAY, null));
 		}
@@ -231,10 +251,23 @@ class DrynessPanel extends PluginPanel
 			lines.add(new Line(Format.rate(p.expected) + " rate · " + Format.percent(p.chanceToHaveByNow())
 				+ " would have it", colorFor(p.chanceToHaveByNow()), null));
 		}
-		JPanel row = row(ITEM_INDENT, item.getName(), ITEM_ICON_W, ITEM_ICON_H, 0, lines);
+		JPanel row = compact
+			? row(ITEM_INDENT, item.getName(), COMPACT_ICON_W, COMPACT_ICON_H, PERCENT_COLUMN, lines)
+			: row(ITEM_INDENT, item.getName(), ITEM_ICON_W, ITEM_ICON_H, 0, lines);
+		if (compact)
+		{
+			double chance = p == null || p.rolls == 0 ? 0 : p.chanceToHaveByNow();
+			JLabel percent = new JLabel(p == null || p.rolls == 0 ? "–" : Format.percent(chance));
+			percent.setFont(FontManager.getRunescapeSmallFont());
+			percent.setForeground(p == null || p.rolls == 0 ? Color.GRAY : colorFor(chance));
+			percent.setHorizontalAlignment(SwingConstants.RIGHT);
+			percent.setVerticalAlignment(SwingConstants.TOP);
+			percent.setPreferredSize(new Dimension(PERCENT_COLUMN, percent.getPreferredSize().height));
+			row.add(percent, BorderLayout.EAST);
+		}
 		box.add(row);
 
-		row.setToolTipText(tooltip(p, expandable));
+		row.setToolTipText(tooltip(p, expandable, compact, item.isKills()));
 		JPopupMenu menu = itemMenu(item.getName(), null, p);
 		menu.addSeparator();
 		JMenuItem own = new JMenuItem(item.isOwned() ? "Mark as not in my collection log"
@@ -265,10 +298,18 @@ class DrynessPanel extends PluginPanel
 			+ (a.importedRolls > 0 ? " (" + Format.rolls(a.importedRolls) + " earlier)" : "");
 		String chance = a.expected > 0 ? " · " + Format.oneIn(a.averageOneIn()) : "";
 		List<Line> lines = new ArrayList<>();
-		lines.add(new Line(activity.getLabel(), Color.LIGHT_GRAY, null));
-		lines.add(new Line(count + chance + " · " + Format.percent(a.chanceToHaveByNow()),
-			colorFor(a.chanceToHaveByNow()), null));
-		JPanel row = row(ACTIVITY_INDENT, null, 0, 0, 0, lines);
+		if (compact)
+		{
+			lines.add(new Line(activity.getLabel() + " · " + Format.rolls(a.rolls) + " · "
+				+ Format.percent(a.chanceToHaveByNow()), colorFor(a.chanceToHaveByNow()), null));
+		}
+		else
+		{
+			lines.add(new Line(activity.getLabel(), Color.LIGHT_GRAY, null));
+			lines.add(new Line(count + chance + " · " + Format.percent(a.chanceToHaveByNow()),
+				colorFor(a.chanceToHaveByNow()), null));
+		}
+		JPanel row = row(compact ? ITEM_INDENT + COMPACT_ICON_W + 4 : ACTIVITY_INDENT, null, 0, 0, 0, lines);
 		row.setBorder(BorderFactory.createCompoundBorder(row.getBorder(), new EmptyBorder(1, 0, 1, 0)));
 		if (!ItemProgress.NO_BREAKDOWN.equals(activity.getLabel()))
 		{
@@ -308,7 +349,10 @@ class DrynessPanel extends PluginPanel
 	{
 		List<Line> lines = new ArrayList<>();
 		lines.add(new Line(title, titleColor, FontManager.getRunescapeBoldFont()));
-		lines.add(new Line(subtitle + " · driest", Color.GRAY, null));
+		if (!compact)
+		{
+			lines.add(new Line(subtitle + " · driest", Color.GRAY, null));
+		}
 		JPanel row = row(indent, iconItem, HEADER_ICON, HEADER_ICON, PERCENT_COLUMN, lines);
 
 		JLabel percent = new JLabel(Format.percent(driest));
@@ -445,9 +489,21 @@ class DrynessPanel extends PluginPanel
 		}
 	}
 
-	private static String tooltip(ItemProgress p, boolean expandable)
+	private static String tooltip(ItemProgress p, boolean expandable, boolean compact, boolean kills)
 	{
 		StringBuilder tip = new StringBuilder("<html>");
+		if (compact && p != null && p.rolls > 0)
+		{
+			// What compact mode leaves out of the row
+			tip.append(escape(Format.count(p.rolls, kills ? "kill" : "roll") + " · avg "
+				+ Format.oneInRounded(p.averageOneIn()))).append("<br>")
+				.append(escape(Format.rate(p.expected) + " rate · " + Format.percent(p.chanceToHaveByNow())
+					+ " would have it"));
+			if (expandable || !p.history.isEmpty())
+			{
+				tip.append("<br><br>");
+			}
+		}
 		if (expandable)
 		{
 			tip.append("Click to show where your rolls came from.<br>The %s per source don't add up: the total is "

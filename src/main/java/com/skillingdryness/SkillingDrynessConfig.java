@@ -159,4 +159,15 @@ public interface SkillingDrynessConfig extends Config
 	{
 		return false;
 	}
+
+	@ConfigItem(
+		keyName = "compactMode",
+		name = "Compact panel",
+		description = "One line per item with the % on the right (rolls and x rate in the tooltip), no explanation",
+		position = 13
+	)
+	default boolean compactMode()
+	{
+		return false;
+	}
 }

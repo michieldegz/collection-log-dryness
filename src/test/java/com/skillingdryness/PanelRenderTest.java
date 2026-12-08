@@ -86,11 +86,21 @@ public class PanelRenderTest
 			}
 		}
 
+		for (boolean compact : new boolean[]{false, true})
+		{
+			renderAndCheck(groups, expanded, compact);
+		}
+	}
+
+	private static void renderAndCheck(List<PanelModel.GroupNode> groups, Set<String> expanded, boolean compact)
+		throws Exception
+	{
 		BufferedImage[] shot = new BufferedImage[1];
 		int[] widest = new int[1];
 		SwingUtilities.invokeAndWait(() ->
 		{
 			DrynessPanel panel = new DrynessPanel(new NoActions(), PanelRenderTest::previewIcon);
+			panel.setCompact(compact);
 			panel.render(groups, expanded);
 			Dimension pref = panel.getPreferredSize();
 			panel.setSize(PluginPanel.PANEL_WIDTH, pref.height);
@@ -102,7 +112,7 @@ public class PanelRenderTest
 			g.dispose();
 		});
 		new File("build").mkdirs();
-		ImageIO.write(shot[0], "png", new File("build/panel-render.png"));
+		ImageIO.write(shot[0], "png", new File(compact ? "build/panel-render-compact.png" : "build/panel-render.png"));
 		assertTrue("content is " + widest[0] + "px wide; the sidebar is " + PluginPanel.PANEL_WIDTH,
 			widest[0] <= PluginPanel.PANEL_WIDTH);
 	}

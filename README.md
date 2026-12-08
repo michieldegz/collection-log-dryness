@@ -37,6 +37,7 @@ A collapsible tree in the sidebar, like the collection log's tabs:
   your collection log pages once. Items you already have are left alone. Raids and Barrows are left to Import…,
   because past runs can only be counted at a typical rate. You can turn this off.
 - **Import…** does the same on request, and also reads RuneLite's Loot Tracker, without counting anything twice.
+- **Compact panel (opt-in):** one line per item with the % on the right; the rolls and x rate are in the tooltip.
 - **Collection log slots (opt-in):** turn on "Dryness on collection log slots" in the settings to see, on every
   slot you don't have yet, how many players would have had it by now (or the x rate).
 - **Chat:** type `!dry <item>` (or `!dry` for your driest item), or Check an item in the collection log, to see how
