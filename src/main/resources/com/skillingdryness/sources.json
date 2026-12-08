@@ -3313,7 +3313,7 @@
    ],
    "triggers": [
     {
-     "pattern": "^Well done, you completed \\d+ steps of the ritual",
+     "pattern": "Well done, you completed \\d+ steps of the ritual",
      "label": "Enchantment Ritual",
      "rolls": {
       "Petal garland": {
@@ -3321,7 +3321,7 @@
       }
      },
      "verified": false,
-     "note": "Message from the forestry-tracker plugin's tests ('Well done, you completed 8 steps of the ritual! The Dryad has left you a gift...'). Petal garland 1/30 per completed ritual (wiki)."
+     "note": "Message from the forestry-tracker plugin's tests ('Well done, you completed 8 steps of the ritual! The Dryad has left you a gift...'). Petal garland 1/30 per completed ritual (wiki). Not anchored: the game prefixes the text with a colour macro ('@mes_hl_blu@', forestry-tracker ChatParserTest)."
     }
    ],
    "note": "Petal garland is rolled per completed Enchantment Ritual (the Dryad event). Twitcher's gloves, Funky shaped log, Felling axe handle and Cape pouch are SHOP-ONLY (Forestry Shop, anima-infused bark). Lumberjack pieces are not tracked yet."
