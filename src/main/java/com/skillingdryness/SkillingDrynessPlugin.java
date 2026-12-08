@@ -162,8 +162,11 @@ public class SkillingDrynessPlugin extends Plugin
 	private static final int ENGAGED_WINDOW = 30;
 	/** Loot that arrived this many ticks before an NPC's death event belongs to that death. */
 	private static final int LOOT_BEFORE_DEATH_WINDOW = 5;
-	/** A pet message waits this many ticks for the roll it belongs to (the kill's loot can come after it). */
-	private static final int PET_MESSAGE_WINDOW = 10;
+	/**
+	 * A pet message waits this many ticks for the roll it belongs to (the kill's loot can come after it): longer than
+	 * the wait for a kill counted from the game's loot report alone.
+	 */
+	private static final int PET_MESSAGE_WINDOW = 20;
 	private static final Type OWNED_TYPE = new TypeToken<HashSet<String>>()
 	{
 	}.getType();
@@ -1927,6 +1930,16 @@ public class SkillingDrynessPlugin extends Plugin
 		pendingClogItems.forEach(item -> obtained(item, tick));
 		pendingClogItems.clear();
 		clogSeenTick.clear();
+		if (petMessageTick >= 0)
+		{
+			// A pet message whose roll has come (the kills above were just counted)
+			String pet = tracker.recentPet(tick, tick - petMessageTick + ROLL_WINDOW);
+			if (pet != null)
+			{
+				obtained(pet, tick);
+			}
+			petMessageTick = -1;
+		}
 	}
 
 	private void flushPendingDeaths()
@@ -1942,7 +1955,6 @@ public class SkillingDrynessPlugin extends Plugin
 			// A waiting game report of the same kill isn't another kill
 			noteKillCounted(death.name, tick, null);
 		}
-		resolveWaitingDrops();
 		pendingDeaths.clear();
 		for (ServerLoot loot : pendingServerLoot)
 		{
@@ -1950,6 +1962,8 @@ public class SkillingDrynessPlugin extends Plugin
 			obtainedFromLoot(loot.items, tick, SERVER_LOOT);
 		}
 		pendingServerLoot.clear();
+		// After every waiting kill is counted: their drops' and pets' rolls are in now
+		resolveWaitingDrops();
 		recentKills.clear();
 		serverOnlyKills.clear();
 	}
@@ -2917,15 +2931,15 @@ public class SkillingDrynessPlugin extends Plugin
 		box.setText(Format.infoBox(p.chanceToHaveByNow()));
 		box.setChance(p.chanceToHaveByNow());
 		box.setTitle(box.getItem());
-		box.setLines(infoBoxLines(p, tracker.rollNoun(p)));
+		box.setLines(infoBoxLines(p, tracker.rollNoun(p), tracker.isOwned(box.getItem())));
 	}
 
 	/** Tooltip: the item's totals, then where the rolls came from (up to 5 activities). */
-	private static List<String> infoBoxLines(ItemProgress p, String noun)
+	private static List<String> infoBoxLines(ItemProgress p, String noun, boolean owned)
 	{
 		List<String> lines = new ArrayList<>();
 		lines.add(Format.count(p.rolls, noun) + " · " + (p.expected > 0 ? Format.approxOneIn(p.averageOneIn()) + " · " : "")
-			+ Format.percent(p.chanceToHaveByNow()) + (p.obtained > 0 ? " would have another" : " would have it"));
+			+ Format.percent(p.chanceToHaveByNow()) + (p.obtained > 0 || owned ? " would have another" : " would have it"));
 		Map<String, ActivityProgress> breakdown = p.breakdownForDisplay();
 		if (breakdown.size() < 2)
 		{
