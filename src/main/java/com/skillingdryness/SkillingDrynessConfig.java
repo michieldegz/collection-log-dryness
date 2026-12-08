@@ -137,4 +137,26 @@ public interface SkillingDrynessConfig extends Config
 	{
 		return true;
 	}
+
+	@ConfigItem(
+		keyName = "logOverlay",
+		name = "Dryness on collection log slots",
+		description = "Show on each collection log slot you don't have yet how many players would have had it by now",
+		position = 11
+	)
+	default boolean logOverlay()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "logOverlayRate",
+		name = "Collection log slots: show x rate",
+		description = "Show the x rate (e.g. 2.3x) on collection log slots instead of the %",
+		position = 12
+	)
+	default boolean logOverlayRate()
+	{
+		return false;
+	}
 }

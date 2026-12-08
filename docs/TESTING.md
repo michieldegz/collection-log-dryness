@@ -108,6 +108,8 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | E19 | Fountain of Rune | Charge glories at the fountain | Amulet of eternal glory + one roll per glory charged |
 | E20 | Port tasks | Finish a port task | Soup +1 ("You have finished the ... port task." unconfirmed) |
 | E21 | DT2 quartz | Kill Vardorvis/Duke/Leviathan/Whisperer with a known kill count | Quartz rate between 1/200 and 1/50 by kill count |
+| E22 | Collection log overlay | Turn on "Dryness on collection log slots", open a log page | % (or x rate) on slots you don't have, coloured green/yellow/red; nothing on owned slots or on someone else's log |
+| E23 | Report a problem | Right-click an item, "Report a problem with this item…" | Browser opens a new GitHub issue with the item filled in |
 | E11 | Special worlds | Play on a Leagues/Deadman world | Nothing counts |
 
 ## Found in testing

@@ -21,6 +21,7 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
+import net.runelite.client.util.LinkBrowser;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.SwingConstants;
@@ -35,6 +36,7 @@ import net.runelite.client.ui.PluginPanel;
  */
 class DrynessPanel extends PluginPanel
 {
+	private static final String ISSUES_URL = "https://github.com/michieldegz/collection-log-dryness/issues/new";
 	/** Called when the panel is opened in the sidebar, to redraw what changed while it was closed. */
 	private Runnable onShown;
 
@@ -412,7 +414,35 @@ class DrynessPanel extends PluginPanel
 			reset.addActionListener(e -> actions.reset(item));
 			menu.add(reset);
 		}
+		menu.addSeparator();
+		JMenuItem report = new JMenuItem("Report a problem with this item…");
+		report.addActionListener(e -> LinkBrowser.browse(issueUrl(item, activity, p)));
+		menu.add(report);
 		return menu;
+	}
+
+	/** A new GitHub issue with the item filled in; nothing about the player is included. */
+	static String issueUrl(String item, String activity, ItemProgress p)
+	{
+		String body = "**Item:** " + item + "\n"
+			+ (activity != null ? "**Activity:** " + activity + "\n" : "")
+			+ "**Rolls shown:** " + (p == null ? 0 : p.rolls) + "\n\n"
+			+ "**What did you do?** (e.g. killed 10 jellies, opened a casket)\n\n"
+			+ "**What did you expect, and what happened instead?**\n\n"
+			+ "**The exact chat message(s), if any:**\n";
+		return ISSUES_URL + "?title=" + encode("Problem with " + item) + "&body=" + encode(body);
+	}
+
+	private static String encode(String s)
+	{
+		try
+		{
+			return java.net.URLEncoder.encode(s, "UTF-8").replace("+", "%20");
+		}
+		catch (java.io.UnsupportedEncodingException e)
+		{
+			return "";
+		}
 	}
 
 	private static String tooltip(ItemProgress p, boolean expandable)

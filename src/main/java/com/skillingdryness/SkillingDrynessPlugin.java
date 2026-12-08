@@ -234,6 +234,11 @@ public class SkillingDrynessPlugin extends Plugin
 	private ChatCommandManager chatCommandManager;
 
 	@Inject
+	private net.runelite.client.ui.overlay.OverlayManager overlayManager;
+
+	private CollectionLogOverlay logOverlay;
+
+	@Inject
 	private ClientThread clientThread;
 
 	private DrynessTracker tracker;
@@ -399,6 +404,9 @@ public class SkillingDrynessPlugin extends Plugin
 			.build();
 		clientToolbar.addNavigation(navButton);
 		chatCommandManager.registerCommand(DRY_COMMAND, this::onDryCommand);
+		logOverlay = new CollectionLogOverlay(this::overlayItem, item -> tracker == null ? null
+			: tracker.getProgress().get(item), config::logOverlay, config::logOverlayRate);
+		overlayManager.add(logOverlay);
 		refreshPanel();
 	}
 
@@ -407,6 +415,7 @@ public class SkillingDrynessPlugin extends Plugin
 	{
 		clientToolbar.removeNavigation(navButton);
 		chatCommandManager.unregisterCommand(DRY_COMMAND);
+		overlayManager.remove(logOverlay);
 		panel = null;
 		// Tracker state belongs to the client thread: save and tear down there
 		DrynessTracker stopping = tracker;
@@ -1892,6 +1901,18 @@ public class SkillingDrynessPlugin extends Plugin
 			}
 		}
 		return count;
+	}
+
+	/** The tracked item on a collection log slot, for the overlay; null for owned items or another player's log. */
+	private String overlayItem(int itemId)
+	{
+		Player me = client.getLocalPlayer();
+		if (tracker == null || me == null || (adventureLogOwner != null && !adventureLogOwner.equals(me.getName())))
+		{
+			return null;
+		}
+		String name = tracker.canonicalName(itemName(itemId));
+		return name == null || tracker.isOwned(name) ? null : name;
 	}
 
 	/** "!dry Dragon pickaxe": answers with the item's dryness. Only the player's own messages are answered. */
