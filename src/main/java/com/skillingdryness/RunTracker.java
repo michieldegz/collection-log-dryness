@@ -159,6 +159,10 @@ class RunTracker
 	void clearAccount()
 	{
 		toaModeCounts.clear();
+		// The other account's reclaim chests are its own raids
+		tobRewardRolled = false;
+		toaRewardRolled = false;
+		tobTeamSeen = 0;
 	}
 
 	private long toaCompletions()

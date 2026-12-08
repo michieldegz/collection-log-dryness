@@ -574,6 +574,10 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			// Always save what this instance had, even if the plugin was started again meanwhile: the new instance's
 			// load is queued after this task
+			if (tracker == stopping && stopping != null)
+			{
+				resolveWaitingDrops();
+			}
 			saveProgress(stopping);
 			if (loadedTracker == stopping)
 			{
@@ -1400,6 +1404,7 @@ public class SkillingDrynessPlugin extends Plugin
 		int tick = client.getTickCount();
 
 		runTracker.onChat(message);
+		Set<String> rolledFromMessage = new HashSet<>();
 		if (PICKPOCKET.matcher(message).find())
 		{
 			pickpocketTick = tick;
@@ -1444,6 +1449,7 @@ public class SkillingDrynessPlugin extends Plugin
 				// No Loot Tracker event can come: roll now, before this tick's collection log message is resolved
 				String casket = clueEvent(clue.group(2));
 				onRolled(tracker.handleLoot(casket, 1, tick, levels));
+				rolledFromMessage.add(casket);
 				pendingClueEvents.add(new KillNote(casket, tick, null));
 			}
 		}
@@ -1490,7 +1496,8 @@ public class SkillingDrynessPlugin extends Plugin
 
 		onRolled(tracker.handleMessage(message, tick, levels));
 		// After this message's own roll (lap counts roll on the count message itself)
-		countsSeen.forEach((name, count) -> catchUp(name, count, true));
+		// One roll of slack for the event that follows the message, unless it was rolled from the message itself
+		countsSeen.forEach((name, count) -> catchUp(name, count, !rolledFromMessage.contains(name)));
 	}
 
 	/**
@@ -1599,6 +1606,13 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			araxxorLootTick = tick;
 		}
+		KillNote counted = takeNote(recentKills, name, tick);
+		if (counted != null)
+		{
+			// The same kill: copies of drops already read from its ground loot are skipped per item
+			obtainedFromLoot(event.getItems(), tick, SERVER_LOOT);
+			return;
+		}
 		if ("Araxxor".equals(name) && araxxorDestroyTick >= 0 && onlyTertiaries(event.getItems()))
 		{
 			// Destroyed with a clue: a kill without its table (Nid is rolled by the Destroy)
@@ -1606,13 +1620,6 @@ public class SkillingDrynessPlugin extends Plugin
 			araxxorKillCountedTick = tick;
 			obtainedFromLoot(event.getItems(), tick, SERVER_LOOT);
 			serverOnlyKills.add(new KillNote(name, tick, event.getItems()));
-			return;
-		}
-		KillNote counted = takeNote(recentKills, name, tick);
-		if (counted != null)
-		{
-			// The same kill: copies of drops already read from its ground loot are skipped per item
-			obtainedFromLoot(event.getItems(), tick, SERVER_LOOT);
 			return;
 		}
 		pendingServerLoot.add(new ServerLoot(name, event.getItems(), tick, currentRegion()));
@@ -1834,6 +1841,15 @@ public class SkillingDrynessPlugin extends Plugin
 		inventoryGains.clear();
 	}
 
+	/** Drops whose roll was still awaited: recorded now (logout, shutdown), before saving. */
+	private void resolveWaitingDrops()
+	{
+		int tick = client.getTickCount();
+		pendingClogItems.forEach(item -> obtained(item, tick));
+		pendingClogItems.clear();
+		clogSeenTick.clear();
+	}
+
 	private void flushPendingDeaths()
 	{
 		if (tracker == null)
@@ -1847,10 +1863,7 @@ public class SkillingDrynessPlugin extends Plugin
 			// A waiting game report of the same kill isn't another kill
 			noteKillCounted(death.name, tick, null);
 		}
-		// Drops whose roll was still awaited
-		pendingClogItems.forEach(item -> obtained(item, tick));
-		pendingClogItems.clear();
-		clogSeenTick.clear();
+		resolveWaitingDrops();
 		pendingDeaths.clear();
 		for (ServerLoot loot : pendingServerLoot)
 		{
@@ -1874,6 +1887,7 @@ public class SkillingDrynessPlugin extends Plugin
 			{
 				if (tracker != null)
 				{
+					resolveWaitingDrops();
 					saveProgress();
 				}
 			}

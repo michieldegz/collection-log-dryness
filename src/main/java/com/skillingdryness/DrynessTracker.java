@@ -2043,7 +2043,8 @@ public class DrynessTracker
 				{
 					String item = roll.getKey();
 					RollDefinition rate = roll.getValue();
-					boolean unsure = false;
+					// A key chest reached through its boss's kill count: opening it after a kill is optional
+					boolean unsure = d.consumes != null && !key(trigger.label).equals(key(count.getKey()));
 					if (setItems.contains(item))
 					{
 						rate = setRates.get(item);
@@ -2052,7 +2053,9 @@ public class DrynessTracker
 							// Can't have rolled yet: an earlier piece is still missing
 							continue;
 						}
-						unsure = partlyOwnedSets.contains(item);
+						// With part of a set owned the start is unknown; on-task rates (Hydra) aren't known for the past
+						unsure = partlyOwnedSets.contains(item)
+							|| (d.onTaskRolls != null && d.onTaskRolls.containsKey(item));
 					}
 					else if (d.onTaskRolls != null && d.onTaskRolls.containsKey(item))
 					{
