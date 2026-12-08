@@ -98,6 +98,7 @@ public class SkillingDrynessPlugin extends Plugin
 {
 	private static final String PROGRESS_KEY = "progress";
 	private static final String OWNED_KEY = "owned";
+	private static final String ITEM_KEY_PREFIX = "item_";
 	/** Items whose collection log slot was read, owned or not. */
 	private static final String LOG_SEEN_KEY = "logSeen";
 	private static final String ACTIVITY_COUNTS_KEY = "activityCounts";
@@ -273,6 +274,8 @@ public class SkillingDrynessPlugin extends Plugin
 	private boolean importOpen;
 	/** Some saved data couldn't be read this session. */
 	private boolean loadFailed;
+	/** Saved keys that couldn't be read this session: left as they are. */
+	private final Set<String> failedKeys = new HashSet<>();
 	/** Catch up from saved counts on the next logged-in tick. */
 	private boolean catchUpPending;
 	/** The panel changed while it was closed. */
@@ -605,8 +608,9 @@ public class SkillingDrynessPlugin extends Plugin
 	private void loadProgress()
 	{
 		loadFailed = false;
+		failedKeys.clear();
 		loadedProfile = configManager.getRSProfileKey();
-		tracker.setProgress(readJson(PROGRESS_KEY, PROGRESS_TYPE));
+		tracker.setProgress(loadItemProgress());
 		tracker.setOwned(readJson(OWNED_KEY, OWNED_TYPE));
 		tracker.setLogSeen(readJson(LOG_SEEN_KEY, OWNED_TYPE));
 		tracker.setActivityCounts(readJson(ACTIVITY_COUNTS_KEY, COUNTS_TYPE));
@@ -622,14 +626,78 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return;
 		}
-		// Save to the profile the progress was loaded from, even if the client has switched profiles already
-		save(PROGRESS_KEY, gson.toJson(tracker.getProgress(), PROGRESS_TYPE));
-		save(OWNED_KEY, gson.toJson(tracker.getOwned(), OWNED_TYPE));
-		save(LOG_SEEN_KEY, gson.toJson(tracker.getLogSeen(), OWNED_TYPE));
-		save(ACTIVITY_COUNTS_KEY, gson.toJson(tracker.getActivityCounts(), COUNTS_TYPE));
-		save(IMPORTED_COUNTS_KEY, gson.toJson(tracker.getImportedCounts(), COUNTS_TYPE));
-		save(GAME_COUNTS_KEY, gson.toJson(gameCounts, COUNTS_TYPE));
+		// Save to the profile the progress was loaded from, even if the client has switched profiles already.
+		// One key per item (like the Loot Tracker's records): small values, only changed ones are written, and two
+		// clients on one account only overwrite the items both of them changed.
+		for (Map.Entry<String, ItemProgress> e : tracker.getProgress().entrySet())
+		{
+			saveJson(itemKey(e.getKey()), () -> gson.toJson(e.getValue()));
+		}
+		if (configManager.getConfiguration(SkillingDrynessConfig.GROUP, loadedProfile, PROGRESS_KEY) != null
+			&& !failedKeys.contains(PROGRESS_KEY))
+		{
+			// Moved to per-item keys
+			configManager.unsetConfiguration(SkillingDrynessConfig.GROUP, loadedProfile, PROGRESS_KEY);
+		}
+		saveJson(OWNED_KEY, () -> gson.toJson(tracker.getOwned(), OWNED_TYPE));
+		saveJson(LOG_SEEN_KEY, () -> gson.toJson(tracker.getLogSeen(), OWNED_TYPE));
+		saveJson(ACTIVITY_COUNTS_KEY, () -> gson.toJson(tracker.getActivityCounts(), COUNTS_TYPE));
+		saveJson(IMPORTED_COUNTS_KEY, () -> gson.toJson(tracker.getImportedCounts(), COUNTS_TYPE));
+		saveJson(GAME_COUNTS_KEY, () -> gson.toJson(gameCounts, COUNTS_TYPE));
 		dirty = false;
+	}
+
+	/** Saves one key; a key that couldn't be read is left alone (it is kept for a fix), and one failure doesn't stop the rest. */
+	private void saveJson(String key, java.util.function.Supplier<String> json)
+	{
+		if (failedKeys.contains(key))
+		{
+			return;
+		}
+		try
+		{
+			save(key, json.get());
+		}
+		catch (RuntimeException e)
+		{
+			log.warn("Unable to save {}", key, e);
+		}
+	}
+
+	private static String itemKey(String item)
+	{
+		// Dots separate the parts of a config key
+		return ITEM_KEY_PREFIX + item.replace(".", "%2E");
+	}
+
+	/** Progress per item; saves from before per-item keys have one "progress" map. */
+	private Map<String, ItemProgress> loadItemProgress()
+	{
+		Map<String, ItemProgress> progress = new LinkedHashMap<>();
+		Map<String, ItemProgress> legacy = readJson(PROGRESS_KEY, PROGRESS_TYPE);
+		if (legacy != null)
+		{
+			progress.putAll(legacy);
+		}
+		if (loadedProfile != null)
+		{
+			for (String key : configManager.getRSProfileConfigurationKeys(SkillingDrynessConfig.GROUP, loadedProfile,
+				ITEM_KEY_PREFIX))
+			{
+				// The keys come back with the prefix, as the Loot Tracker reads its "drops_" records
+				if (!key.startsWith(ITEM_KEY_PREFIX))
+				{
+					continue;
+				}
+				ItemProgress p = readJson(key, ItemProgress.class);
+				if (p != null)
+				{
+					// Per-item keys are newer than the old map
+					progress.put(key.substring(ITEM_KEY_PREFIX.length()).replace("%2E", "."), p);
+				}
+			}
+		}
+		return progress;
 	}
 
 	private void save(String key, String json)
@@ -659,6 +727,8 @@ public class SkillingDrynessPlugin extends Plugin
 			{
 				configManager.setRSProfileConfiguration(SkillingDrynessConfig.GROUP, backup, json);
 			}
+			// Not overwritten by later saves, so the next session doesn't load it as empty and count everything again
+			failedKeys.add(key);
 			loadFailed = true;
 			return null;
 		}
@@ -829,7 +899,7 @@ public class SkillingDrynessPlugin extends Plugin
 	public void onConfigChanged(ConfigChanged event)
 	{
 		if (SkillingDrynessConfig.GROUP.equals(event.getGroup()) && !PROGRESS_KEY.equals(event.getKey())
-			&& (event.getKey() == null || !event.getKey().endsWith("_backup"))
+			&& (event.getKey() == null || (!event.getKey().endsWith("_backup") && !event.getKey().startsWith(ITEM_KEY_PREFIX)))
 			&& !OWNED_KEY.equals(event.getKey()) && !LOG_SEEN_KEY.equals(event.getKey())
 			&& !EXPANDED_KEY.equals(event.getKey())
 			&& !COLLAPSED_KEY.equals(event.getKey())
@@ -1314,7 +1384,8 @@ public class SkillingDrynessPlugin extends Plugin
 				saved.complete(null);
 			}
 		});
-		event.waitFor(saved);
+		// ConfigManager writes the config on shutdown before this queued save runs: write it again after it
+		event.waitFor(saved.thenRunAsync(configManager::sendConfig));
 	}
 
 	private void processDeathsWithoutLoot()

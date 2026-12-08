@@ -535,7 +535,17 @@ public class DrynessTracker
 
 	public void setProgress(Map<String, ItemProgress> progress)
 	{
-		this.progress = progress == null ? new LinkedHashMap<>() : progress;
+		this.progress = new LinkedHashMap<>();
+		if (progress != null)
+		{
+			progress.forEach((item, p) ->
+			{
+				if (item != null && p != null)
+				{
+					this.progress.put(item, p.sanitized());
+				}
+			});
+		}
 		// An item renamed in the data (e.g. "Sailors' amulet (inert)" to its collection log name "Sailors' amulet")
 		// keeps its progress
 		for (String saved : new ArrayList<>(this.progress.keySet()))
@@ -564,11 +574,13 @@ public class DrynessTracker
 		{
 			for (String item : owned)
 			{
-				String name = canonicalName(item);
-				if (name != null)
+				if (item == null)
 				{
-					this.owned.add(name);
+					continue;
 				}
+				// Names the data doesn't know (any more) are kept, so a save doesn't drop them
+				String name = canonicalName(item);
+				this.owned.add(name != null ? name : item);
 			}
 		}
 	}
@@ -1453,9 +1465,33 @@ public class DrynessTracker
 		return killLabels.contains(label);
 	}
 
+	/** Activity labels renamed in the data: old saved counts and breakdowns follow them. */
+	private static final Map<String, String> RENAMED_LABELS = new HashMap<>();
+
+	static
+	{
+		RENAMED_LABELS.put("Magic axe", "Magic axe (Catacombs of Kourend)");
+		RENAMED_LABELS.put("Floor 5 run", "Floor 5");
+	}
+
+	static String currentLabel(String label)
+	{
+		return RENAMED_LABELS.getOrDefault(label, label);
+	}
+
 	public void setActivityCounts(Map<String, Long> counts)
 	{
-		this.activityCounts = counts == null ? new HashMap<>() : counts;
+		this.activityCounts = new HashMap<>();
+		if (counts != null)
+		{
+			counts.forEach((label, n) ->
+			{
+				if (label != null && n != null)
+				{
+					activityCounts.merge(currentLabel(label), n, Long::sum);
+				}
+			});
+		}
 	}
 
 	/**
@@ -1475,9 +1511,17 @@ public class DrynessTracker
 		// "item|label" or "item|label|dismissed": an item renamed in the data keeps its imports
 		counts.forEach((k, v) ->
 		{
+			if (k == null || v == null)
+			{
+				return;
+			}
 			int bar = k.indexOf('|');
 			String item = bar < 0 ? null : canonicalName(k.substring(0, bar));
-			String key = item == null ? k : item + k.substring(bar);
+			String rest = bar < 0 ? "" : k.substring(bar + 1);
+			int bar2 = rest.indexOf('|');
+			String label = bar2 < 0 ? rest : rest.substring(0, bar2);
+			String suffix = bar2 < 0 ? "" : rest.substring(bar2);
+			String key = bar < 0 ? k : (item == null ? k.substring(0, bar) : item) + "|" + currentLabel(label) + suffix;
 			importedCounts.merge(key, v, Long::sum);
 		});
 	}

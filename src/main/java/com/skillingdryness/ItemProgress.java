@@ -36,7 +36,8 @@ public class ItemProgress
 	void addRolls(String activity, long count, double p)
 	{
 		// p = 1 would make logNone -Infinity, which can't be saved
-		p = Math.min(Math.max(p, 0), MAX_P);
+		// NaN too: a non-finite number can't be saved
+		p = p > 0 ? Math.min(p, MAX_P) : 0;
 		rolls += count;
 		lifetimeRolls += count;
 		expected += count * p;
@@ -50,7 +51,8 @@ public class ItemProgress
 	/** Adds earlier rolls entered by the player or imported; they count fully but can be removed again. */
 	void addImported(String activity, long count, double p)
 	{
-		p = Math.min(Math.max(p, 0), MAX_P);
+		// NaN too: a non-finite number can't be saved
+		p = p > 0 ? Math.min(p, MAX_P) : 0;
 		addRolls(activity, count, p);
 		ActivityProgress a = breakdown().get(activity);
 		a.importedRolls += count;
@@ -126,6 +128,38 @@ public class ItemProgress
 	double averageOneIn()
 	{
 		return expected > 0 ? rolls / expected : 0;
+	}
+
+	/**
+	 * Repairs saved data: missing lists (older or hand-edited saves) and numbers that aren't finite, which would
+	 * stop every later save.
+	 */
+	ItemProgress sanitized()
+	{
+		if (history == null)
+		{
+			history = new ArrayList<>();
+		}
+		history.removeIf(java.util.Objects::isNull);
+		if (!Double.isFinite(expected) || expected < 0)
+		{
+			expected = 0;
+		}
+		if (!Double.isFinite(logNone) || logNone > 0)
+		{
+			logNone = 0;
+		}
+		Map<String, ActivityProgress> fixed = new LinkedHashMap<>();
+		breakdown().forEach((label, a) ->
+		{
+			if (label != null && a != null)
+			{
+				a.sanitize();
+				fixed.merge(DrynessTracker.currentLabel(label), a, (x, y) -> x.merged(y));
+			}
+		});
+		breakdown = fixed;
+		return this;
 	}
 
 	Map<String, ActivityProgress> breakdown()

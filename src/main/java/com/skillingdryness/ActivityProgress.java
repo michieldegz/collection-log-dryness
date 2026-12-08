@@ -43,4 +43,38 @@ public class ActivityProgress
 		c.importedLogNone = importedLogNone;
 		return c;
 	}
+
+	/** Non-finite numbers (which can't be saved) become 0. */
+	void sanitize()
+	{
+		if (!Double.isFinite(expected) || expected < 0)
+		{
+			expected = 0;
+		}
+		if (!Double.isFinite(logNone) || logNone > 0)
+		{
+			logNone = 0;
+		}
+		if (!Double.isFinite(importedExpected) || importedExpected < 0)
+		{
+			importedExpected = 0;
+		}
+		if (!Double.isFinite(importedLogNone) || importedLogNone > 0)
+		{
+			importedLogNone = 0;
+		}
+	}
+
+	/** Two saved entries for one activity (a renamed label next to the new one): added together. */
+	ActivityProgress merged(ActivityProgress other)
+	{
+		ActivityProgress m = copy();
+		m.rolls += other.rolls;
+		m.expected += other.expected;
+		m.logNone += other.logNone;
+		m.importedRolls += other.importedRolls;
+		m.importedExpected += other.importedExpected;
+		m.importedLogNone += other.importedLogNone;
+		return m;
+	}
 }

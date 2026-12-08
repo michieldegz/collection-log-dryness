@@ -736,4 +736,43 @@ public class DrynessTrackerTest
 		assertEquals("no modes: unchanged", 40L, (long) c.get("chambers of xeric"));
 		assertEquals(2000L, (long) c.get("vorkath"));
 	}
+
+	@Test
+	public void savedDataWithNullsAndBadNumbersLoadsAndCanBeSavedAgain()
+	{
+		DrynessTracker t = miningTracker();
+		Gson gson = new Gson().newBuilder().create();
+		java.lang.reflect.Type progressType = new com.google.gson.reflect.TypeToken<java.util.LinkedHashMap<String, ItemProgress>>()
+		{
+		}.getType();
+		java.util.Map<String, ItemProgress> saved = new com.google.gson.GsonBuilder().serializeSpecialFloatingPointValues()
+			.create().fromJson("{\"Imbued heart\":{\"rolls\":3,\"expected\":NaN,\"logNone\":-Infinity,\"history\":null,"
+				+ "\"breakdown\":{\"Greater abyssal demon\":null}},\"Eternal gem\":null}", progressType);
+		t.setProgress(saved);
+		java.util.Map<String, Long> imported = new java.util.HashMap<>();
+		imported.put("Imbued heart|Greater abyssal demon", null);
+		t.setImportedCounts(imported);
+		java.util.Map<String, Long> counts = new java.util.HashMap<>();
+		counts.put("Greater abyssal demon", null);
+		t.setActivityCounts(counts);
+		java.util.Set<String> owned = new java.util.HashSet<>(java.util.Arrays.asList(null, "An item no longer in the data"));
+		t.setOwned(owned);
+		// Saving (RuneLite's Gson refuses NaN and Infinity) and using it work
+		gson.toJson(t.getProgress());
+		t.recordObtained("Imbued heart", 1, 10);
+		t.progressFor("Imbued heart").addRolls("Greater abyssal demon", 1, Double.NaN);
+		gson.toJson(t.getProgress());
+		assertTrue("unknown owned names are kept", t.getOwned().contains("An item no longer in the data"));
+		assertNull(t.getProgress().get("Eternal gem"));
+	}
+
+	@Test
+	public void renamedActivityLabelsKeepTheirCounts()
+	{
+		DrynessTracker t = miningTracker();
+		java.util.Map<String, Long> counts = new java.util.HashMap<>();
+		counts.put("Floor 5 run", 12L);
+		t.setActivityCounts(counts);
+		assertEquals(12L, (long) t.getActivityCounts().get("Floor 5"));
+	}
 }
