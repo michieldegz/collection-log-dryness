@@ -2218,6 +2218,8 @@ public class DrynessTracker
 		before.rolls = itemProgress.rolls;
 		before.expected = itemProgress.expected;
 		before.logNone = itemProgress.logNone;
+		// For the chat line's noun ("kills" when every roll was a kill)
+		before.breakdown = new LinkedHashMap<>(itemProgress.breakdown);
 		itemProgress.markObtained();
 		owned.add(item);
 		return before;

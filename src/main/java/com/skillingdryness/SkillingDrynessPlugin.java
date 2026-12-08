@@ -258,6 +258,15 @@ public class SkillingDrynessPlugin extends Plugin
 	private static final int[] TOB_PARTY_SLOTS = {VarbitID.TOB_CLIENT_P0, VarbitID.TOB_CLIENT_P1,
 		VarbitID.TOB_CLIENT_P2, VarbitID.TOB_CLIENT_P3, VarbitID.TOB_CLIENT_P4};
 
+	/** Loot Tracker raid records -> RuneLite's saved Entry Mode count, which they include. */
+	private static final Map<String, String> ENTRY_MODE_COUNTS = new HashMap<>();
+
+	static
+	{
+		ENTRY_MODE_COUNTS.put("Theatre of Blood", "theatre of blood entry mode");
+		ENTRY_MODE_COUNTS.put("Tombs of Amascut", "tombs of amascut entry mode");
+	}
+
 	/** The message of every reward from the Wintertodt cart, the Tempoross pool and the Rewards Guardian. */
 	private static final String REWARD_LOOT_MESSAGE = "You found some loot: ";
 	/** The Loot Tracker events of those searches. */
@@ -362,6 +371,8 @@ public class SkillingDrynessPlugin extends Plugin
 	private boolean importOpen;
 	private boolean runesGainedThisTick;
 	private final List<String> pendingClogItems = new ArrayList<>();
+	/** When each waiting collection log item's message came. */
+	private final Map<String, Integer> clogSeenTick = new HashMap<>();
 	/** Glories that turned into 6-charge glories this tick (the fountain's message can come after the change). */
 	private int gloriesChargedThisTick;
 	/** Some saved data couldn't be read this session. */
@@ -596,6 +607,7 @@ public class SkillingDrynessPlugin extends Plugin
 		notificationStarted = false;
 		inventoryGains.clear();
 		pendingClogItems.clear();
+		clogSeenTick.clear();
 		petMessageTick = -1;
 		recentKills.clear();
 		serverOnlyKills.clear();
@@ -1429,7 +1441,10 @@ public class SkillingDrynessPlugin extends Plugin
 			if (clues >= 1000)
 			{
 				// The Loot Tracker reads this message with "[0-9]+", so "1,234" gets no casket event from it
-				pendingClueEvents.add(new KillNote(clueEvent(clue.group(2)), tick, null));
+				// No Loot Tracker event can come: roll now, before this tick's collection log message is resolved
+				String casket = clueEvent(clue.group(2));
+				onRolled(tracker.handleLoot(casket, 1, tick, levels));
+				pendingClueEvents.add(new KillNote(casket, tick, null));
 			}
 		}
 		if (!countsSeen.isEmpty())
@@ -1781,11 +1796,20 @@ public class SkillingDrynessPlugin extends Plugin
 	private void resolveDrops()
 	{
 		int tick = client.getTickCount();
-		for (String item : pendingClogItems)
+		for (java.util.Iterator<String> it = pendingClogItems.iterator(); it.hasNext(); )
 		{
-			obtained(item, tick);
+			String item = it.next();
+			int seen = clogSeenTick.computeIfAbsent(item, k -> tick);
+			String name = tracker.canonicalName(item);
+			// A pet's or a boss drop's message comes as the boss dies; its roll when the loot appears a few ticks later
+			if (name == null || tracker.rolledRecently(name, tick, tick - seen + ROLL_WINDOW)
+				|| tick - seen >= PET_MESSAGE_WINDOW)
+			{
+				obtained(item, tick);
+				it.remove();
+				clogSeenTick.remove(item);
+			}
 		}
-		pendingClogItems.clear();
 		if (petMessageTick >= 0)
 		{
 			// The roll can come shortly before the message, or after it when the kill's loot arrives later
@@ -1823,6 +1847,10 @@ public class SkillingDrynessPlugin extends Plugin
 			// A waiting game report of the same kill isn't another kill
 			noteKillCounted(death.name, tick, null);
 		}
+		// Drops whose roll was still awaited
+		pendingClogItems.forEach(item -> obtained(item, tick));
+		pendingClogItems.clear();
+		clogSeenTick.clear();
 		pendingDeaths.clear();
 		for (ServerLoot loot : pendingServerLoot)
 		{
@@ -1888,15 +1916,7 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		recentKills.removeIf(k -> tick - k.tick > KILL_MATCH_WINDOW);
 		serverOnlyKills.removeIf(k -> tick - k.tick > KILL_MATCH_WINDOW);
-		for (java.util.Iterator<KillNote> it = pendingClueEvents.iterator(); it.hasNext(); )
-		{
-			KillNote clue = it.next();
-			if (tick - clue.tick >= CLUE_EVENT_WAIT)
-			{
-				it.remove();
-				onRolled(tracker.handleLoot(clue.name, 1, tick, levels));
-			}
-		}
+		pendingClueEvents.removeIf(clue -> tick - clue.tick >= CLUE_EVENT_WAIT);
 		if (araxxorDestroyTick >= 0 && araxxorGoneTick >= 0 && tick - araxxorGoneTick >= 2)
 		{
 			// The corpse went without loot after Destroy: the loot was given up for a better Nid roll
@@ -1936,8 +1956,10 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			if (it.next().name.equals(event.getName()))
 			{
+				// Rolled from its message already (counts of 1,000+): only its drops
 				it.remove();
-				break;
+				obtainedFromLoot(event.getItems(), client.getTickCount());
+				return;
 			}
 		}
 		int amount = event.getAmount();
@@ -2185,6 +2207,7 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return;
 		}
+		int seenBefore = tracker.getLogSeen().size();
 		boolean changed = false;
 		for (Widget child : children)
 		{
@@ -2204,7 +2227,7 @@ public class SkillingDrynessPlugin extends Plugin
 			panelDirty = true;
 		}
 		// After the items: the page's kill count can then fill in missed rolls for the items it shows as not owned
-		readCollectionLogCounts();
+		readCollectionLogCounts(tracker.getLogSeen().size() > seenBefore);
 	}
 
 	private static final Pattern ADVENTURE_LOG_TITLE = Pattern.compile("The Exploits of (.+)");
@@ -2255,7 +2278,7 @@ public class SkillingDrynessPlugin extends Plugin
 	}
 
 	/** Reads the count lines in the header of the open collection log page, e.g. "Zulrah kills: 123". */
-	private void readCollectionLogCounts()
+	private void readCollectionLogCounts(boolean newlySeen)
 	{
 		Widget header = client.getWidget(InterfaceID.Collection.HEADER_TEXT);
 		if (header == null)
@@ -2293,7 +2316,8 @@ public class SkillingDrynessPlugin extends Plugin
 				name = clueEvent(clue.group(1));
 			}
 			Long count = parseCount(m.group(2));
-			if (!count.equals(gameCounts.get(name)))
+			// Also when the page's items were just seen: the count may have come in chat while they weren't
+			if (!count.equals(gameCounts.get(name)) || newlySeen)
 			{
 				gameCounts.put(name, count);
 				dirty = true;
@@ -2610,11 +2634,26 @@ public class SkillingDrynessPlugin extends Plugin
 				skipped.add(record.name);
 				continue;
 			}
-			if (!REWARD_SEARCH_EVENTS.contains(record.name))
+			long kills = record.kills;
+			String entry = ENTRY_MODE_COUNTS.get(record.name);
+			if (entry != null)
+			{
+				// The Loot Tracker's one count includes Entry Mode, which has no uniques (RuneLite saves its own count)
+				String saved = configManager.getRSProfileConfiguration(CORE_KILLCOUNT_GROUP, entry);
+				try
+				{
+					kills -= saved == null ? 0 : Long.parseLong(saved.trim());
+				}
+				catch (NumberFormatException e)
+				{
+					log.debug("Unreadable kill count {}={}", entry, saved);
+				}
+			}
+			if (!REWARD_SEARCH_EVENTS.contains(record.name) && kills > 0)
 			{
 				// A Big-search is one Loot Tracker event for 5 rewards: those counts come from the collection log
 				// headers ("Rewards claimed", "Reward permits claimed", "Rifts searches") instead
-				counts.merge(record.name, (long) record.kills, Math::max);
+				counts.merge(record.name, kills, Math::max);
 			}
 			Set<String> items = received.computeIfAbsent(record.name, k -> new HashSet<>());
 			if (record.drops != null)

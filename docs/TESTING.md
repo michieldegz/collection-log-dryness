@@ -129,6 +129,7 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | E39 | Sailing rewards | Open a Huge port reward bag; kill a Veiled kraken; open a Forgotten lockbox | Dragon cannonball/nails/metal sheet +1; Dragon cannon barrel +1; Oathplate pieces +1 |
 | E40 | ToB reclaim | Open the vault chest, leave the loot, claim it from the chest outside the bank | Raid items +1 once, not twice |
 | E41 | Pickpocketing | Pickpocket a Paladin a few times | No Paladin kills counted (only the pickpocket rolls) |
+| E42 | Mimic casket | Fight a Mimic from a master casket and claim the reward | The master casket items +1 as well as the Mimic's own rolls. If only the Mimic's change, the casket roll is missed (send a chat log) |
 
 ## Found in testing
 
