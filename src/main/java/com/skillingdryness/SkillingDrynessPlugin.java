@@ -2826,7 +2826,9 @@ public class SkillingDrynessPlugin extends Plugin
 		String item = query.isEmpty() ? tracker.driestItem() : tracker.findItem(query);
 		String response = item == null
 			? new ChatMessageBuilder().append(ChatColorType.NORMAL)
-			.append(query.isEmpty() ? "Nothing you're missing has rolls yet." : "Not tracked: " + query).build()
+			.append(query.isEmpty() ? "Nothing you're missing has rolls yet."
+				: tracker.countMatches(query) > 1 ? "Several items match \"" + query + "\": type more of the name."
+				: "Not tracked: " + query).build()
 			: drynessLine(item);
 		chatMessage.getMessageNode().setRuneLiteFormatMessage(response);
 		client.refreshChat();

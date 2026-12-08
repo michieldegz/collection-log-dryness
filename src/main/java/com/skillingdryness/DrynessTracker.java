@@ -727,6 +727,13 @@ public class DrynessTracker
 	private final Set<String> touched = new HashSet<>();
 
 	/** The tracked item a player typed, ignoring case; an exact name first, else the only name containing it. */
+	/** How many tracked item names contain the query (to tell "not tracked" from "too vague"). */
+	public int countMatches(String query)
+	{
+		String q = query.toLowerCase(Locale.ROOT);
+		return (int) trackedItems.values().stream().filter(n -> n.toLowerCase(Locale.ROOT).contains(q)).count();
+	}
+
 	public String findItem(String query)
 	{
 		String exact = canonicalName(query);
