@@ -151,7 +151,8 @@ public class SkillingDrynessPlugin extends Plugin
 	/** A kill without loot is counted when no loot event arrived this many ticks after the death. */
 	private static final int NO_LOOT_DELAY = 8;
 	/** NPCs the player fought within this many ticks count as their kills when they die. */
-	private static final int ENGAGED_WINDOW = 16;
+	/** Long enough for venom, poison and thralls to finish a monster the player stopped hitting. */
+	private static final int ENGAGED_WINDOW = 30;
 	/** Loot that arrived this many ticks before an NPC's death event belongs to that death. */
 	private static final int LOOT_BEFORE_DEATH_WINDOW = 5;
 	/** A pet message waits this many ticks for the roll it belongs to (the kill's loot can come after it). */
@@ -273,10 +274,14 @@ public class SkillingDrynessPlugin extends Plugin
 	/** Touched on the Swing thread only. */
 	private boolean importOpen;
 	private boolean runesGainedThisTick;
+	private final List<String> pendingClogItems = new ArrayList<>();
+	/** Glories that turned into 6-charge glories this tick (the fountain's message can come after the change). */
+	private int gloriesChargedThisTick;
 	/** Some saved data couldn't be read this session. */
 	private boolean loadFailed;
 	/** Saved keys that couldn't be read this session: left as they are. */
 	private final Set<String> failedKeys = new HashSet<>();
+	private final Set<String> staleItemKeys = new HashSet<>();
 	/** Catch up from saved counts on the next logged-in tick. */
 	private boolean catchUpPending;
 	/** The panel changed while it was closed. */
@@ -383,7 +388,15 @@ public class SkillingDrynessPlugin extends Plugin
 	{
 		tracker = new DrynessTracker(loadDefinitions());
 		tracker.addPets(loadPets());
-		loadProgress();
+		// On the client thread, queued after a quick shutDown's final save of the previous instance
+		clientThread.invoke(() ->
+		{
+			if (tracker != null)
+			{
+				loadProgress();
+				refreshPanel();
+			}
+		});
 		clientThread.invoke(this::baselineXp);
 		// Enabled while logged in: no profile change will follow
 		clientThread.invoke(() ->
@@ -437,12 +450,14 @@ public class SkillingDrynessPlugin extends Plugin
 		DrynessTracker stopping = tracker;
 		clientThread.invoke(() ->
 		{
+			// Always save what this instance had, even if the plugin was started again meanwhile: the new instance's
+			// load is queued after this task
+			saveProgress(stopping);
 			if (tracker != stopping)
 			{
 				// Started again before this ran: the new instance's state is not ours to clear
 				return;
 			}
-			saveProgress();
 			infoBoxes.values().forEach(infoBoxManager::removeInfoBox);
 			infoBoxes.clear();
 			clearSessionState();
@@ -465,6 +480,7 @@ public class SkillingDrynessPlugin extends Plugin
 		runTracker.reset();
 		notificationStarted = false;
 		inventoryGains.clear();
+		pendingClogItems.clear();
 		petMessageTick = -1;
 	}
 
@@ -623,6 +639,11 @@ public class SkillingDrynessPlugin extends Plugin
 
 	private void saveProgress()
 	{
+		saveProgress(tracker);
+	}
+
+	private void saveProgress(DrynessTracker tracker)
+	{
 		if (!dirty || tracker == null || loadedProfile == null)
 		{
 			return;
@@ -634,6 +655,11 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			saveJson(itemKey(e.getKey()), () -> gson.toJson(e.getValue()));
 		}
+		for (String stale : staleItemKeys)
+		{
+			configManager.unsetConfiguration(SkillingDrynessConfig.GROUP, loadedProfile, stale);
+		}
+		staleItemKeys.clear();
 		if (configManager.getConfiguration(SkillingDrynessConfig.GROUP, loadedProfile, PROGRESS_KEY) != null
 			&& !failedKeys.contains(PROGRESS_KEY))
 		{
@@ -686,7 +712,7 @@ public class SkillingDrynessPlugin extends Plugin
 				ITEM_KEY_PREFIX))
 			{
 				// The keys come back with the prefix, as the Loot Tracker reads its "drops_" records
-				if (!key.startsWith(ITEM_KEY_PREFIX))
+				if (!key.startsWith(ITEM_KEY_PREFIX) || key.endsWith("_backup"))
 				{
 					continue;
 				}
@@ -694,7 +720,14 @@ public class SkillingDrynessPlugin extends Plugin
 				if (p != null)
 				{
 					// Per-item keys are newer than the old map
-					progress.put(key.substring(ITEM_KEY_PREFIX.length()).replace("%2E", "."), p);
+					String name = key.substring(ITEM_KEY_PREFIX.length()).replace("%2E", ".");
+					progress.put(name, p);
+					String now = tracker.canonicalName(name);
+					if (now != null && !now.equals(name))
+					{
+						// Renamed in the data: saved again under the new name, the old key goes
+						staleItemKeys.add(key);
+					}
 				}
 			}
 		}
@@ -891,7 +924,7 @@ public class SkillingDrynessPlugin extends Plugin
 			// Tick-based windows (pending clicks, recent drops) mustn't carry over a logout or hop
 			if (tracker != null)
 			{
-				tracker.clearSession();
+				tracker.clearSession(false);
 			}
 		}
 	}
@@ -1042,6 +1075,7 @@ public class SkillingDrynessPlugin extends Plugin
 			xpGainedThisTick.add(Skill.RUNECRAFT);
 		}
 		runesGainedThisTick = false;
+		gloriesChargedThisTick = 0;
 		if (!xpGainedThisTick.isEmpty())
 		{
 			int region = currentRegion();
@@ -1145,13 +1179,15 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			// Both messages can come for one charge
 			lastGloryTick = tick;
-			onRolled(tracker.handleComputed(RunTracker.FOUNTAIN_OF_RUNE, chargeableGlories(), tick, levels));
+			onRolled(tracker.handleComputed(RunTracker.FOUNTAIN_OF_RUNE,
+				Math.max(chargeableGlories(), gloriesChargedThisTick), tick, levels));
 		}
 
 		Matcher clog = COLLECTION_LOG.matcher(message);
 		if (clog.find())
 		{
-			obtained(clog.group(1).trim(), tick);
+			// Handled at the end of the tick, after the loot of the same tick (whose roll belongs to this drop)
+			pendingClogItems.add(clog.group(1).trim());
 			return;
 		}
 
@@ -1329,6 +1365,11 @@ public class SkillingDrynessPlugin extends Plugin
 	private void resolveDrops()
 	{
 		int tick = client.getTickCount();
+		for (String item : pendingClogItems)
+		{
+			obtained(item, tick);
+		}
+		pendingClogItems.clear();
 		if (petMessageTick >= 0)
 		{
 			// The roll can come shortly before the message, or after it when the kill's loot arrives later
@@ -1533,6 +1574,10 @@ public class SkillingDrynessPlugin extends Plugin
 			}
 			String name = itemName(entry.getKey());
 			gainedNames.add(name);
+			if (entry.getKey() == ItemID.AMULET_OF_GLORY_6 || entry.getKey() == ItemID.TRAIL_AMULET_OF_GLORY_6)
+			{
+				gloriesChargedThisTick += entry.getValue() - before.getOrDefault(entry.getKey(), 0);
+			}
 			if (name != null && name.endsWith(" rune"))
 			{
 				runesGainedThisTick = true;
@@ -1779,8 +1824,9 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return;
 		}
-		// Saved with the next regular save, on logout and on shutdown
+		// Drops are rare and matter most: saved straight away (only changed items are written)
 		dirty = true;
+		saveProgress();
 
 		// Common items (e.g. clue casket rewards) would post a line almost every time
 		if (config.chatOnObtain() && before.rolls > 0 && before.averageOneIn() >= config.chatMinOneIn())

@@ -732,7 +732,7 @@ public class DrynessTrackerTest
 		saved.put("Chambers of Xeric", 40L);
 		saved.put("vorkath", 2000L);
 		java.util.Map<String, Long> c = DrynessTracker.combineRaidModes(saved);
-		assertEquals(158L, (long) c.get("Tombs of Amascut"));
+		assertEquals("Entry Mode left out (no or far fewer uniques)", 155L, (long) c.get("Tombs of Amascut"));
 		assertEquals("no modes: unchanged", 40L, (long) c.get("chambers of xeric"));
 		assertEquals(2000L, (long) c.get("vorkath"));
 	}
@@ -774,5 +774,28 @@ public class DrynessTrackerTest
 		counts.put("Floor 5 run", 12L);
 		t.setActivityCounts(counts);
 		assertEquals(12L, (long) t.getActivityCounts().get("Floor 5"));
+	}
+
+	@Test
+	public void twoOpenClicksInOneTickAreTwoRolls()
+	{
+		String json = "{\"sources\":[{\"id\":\"m\",\"name\":\"M\",\"items\":[\"Stale baguette\"],\"triggers\":["
+			+ "{\"menuOption\":\"Open\",\"menuTarget\":\"Mystery box\",\"consumes\":\"Mystery box\","
+			+ "\"rolls\":{\"Stale baguette\":{\"oneIn\":256}}}]}]}";
+		DrynessTracker t = new DrynessTracker(new Gson().fromJson(json, SourceDefinitions.class));
+		t.handleMenuClick("Open", "Mystery box", -1, 10, level(99, false));
+		t.handleMenuClick("Open", "Mystery box", -1, 10, level(99, false));
+		t.handleItemsRemoved(java.util.Collections.singletonList("Mystery box"), 11, level(99, false));
+		t.handleItemsRemoved(java.util.Collections.singletonList("Mystery box"), 12, level(99, false));
+		assertEquals(2, t.progressFor("Stale baguette").rolls);
+	}
+
+	@Test
+	public void aLootCopyAfterTheMessageAndItsLootIsAnotherDrop()
+	{
+		DrynessTracker t = miningTracker();
+		t.recordObtained("Imbued heart", 10, 10, false);
+		assertNull("the message's own loot", t.recordObtained("Imbued heart", 10, 10, true));
+		assertTrue("the next copy from loot", t.recordObtained("Imbued heart", 14, 10, true) != null);
 	}
 }

@@ -223,6 +223,8 @@ public class DrynessTracker
 		final String target;
 		int lastTick;
 		boolean xpSeen;
+		/** Clicks waiting for their item (two Opens on two boxes in one tick are two actions). */
+		int clicks = 1;
 
 		PendingAction(CompiledTrigger trigger, int objectId, String target, int tick)
 		{
@@ -273,6 +275,7 @@ public class DrynessTracker
 	/** A message waiting for its item, which can come in a tick or two after it. */
 	private static final int ITEM_AFTER_MESSAGE_WINDOW = 2;
 	private List<CompiledTrigger> pendingItemMessage;
+	private Map<CompiledTrigger, Integer> pendingItemMessageCounts = new HashMap<>();
 	private int pendingItemMessageTick;
 	/** Items whose last roll came from an NPC kill or Loot Tracker event: their drops are read from that loot. */
 	private final Set<String> lastRollFromLoot = new HashSet<>();
@@ -519,6 +522,12 @@ public class DrynessTracker
 	/** Forgets per-session state (pending clicks, current activity) when switching account. */
 	public void clearSession()
 	{
+		clearSession(true);
+	}
+
+	/** @param accountChanged a different account: per-account partial counts (offerings) don't carry over */
+	public void clearSession(boolean accountChanged)
+	{
 		pendingActions.clear();
 		eventItems.clear();
 		countedThisEvent.clear();
@@ -532,7 +541,10 @@ public class DrynessTracker
 		lastPetRolled = null;
 		currentSources.clear();
 		lastActivity = null;
-		leftover.clear();
+		if (accountChanged)
+		{
+			leftover.clear();
+		}
 		pendingItemMessage = null;
 		maxedClicks.clear();
 	}
@@ -820,6 +832,12 @@ public class DrynessTracker
 			// The item can enter the inventory just after the message (e.g. "You reel in some salvage.")
 			pendingItemMessage = waiting;
 			pendingItemMessageTick = tick;
+			pendingItemMessageCounts = new HashMap<>();
+			for (CompiledTrigger w : waiting)
+			{
+				Matcher wm = w.pattern.matcher(message);
+				pendingItemMessageCounts.put(w, wm.find() ? rollCount(w.definition, wm) : 1);
+			}
 		}
 		return rolled;
 	}
@@ -971,7 +989,8 @@ public class DrynessTracker
 				// Clicking the same stall or trap again while the action runs isn't another action
 				String clickKey = trigger.label + "|" + objectId;
 				Integer last = maxedClicks.get(clickKey);
-				if (last == null || tick - last > MAXED_CLICK_WINDOW)
+				// Only one object can be told apart (NPC and item clicks have no id here: each counts)
+				if (objectId < 0 || last == null || tick - last > MAXED_CLICK_WINDOW)
 				{
 					applyRolls(trigger, 1, tick, levels, rolled);
 				}
@@ -990,6 +1009,10 @@ public class DrynessTracker
 			{
 				existing = new PendingAction(trigger, objectId, target, tick);
 				pendingActions.add(existing);
+			}
+			else if (trigger.definition.consumes != null || trigger.definition.gainsAny != null)
+			{
+				existing.clicks++;
 			}
 			existing.lastTick = tick;
 			existing.xpSeen |= maxed;
@@ -1087,7 +1110,15 @@ public class DrynessTracker
 			{
 				applyRolls(p.trigger, 1, tick, levels, rolled);
 				recentRemovals.remove(key(consumes));
-				it.remove();
+				if (--p.clicks <= 0)
+				{
+					it.remove();
+				}
+				else
+				{
+					// The next click's item can leave on a later tick
+					p.lastTick = tick;
+				}
 			}
 		}
 		return rolled;
@@ -1104,7 +1135,7 @@ public class DrynessTracker
 			{
 				if (itemNames.stream().anyMatch(n -> t.definition.requiresRecentItem.stream().anyMatch(n::equalsIgnoreCase)))
 				{
-					applyRolls(t, 1, tick, levels, rolled);
+					applyRolls(t, pendingItemMessageCounts.getOrDefault(t, 1), tick, levels, rolled);
 					t.definition.requiresRecentItem.forEach(i -> recentGains.remove(key(i)));
 					pendingItemMessage = null;
 					break;
@@ -1119,6 +1150,11 @@ public class DrynessTracker
 				&& itemNames.stream().anyMatch(n -> rewards.stream().anyMatch(n::equalsIgnoreCase)))
 			{
 				applyRolls(p.trigger, 1, tick, levels, rolled);
+				if (--p.clicks > 0)
+				{
+					p.lastTick = tick;
+					continue;
+				}
 				it.remove();
 			}
 		}
@@ -1363,12 +1399,12 @@ public class DrynessTracker
 	private static final String[] RAIDS = {"Chambers of Xeric", "Theatre of Blood", "Tombs of Amascut"};
 	/** "Tombs of Amascut: Expert Mode", "tombs of amascut expert mode", "Chambers of Xeric Challenge Mode". */
 	private static final Pattern RAID_MODE = Pattern.compile(
-		"^(chambers of xeric|theatre of blood|tombs of amascut):? (?:challenge mode|cm|hard mode|hard|entry mode|entry"
-			+ "|expert mode|expert)$", Pattern.CASE_INSENSITIVE);
+		"^(chambers of xeric|theatre of blood|tombs of amascut):? (?:challenge mode|cm|hard mode|hard|expert mode|expert)$",
+		Pattern.CASE_INSENSITIVE);
 
 	/**
-	 * Raid counts are saved per mode (normal, Challenge/Hard/Entry/Expert); the raid's chest is one activity for
-	 * all modes, so the modes are added up into the raid's name. The Loot Tracker's own raid count already covers
+	 * Raid counts are saved per mode (normal, Challenge/Hard/Expert, Entry); the raid's chest is one activity for
+	 * the modes with uniques, so those are added up into the raid's name (Entry Mode has none, or far fewer). The Loot Tracker's own raid count already covers
 	 * every mode, so callers take the highest of the two.
 	 */
 	public static Map<String, Long> combineRaidModes(Map<String, Long> counts)
@@ -1839,6 +1875,11 @@ public class DrynessTracker
 		boolean anotherCopy = fromLoot && lastObtainFromLoot.contains(key(item));
 		if (last != null && tick - last <= dedupeWindow && !anotherCopy)
 		{
+			if (fromLoot)
+			{
+				// The message came first; this is its loot. A further loot copy is another drop.
+				lastObtainFromLoot.add(key(item));
+			}
 			return null;
 		}
 		lastObtainTick.put(key(item), tick);
