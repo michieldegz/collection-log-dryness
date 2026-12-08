@@ -479,6 +479,19 @@ public class DrynessTracker
 	public void setProgress(Map<String, ItemProgress> progress)
 	{
 		this.progress = progress == null ? new LinkedHashMap<>() : progress;
+		// An item renamed in the data (e.g. "Sailors' amulet (inert)" to its collection log name "Sailors' amulet")
+		// keeps its progress
+		for (String saved : new ArrayList<>(this.progress.keySet()))
+		{
+			if (!trackedItems.containsKey(key(saved)))
+			{
+				String now = canonicalName(saved);
+				if (now != null && !now.equals(saved) && !this.progress.containsKey(now))
+				{
+					this.progress.put(now, this.progress.remove(saved));
+				}
+			}
+		}
 	}
 
 	/** Items in the player's collection log, read-only. */

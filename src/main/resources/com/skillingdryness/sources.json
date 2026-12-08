@@ -4050,7 +4050,7 @@
     "Huge halibut",
     "Purplefin",
     "Swift marlin",
-    "Sailors' amulet (inert)",
+    "Sailors' amulet",
     "Dragon cannon barrel",
     "Angler's paint"
    ],
@@ -4251,7 +4251,7 @@
      "pattern": "^You sort through the\\s+small\\s+salvage",
      "label": "Small salvage",
      "rolls": {
-      "Sailors' amulet (inert)": {
+      "Sailors' amulet": {
        "oneIn": 2000
       },
       "Soup": {
@@ -4265,7 +4265,7 @@
      "pattern": "^You sort through the\\s+fishy\\s+salvage",
      "label": "Fishy salvage",
      "rolls": {
-      "Sailors' amulet (inert)": {
+      "Sailors' amulet": {
        "oneIn": 1500
       },
       "Soup": {
@@ -4279,7 +4279,7 @@
      "pattern": "^You sort through the\\s+barracuda\\s+salvage",
      "label": "Barracuda salvage",
      "rolls": {
-      "Sailors' amulet (inert)": {
+      "Sailors' amulet": {
        "oneIn": 1000
       },
       "Soup": {
@@ -4293,7 +4293,7 @@
      "pattern": "^You sort through the\\s+large\\s+salvage",
      "label": "Large salvage",
      "rolls": {
-      "Sailors' amulet (inert)": {
+      "Sailors' amulet": {
        "oneIn": 500
       },
       "Soup": {
@@ -4307,7 +4307,7 @@
      "pattern": "^You sort through the\\s+plundered\\s+salvage",
      "label": "Plundered salvage",
      "rolls": {
-      "Sailors' amulet (inert)": {
+      "Sailors' amulet": {
        "oneIn": 450
       },
       "Soup": {
@@ -4321,7 +4321,7 @@
      "pattern": "^You sort through the\\s+martial\\s+salvage",
      "label": "Martial salvage",
      "rolls": {
-      "Sailors' amulet (inert)": {
+      "Sailors' amulet": {
        "oneIn": 400
       },
       "Soup": {
@@ -4335,7 +4335,7 @@
      "pattern": "^You sort through the\\s+fremennik\\s+salvage",
      "label": "Fremennik salvage",
      "rolls": {
-      "Sailors' amulet (inert)": {
+      "Sailors' amulet": {
        "oneIn": 350
       },
       "Soup": {
@@ -4349,7 +4349,7 @@
      "pattern": "^You sort through the\\s+opulent\\s+salvage",
      "label": "Opulent salvage",
      "rolls": {
-      "Sailors' amulet (inert)": {
+      "Sailors' amulet": {
        "oneIn": 300
       },
       "Dragon cannon barrel": {
@@ -14960,6 +14960,7 @@
    "id": "sea_treasures",
    "name": "Sea Treasures",
    "items": [
+    "Sailors' amulet",
     "Rusty locket",
     "Mouldy block",
     "Dull knife",
