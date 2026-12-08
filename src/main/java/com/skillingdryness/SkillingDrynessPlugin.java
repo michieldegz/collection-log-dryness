@@ -2478,8 +2478,9 @@ public class SkillingDrynessPlugin extends Plugin
 				.append(sinceTracking
 					// Owned before tracking: the streak's start isn't known, so a % would mean nothing
 					? ": your first since tracking started, after " + Format.count(before.rolls, tracker.rollNoun(before)) + "."
-					: " after " + Format.count(before.rolls, tracker.rollNoun(before)) + " (about "
-					+ Format.oneInRounded(before.averageOneIn()) + " each, " + Format.percent(before.chanceToHaveByNow())
+					: " after " + Format.count(before.rolls, tracker.rollNoun(before)) + " ("
+					+ (before.expected > 0 ? "about " + Format.oneInRounded(before.averageOneIn()) + " each, " : "")
+					+ Format.percent(before.chanceToHaveByNow())
 					+ " of players would have had it).")
 				.build();
 			chatMessageManager.queue(QueuedMessage.builder()
@@ -2844,8 +2845,8 @@ public class SkillingDrynessPlugin extends Plugin
 				.build();
 		}
 		String since = p.obtained > 0 ? " since your last one" : tracker.isOwned(item) ? " since tracking started" : "";
-		return b.append(": " + Format.count(p.rolls, tracker.rollNoun(p)) + since + ", about "
-			+ Format.oneInRounded(p.averageOneIn()) + " each, "
+		return b.append(": " + Format.count(p.rolls, tracker.rollNoun(p)) + since + ", "
+			+ (p.expected > 0 ? "about " + Format.oneInRounded(p.averageOneIn()) + " each, " : "")
 			+ Format.percent(p.chanceToHaveByNow()) + " of players would have "
 			+ (p.obtained > 0 || tracker.isOwned(item) ? "another" : "it") + " by now.").build();
 	}
@@ -2921,7 +2922,7 @@ public class SkillingDrynessPlugin extends Plugin
 	private static List<String> infoBoxLines(ItemProgress p, String noun)
 	{
 		List<String> lines = new ArrayList<>();
-		lines.add(Format.count(p.rolls, noun) + " · " + Format.approxOneIn(p.averageOneIn()) + " · "
+		lines.add(Format.count(p.rolls, noun) + " · " + (p.expected > 0 ? Format.approxOneIn(p.averageOneIn()) + " · " : "")
 			+ Format.percent(p.chanceToHaveByNow()) + (p.obtained > 0 ? " would have another" : " would have it"));
 		Map<String, ActivityProgress> breakdown = p.breakdownForDisplay();
 		if (breakdown.size() < 2)
