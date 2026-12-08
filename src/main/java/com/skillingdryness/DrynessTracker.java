@@ -235,6 +235,9 @@ public class DrynessTracker
 
 	/** A check-health click must be followed by its XP drop within this many ticks (allows walking to the patch). */
 	private static final int MENU_XP_WINDOW = 30;
+	/** At 200m, repeated clicks on one object within this many ticks are one action. */
+	private static final int MAXED_CLICK_WINDOW = 4;
+	private final Map<String, Integer> maxedClicks = new HashMap<>();
 	/** A harvest is abandoned when nothing happened for this many ticks. */
 	private static final int HARVEST_IDLE_TIMEOUT = 100;
 
@@ -531,6 +534,7 @@ public class DrynessTracker
 		lastActivity = null;
 		leftover.clear();
 		pendingItemMessage = null;
+		maxedClicks.clear();
 	}
 
 	public void setProgress(Map<String, ItemProgress> progress)
@@ -964,7 +968,14 @@ public class DrynessTracker
 				&& trigger.definition.xp != null && levels.hasMaxExperience(trigger.definition.xp);
 			if (maxed && !Boolean.TRUE.equals(trigger.definition.whenEmptied))
 			{
-				applyRolls(trigger, 1, tick, levels, rolled);
+				// Clicking the same stall or trap again while the action runs isn't another action
+				String clickKey = trigger.label + "|" + objectId;
+				Integer last = maxedClicks.get(clickKey);
+				if (last == null || tick - last > MAXED_CLICK_WINDOW)
+				{
+					applyRolls(trigger, 1, tick, levels, rolled);
+				}
+				maxedClicks.put(clickKey, tick);
 				continue;
 			}
 			PendingAction existing = null;
@@ -1750,7 +1761,13 @@ public class DrynessTracker
 	{
 		if (roll.oneIn != null)
 		{
-			return roll.oneIn > 0 ? 1.0 / roll.oneIn : 0;
+			double p = roll.oneIn > 0 ? 1.0 / roll.oneIn : 0;
+			// A fixed-rate pet with a skill (Phoenix, Quetzin): 15x at 200m experience too (wiki "Pet")
+			if (roll.skill != null && levels.hasMaxExperience(roll.skill))
+			{
+				p *= MAX_XP_MULTIPLIER;
+			}
+			return Math.min(1, p);
 		}
 		if (roll.base != null)
 		{

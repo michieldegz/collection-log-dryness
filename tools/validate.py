@@ -132,6 +132,8 @@ def validate(path):
                 elif has_one_in:
                     if not isinstance(roll['oneIn'], (int, float)) or roll['oneIn'] < 1:
                         errors.append(rw + ' oneIn must be >= 1')
+                    if roll.get('skill') is not None and roll['skill'] not in SKILLS:
+                        errors.append('%s skill must be a Skill, got %r' % (rw, roll['skill']))
                 else:
                     if roll.get('skill') not in SKILLS:
                         errors.append('%s pet roll needs a valid skill, got %r' % (rw, roll.get('skill')))

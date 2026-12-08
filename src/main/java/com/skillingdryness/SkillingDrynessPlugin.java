@@ -272,6 +272,7 @@ public class SkillingDrynessPlugin extends Plugin
 	private boolean notificationStarted;
 	/** Touched on the Swing thread only. */
 	private boolean importOpen;
+	private boolean runesGainedThisTick;
 	/** Some saved data couldn't be read this session. */
 	private boolean loadFailed;
 	/** Saved keys that couldn't be read this session: left as they are. */
@@ -1034,11 +1035,13 @@ public class SkillingDrynessPlugin extends Plugin
 	{
 		int tick = client.getTickCount();
 		// At 200m experience there is no XP drop; crafting still uses essence
-		if (essenceUsedThisTick > 0 && !xpGainedThisTick.contains(Skill.RUNECRAFT)
+		// (only when runes came in too: banking, dropping or filling pouches also takes essence out)
+		if (essenceUsedThisTick > 0 && runesGainedThisTick && !xpGainedThisTick.contains(Skill.RUNECRAFT)
 			&& client.getSkillExperience(Skill.RUNECRAFT) >= 200_000_000)
 		{
 			xpGainedThisTick.add(Skill.RUNECRAFT);
 		}
+		runesGainedThisTick = false;
 		if (!xpGainedThisTick.isEmpty())
 		{
 			int region = currentRegion();
@@ -1530,6 +1533,10 @@ public class SkillingDrynessPlugin extends Plugin
 			}
 			String name = itemName(entry.getKey());
 			gainedNames.add(name);
+			if (name != null && name.endsWith(" rune"))
+			{
+				runesGainedThisTick = true;
+			}
 			// Only attribute inventory gains that line up with a roll, so withdrawing from the bank doesn't count
 			if (tracker.isTracked(name))
 			{

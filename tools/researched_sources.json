@@ -631,8 +631,7 @@
      "note": "Message only seen in a private-server re-implementation."
     },
     {
-     "pattern": "^You get some bloodwood logs\\.$",
-     "label": "Bloodwood logs",
+     "label": "Bloodwood tree",
      "rolls": {
       "Beaver": {
        "base": 969283,
@@ -640,7 +639,10 @@
       }
      },
      "verified": false,
-     "note": "Message not seen. Wrong unit, kept as an estimate: the wiki (Summer Sweep-Up news, 22 Jul 2026) gives 1/969,283 per 'Chop' swing on a bloodwood tree, not per log, so counting logs undercounts the rolls (dryness is understated). Engorged bloodwood is 1/319,283 per successful cut and cannot be told apart by message."
+     "note": "Bloodwood trees give sap, not logs, so there is no log message: one roll per Chop click confirmed by Woodcutting XP. The wiki's rate is per swing, so keeping on chopping after one click is undercounted.",
+     "menuOption": "Chop",
+     "menuTarget": "Bloodwood tree",
+     "xp": "WOODCUTTING"
     },
     {
      "menuOption": "Use",
@@ -872,9 +874,6 @@
     },
     {
      "xp": "MINING",
-     "regions": [
-      5948
-     ],
      "label": "Blast mine",
      "rolls": {
       "Rock golem": {
@@ -883,7 +882,13 @@
       }
      },
      "verified": false,
-     "note": "One roll per Mining XP drop in the blast mine (map region 5948). Wiki: Rock golem base 123,600, rolled on excavating hard rock. No other rocks are in this region (lovakite and sulphur rocks are at x < 1472, region 5692), so no Mining pattern trigger also counts here. Collecting the cleaned ore from the operator also gives Mining XP, so each collection adds one extra roll."
+     "note": "The pet is rolled when hard rock is excavated (wiki 'Blast mine'): an Excavate click on the hard rock (RuneLite BlastMineRockType 28579/28580) confirmed by Mining XP. Collecting ore from the operator, which also gives Mining XP, no longer counts. The option name is unconfirmed.",
+     "menuOption": "Excavate",
+     "menuTarget": "Hard rock",
+     "objectIds": [
+      28579,
+      28580
+     ]
     },
     {
      "menuOption": "Mine",
@@ -1191,7 +1196,7 @@
    ],
    "triggers": [
     {
-     "pattern": "^You pick (?:the )?(?!(?:watchman|paladin|gnome|hero|elf|vyre|tzhaar-hur)'s)[^']+'s pocket",
+     "pattern": "^You pick (?!(?:the )?(?:watchman|paladin|gnome|hero|elf|vyre|tzhaar-hur)'s)(?:the )?[^']+'s pocket",
      "label": "Man/Woman pickpocket",
      "rolls": {
       "Rocky": {
@@ -1200,7 +1205,7 @@
       }
      },
      "verified": true,
-     "note": "Shape from RuneLite LootTrackerPlugin PICKPOCKET_REGEX + test 'You pick the hero's pocket.'. Covers man/woman/farmer/HAM/warrior/villager/rogue/cave goblin/master farmer/guard/fremennik/bandit/knight/pirate/menaphite/wealthy citizen (all 257,211). Failures start 'You fail' so are excluded."
+     "note": "Shape from RuneLite LootTrackerPlugin PICKPOCKET_REGEX + test 'You pick the hero's pocket.'. Covers man/woman/farmer/HAM/warrior/villager/rogue/cave goblin/master farmer/guard/fremennik/bandit/knight/pirate/menaphite/wealthy citizen (all 257,211). Failures start 'You fail' so are excluded. The exclusion comes before the optional 'the ', so 'the hero's pocket' can't match it by skipping 'the'."
     },
     {
      "pattern": "^You pick (?:the )?watchman's pocket",
@@ -3433,7 +3438,7 @@
    ],
    "triggers": [
     {
-     "pattern": "^You catch (?:a |an )?(?:giant krill|giant blue krill)!",
+     "pattern": "^You catch (?:a |an |[\\d,]+ )?(?:giant krill|giant blue krill)!?",
      "label": "Giant krill",
      "rolls": {
       "Heron": {
@@ -3454,7 +3459,7 @@
      "note": "Wiki: player catch 'You catch a giant krill!' / big 'You catch a giant blue krill!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200). Soup is rolled per fishing attempt (each Sailing experience drop while trawling, wiki 'Deep sea trawling'), not per catch, so counting catches understates Soup rolls."
     },
     {
-     "pattern": "^You catch (?:a |an )?(?:haddock|golden haddock)!",
+     "pattern": "^You catch (?:a |an |[\\d,]+ )?(?:haddock|golden haddock)!?",
      "label": "Haddock",
      "rolls": {
       "Heron": {
@@ -3475,7 +3480,7 @@
      "note": "Wiki: player catch 'You catch a haddock!' / big 'You catch a golden haddock!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200). Soup is rolled per fishing attempt (each Sailing experience drop while trawling, wiki 'Deep sea trawling'), not per catch, so counting catches understates Soup rolls."
     },
     {
-     "pattern": "^You catch (?:a |an )?(?:yellowfin|orangefin)!",
+     "pattern": "^You catch (?:a |an |[\\d,]+ )?(?:yellowfin|orangefin)!?",
      "label": "Yellowfin",
      "rolls": {
       "Heron": {
@@ -3496,7 +3501,7 @@
      "note": "Wiki: player catch 'You catch a yellowfin!' / big 'You catch a orangefin!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200). Soup is rolled per fishing attempt (each Sailing experience drop while trawling, wiki 'Deep sea trawling'), not per catch, so counting catches understates Soup rolls."
     },
     {
-     "pattern": "^You catch (?:a |an )?(?:halibut|huge halibut)!",
+     "pattern": "^You catch (?:a |an |[\\d,]+ )?(?:halibut|huge halibut)!?",
      "label": "Halibut",
      "rolls": {
       "Heron": {
@@ -3517,7 +3522,7 @@
      "note": "Wiki: player catch 'You catch a halibut!' / big 'You catch a huge halibut!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200). Soup is rolled per fishing attempt (each Sailing experience drop while trawling, wiki 'Deep sea trawling'), not per catch, so counting catches understates Soup rolls."
     },
     {
-     "pattern": "^You catch (?:a |an )?(?:bluefin|purplefin)!",
+     "pattern": "^You catch (?:a |an |[\\d,]+ )?(?:bluefin|purplefin)!?",
      "label": "Bluefin",
      "rolls": {
       "Heron": {
@@ -3538,7 +3543,7 @@
      "note": "Wiki: player catch 'You catch a bluefin!' / big 'You catch a purplefin!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200). Soup is rolled per fishing attempt (each Sailing experience drop while trawling, wiki 'Deep sea trawling'), not per catch, so counting catches understates Soup rolls."
     },
     {
-     "pattern": "^You catch (?:a |an )?(?:marlin|swift marlin)!",
+     "pattern": "^You catch (?:a |an |[\\d,]+ )?(?:marlin|swift marlin)!?",
      "label": "Marlin",
      "rolls": {
       "Heron": {

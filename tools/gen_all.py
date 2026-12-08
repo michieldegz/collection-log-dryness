@@ -833,6 +833,14 @@ for _src in sources.values():
             _t['note'] = (_t.get('note') or '') + (' %s rises from this rate to 1/50 at 300 kills until your first '
                                                    'one (bad-luck protection).' % ', '.join(_blp))
 
+# Fixed-rate skilling pets that are also 15x as likely at 200m experience in their skill (wiki "Pet")
+MAX_XP_PETS = {'Phoenix': 'FIREMAKING', 'Quetzin': 'HUNTER'}
+for _src in sources.values():
+    for _t in _src['triggers']:
+        for _item, _skill in MAX_XP_PETS.items():
+            if _item in _t['rolls'] and 'oneIn' in _t['rolls'][_item]:
+                _t['rolls'][_item]['skill'] = _skill
+
 # Items rolled when an intermediate item is used up, confirmed in-game by its chat message (pattern) plus the item
 # leaving the inventory. Dragon full helm: 1/256 per Chewed bone laid to rest (wiki dropsline "Chewed bones");
 # the bones themselves drop from Mithril dragons (3/128). The direct 1/32,768 kill drop stays on the npc trigger.

@@ -371,4 +371,36 @@ public class RealDataFarmingTest
 		t.handleMessage("You reel in some salvage.", 9, LEVELS);
 		assertEquals(2, t.progressFor("Soup").rolls);
 	}
+
+	@Test
+	public void namedPickpocketsRollOnceAtTheirOwnRate() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleMessage("You pick the hero's pocket.", 1, LEVELS);
+		assertEquals("not also the general pickpocket trigger", 1, t.progressFor("Rocky").rolls);
+		t.handleMessage("You pick the man's pocket.", 5, LEVELS);
+		assertEquals(2, t.progressFor("Rocky").rolls);
+	}
+
+	@Test
+	public void phoenixIsFifteenTimesAsLikelyAt200mFiremaking() throws Exception
+	{
+		DrynessTracker t = tracker();
+		DrynessTracker.Levels maxed = new DrynessTracker.Levels()
+		{
+			@Override
+			public int level(String skill)
+			{
+				return 99;
+			}
+
+			@Override
+			public boolean hasMaxExperience(String skill)
+			{
+				return "FIREMAKING".equals(skill);
+			}
+		};
+		t.handleLoot("Reward cart (Wintertodt)", 1, 1, maxed);
+		assertEquals(15.0 / 5000, t.progressFor("Phoenix").expected, 1e-9);
+	}
 }

@@ -173,15 +173,17 @@ public class RealDataCoverageTest
 	}
 
 	@Test
-	public void blastMineCountsMiningXpInItsRegionOnly() throws Exception
+	public void blastMineCountsExcavatingHardRockOnly() throws Exception
 	{
 		DrynessTracker t = tracker();
-		t.handleXpDrop("MINING", 10, 0, 5948, LEVELS);
+		// Collecting ore from the operator gives Mining XP too: that alone is no roll
+		t.handleXpDrop("MINING", 5, 0, 5948, LEVELS);
 		ItemProgress golem = t.progressFor("Rock golem");
+		assertEquals(0, golem.rolls);
+		t.handleMenuClick("Excavate", "Hard rock", 28579, 10, LEVELS);
+		t.handleXpDrop("MINING", 12, 0, 5948, LEVELS);
 		assertEquals(1, golem.rolls);
 		assertEquals(pet(123600), golem.breakdown.get("Blast mine").averageOneIn(), 1e-6);
-		t.handleXpDrop("MINING", 20, 0, 5692, LEVELS);
-		assertEquals(1, golem.rolls);
 	}
 
 	@Test
