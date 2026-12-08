@@ -343,6 +343,17 @@
      },
      "verified": false,
      "note": "Leechfin success message not verified (failure is 'The fish slips past your net!')."
+    },
+    {
+     "loot": "Fishing Trawler",
+     "label": "Fishing Trawler (Heron)",
+     "rolls": {
+      "Heron": {
+       "oneIn": 2500
+      }
+     },
+     "verified": false,
+     "note": "One roll per Fishing Trawler reward (Loot Tracker event). Wiki: Heron 1/5,000 to 1/2,500 by contribution; full contribution (1/2,500) assumed. Labelled apart from the generated Fishing Trawler trigger (angler outfit)."
     }
    ],
    "note": "Heron chance 1/(base - 25*Fishing level) per catch (wiki Heron 'Drop rate'). Patterns allow both the pre- and post-Nov-2024 wording ('You catch a tuna.' vs 'You catch a raw tuna.') and the 'enormous' big-fish wording, because a big fish replaces a normal catch and still rolls the pet. Rada's blessing/spirit-flake extra fish do not add rolls. Tempoross harpoonfish cannot give Heron."
@@ -815,9 +826,55 @@
      },
      "verified": false,
      "note": "Crashed star. Message only seen in a server emulator."
+    },
+    {
+     "xp": "MINING",
+     "regions": [
+      5948
+     ],
+     "label": "Blast mine",
+     "rolls": {
+      "Rock golem": {
+       "base": 123600,
+       "skill": "MINING"
+      }
+     },
+     "verified": false,
+     "note": "One roll per Mining XP drop in the blast mine (map region 5948). Wiki: Rock golem base 123,600, rolled on excavating hard rock. No other rocks are in this region (lovakite and sulphur rocks are at x < 1472, region 5692), so no Mining pattern trigger also counts here. Collecting the cleaned ore from the operator also gives Mining XP, so each collection adds one extra roll."
+    },
+    {
+     "menuOption": "Mine",
+     "menuTarget": "Volcanic sulphur",
+     "objectIds": [
+      28496,
+      28497,
+      28498
+     ],
+     "xp": "MINING",
+     "label": "Volcanic sulphur",
+     "rolls": {
+      "Rock golem": {
+       "base": 710000,
+       "skill": "MINING"
+      }
+     },
+     "verified": false,
+     "note": "Mine click on a volcanic sulphur rock (gameval SULPHUR_ROCK_01..03), confirmed by the Mining XP drop. Wiki: Rock golem base 710,000 (Mod Ash). Not an xp-only trigger for region 5692: the lovakite mine (lovakite and coal rocks, wiki spawns y 3840-3856) is in the same region and its messages already roll the pet, so any Mining XP there would have counted twice."
+    },
+    {
+     "pattern": "^You manage to mine some sunstone",
+     "label": "Sunstone",
+     "rolls": {
+      "Rock golem": {
+       "base": 741600,
+       "skill": "MINING"
+      }
+     },
+     "verified": false,
+     "note": "Sunstone rocks. Message wording assumed from the other rocks; base 741,600."
     }
    ],
-   "note": "Rock golem 1/(base - 25*Mining level) per ore. Unhandled (no message found): blast mine (123,600, rolled on excavation), volcanic sulphur (710,000), sunstone, ash pile, rubium (unknown), ascension rocks (68,120). Not possible from salt, daeyalt, dense essence, infernal shale."
+   "note": "Rock golem 1/(base - 25*Mining level) per ore. Blast mine, volcanic sulphur and sunstone are covered (unverified). Unhandled (no message found): ash pile, rubium (unknown), ascension rocks (68,120). Not possible from salt, daeyalt, dense essence, infernal shale."
   },
   {
    "id": "agility",
@@ -1163,19 +1220,50 @@
      "note": "Inferred."
     },
     {
-     "pattern": "^You steal (?:a |an |some )?(?:bread|cake|slice of cake|chocolate slice)",
-     "label": "Bakery stall",
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Veg stall",
+     "objectIds": [
+      4706,
+      4708
+     ],
+     "xp": "THIEVING",
+     "label": "Veg stall",
+     "rolls": {
+      "Rocky": {
+       "base": 206777,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Baker's stall",
+     "objectIds": [
+      11730,
+      6163,
+      6945,
+      51937
+     ],
+     "xp": "THIEVING",
+     "label": "Baker's stall",
      "rolls": {
       "Rocky": {
        "base": 124066,
        "skill": "THIEVING"
       }
      },
-     "verified": false,
-     "note": "Bakery stall. Item nouns from Skilling Pet Chance plugin; 'You steal ...' prefix verified by rsprox fruit-stall capture."
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
     },
     {
-     "pattern": "^You steal (?:a |an |some |the )?(?:apple|strawberry|pineapple|papaya|strange fruit|golovanova|lemon|lime|redberries|jangerberries|banana)",
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Fruit Stall",
+     "objectIds": [
+      28823
+     ],
+     "xp": "THIEVING",
      "label": "Fruit stall",
      "rolls": {
       "Rocky": {
@@ -1183,11 +1271,18 @@
        "skill": "THIEVING"
       }
      },
-     "verified": false,
-     "note": "Fruit stall nouns from Skilling Pet Chance plugin. Conflicts: Ape Atoll banana is also a monkey-stall item."
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
     },
     {
-     "pattern": "^You steal (?:some |a )?silk",
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Silk stall",
+     "objectIds": [
+      11729,
+      36569,
+      51933
+     ],
+     "xp": "THIEVING",
      "label": "Silk stall",
      "rolls": {
       "Rocky": {
@@ -1195,11 +1290,16 @@
        "skill": "THIEVING"
       }
      },
-     "verified": false,
-     "note": "Silk stall, inferred."
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
     },
     {
-     "pattern": "^You steal (?:a )?(?:cup of )?tea",
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Tea stall",
+     "objectIds": [
+      635
+     ],
+     "xp": "THIEVING",
      "label": "Tea stall",
      "rolls": {
       "Rocky": {
@@ -1207,12 +1307,269 @@
        "skill": "THIEVING"
       }
      },
-     "verified": false,
-     "note": "Tea stall, inferred."
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
     },
     {
-     "pattern": "^You steal (?:a |an )?(?:potato|tomato|clove of garlic|cabbage|onion)",
-     "label": "Vegetable stall",
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Crafting stall",
+     "objectIds": [
+      4874,
+      6166
+     ],
+     "xp": "THIEVING",
+     "label": "Crafting stall",
+     "rolls": {
+      "Rocky": {
+       "base": 47718,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Food Stall",
+     "objectIds": [
+      4875
+     ],
+     "xp": "THIEVING",
+     "label": "Food stall",
+     "rolls": {
+      "Rocky": {
+       "base": 47718,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Market stall",
+     "objectIds": [
+      14011
+     ],
+     "xp": "THIEVING",
+     "label": "Wine stall (Draynor Village)",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Seed Stall",
+     "objectIds": [
+      7053
+     ],
+     "xp": "THIEVING",
+     "label": "Seed stall",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Fur stall",
+     "objectIds": [
+      11732,
+      4278,
+      51934
+     ],
+     "xp": "THIEVING",
+     "label": "Fur stall",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Fish stall",
+     "objectIds": [
+      4277,
+      4705,
+      4707,
+      31712
+     ],
+     "xp": "THIEVING",
+     "label": "Fish stall",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Crossbow stall",
+     "objectIds": [
+      17031
+     ],
+     "xp": "THIEVING",
+     "label": "Crossbow stall",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Silver stall",
+     "objectIds": [
+      11734,
+      6164,
+      36570
+     ],
+     "xp": "THIEVING",
+     "label": "Silver stall",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Magic Stall",
+     "objectIds": [
+      4877
+     ],
+     "xp": "THIEVING",
+     "label": "Magic stall",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Scimitar Stall",
+     "objectIds": [
+      4878
+     ],
+     "xp": "THIEVING",
+     "label": "Scimitar stall",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Spice stall",
+     "objectIds": [
+      11733,
+      36572,
+      51936
+     ],
+     "xp": "THIEVING",
+     "label": "Spice stall",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Gem stall",
+     "objectIds": [
+      11731,
+      6162,
+      36571,
+      51935
+     ],
+     "xp": "THIEVING",
+     "label": "Gem stall",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Shop Counter",
+     "objectIds": [
+      30279
+     ],
+     "xp": "THIEVING",
+     "label": "Ore stall (TzHaar Shop Counter)",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Cannonball stall",
+     "objectIds": [
+      58108
+     ],
+     "xp": "THIEVING",
+     "label": "Cannonball stall",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": true,
+     "note": "Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Veg stall",
+     "objectIds": [
+      58100,
+      54781
+     ],
+     "xp": "THIEVING",
+     "label": "Veg stall (Sailing-era)",
      "rolls": {
       "Rocky": {
        "base": 206777,
@@ -1220,10 +1577,223 @@
       }
      },
      "verified": false,
-     "note": "Veg stall, inferred."
+     "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Port Roberts 58100, Aldarin 54781."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Silk stall",
+     "objectIds": [
+      58101
+     ],
+     "xp": "THIEVING",
+     "label": "Silk stall (Sailing-era)",
+     "rolls": {
+      "Rocky": {
+       "base": 68926,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": false,
+     "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Port Roberts 58101."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Baker's stall",
+     "objectIds": [
+      57787
+     ],
+     "xp": "THIEVING",
+     "label": "Baker's stall (Sailing-era)",
+     "rolls": {
+      "Rocky": {
+       "base": 124066,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": false,
+     "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Barracuda market 57787."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Fruit stall",
+     "objectIds": [
+      57941
+     ],
+     "xp": "THIEVING",
+     "label": "Fruit stall (Sailing-era)",
+     "rolls": {
+      "Rocky": {
+       "base": 124066,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": false,
+     "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Tortugan 57941."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Crafting stall",
+     "objectIds": [
+      57947
+     ],
+     "xp": "THIEVING",
+     "label": "Crafting stall (Sailing-era)",
+     "rolls": {
+      "Rocky": {
+       "base": 47718,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": false,
+     "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Tortugan 57947."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Farming stall",
+     "objectIds": [
+      57942
+     ],
+     "xp": "THIEVING",
+     "label": "Farming stall (Sailing-era)",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": false,
+     "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Tortugan seed stall 57942 (in-game name Farming stall)."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Fur stall",
+     "objectIds": [
+      58102,
+      57784
+     ],
+     "xp": "THIEVING",
+     "label": "Fur stall (Sailing-era)",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": false,
+     "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Port Roberts 58102, Barracuda market 57784."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Fish stall",
+     "objectIds": [
+      58103,
+      57785,
+      57943
+     ],
+     "xp": "THIEVING",
+     "label": "Fish stall (Sailing-era)",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": false,
+     "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Port Roberts 58103, Barracuda market 57785, Tortugan 57943."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Silver stall",
+     "objectIds": [
+      58104,
+      57944
+     ],
+     "xp": "THIEVING",
+     "label": "Silver stall (Sailing-era)",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": false,
+     "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Port Roberts 58104, Tortugan 57944."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Spice stall",
+     "objectIds": [
+      58105
+     ],
+     "xp": "THIEVING",
+     "label": "Spice stall (Sailing-era)",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": false,
+     "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Port Roberts 58105."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Gem stall",
+     "objectIds": [
+      58106,
+      54780,
+      57786
+     ],
+     "xp": "THIEVING",
+     "label": "Gem stall (Sailing-era)",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": false,
+     "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Port Roberts 58106, Aldarin 54780, Barracuda market 57786."
+    },
+    {
+     "menuOption": "Steal-from|Steal from",
+     "menuTarget": "Ore stall",
+     "objectIds": [
+      58107,
+      57945
+     ],
+     "xp": "THIEVING",
+     "label": "Ore stall (Sailing-era)",
+     "rolls": {
+      "Rocky": {
+       "base": 36490,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": false,
+     "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Port Roberts 58107, Tortugan 57945."
+    },
+    {
+     "menuOption": "Pick-Fruit",
+     "menuTarget": "Sq'irk tree",
+     "gainsAny": [
+      "Winter sq'irk",
+      "Spring sq'irk",
+      "Autumn sq'irk",
+      "Summer sq'irk"
+     ],
+     "label": "Sq'irk tree",
+     "rolls": {
+      "Rocky": {
+       "base": 10339,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": false,
+     "note": "Sorceress's Garden: Pick-Fruit on a sq'irk tree, confirmed by a sq'irk entering the inventory. Wiki: Rocky base 10,339 per sq'irk picked (all seasons assumed equal)."
     }
    ],
-   "note": "Rocky 1/(base - 25*Thieving). All other stalls (fish, gem, silver, spice, seed, fur, wine, magic, scimitar, crossbow, ore, cannonball, crafting/food 47,718) are not covered: their 'You steal ...' item nouns were not verified and a catch-all would also match pickpocket-loot lines such as 'You steal 1 ranarr seed' (Master Farmer). Stealing valuables (206,777: 'You find some valuable items.' / 'You grab a bunch of valuables!' from the pet-chance plugin), Pyramid Plunder Grand Gold Chests (41,355 -> 6,893 by room) and sq'irk fruit (10,339) need room/state info not in chat."
+   "note": "Rocky 1/(base - 25*Thieving). Stalls: a Steal-from click on the stall object (by object ID) confirmed by the Thieving XP drop, one trigger per stall type (the old unverified 'You steal ...' message triggers were removed so a steal is not counted twice). Sq'irks: Pick-Fruit confirmed by the fruit. Stealing valuables (206,777: 'You find some valuable items.' / 'You grab a bunch of valuables!' from the pet-chance plugin) is not covered. Pyramid Plunder Grand Gold Chests are in the Pyramid Plunder source."
   },
   {
    "id": "hunter",
@@ -1231,7 +1801,8 @@
    "category": "Skilling",
    "items": [
     "Baby chinchompa",
-    "Herbi"
+    "Herbi",
+    "Elven signet"
    ],
    "triggers": [
     {
@@ -1295,9 +1866,22 @@
      },
      "verified": true,
      "note": "RuneLite chatcommands test 'Your herbiboar harvest count is: <col=ff0000>4091</col>.'; Herbi 1/6,500 per harvest (wiki)."
+    },
+    {
+     "menuOption": "Catch",
+     "menuTarget": "Crystal impling",
+     "xp": "HUNTER",
+     "label": "Crystal impling",
+     "rolls": {
+      "Elven signet": {
+       "oneIn": 128
+      }
+     },
+     "verified": false,
+     "note": "Catch click on a crystal impling (Prifddinas), confirmed by the Hunter XP drop. Wiki: Elven signet 1/128 per crystal impling caught."
     }
    ],
-   "note": "Herbi is in the clog's Miscellaneous section; listed here for convenience. Quetzin, the Guild hunter outfit and Huntsman's kit are rolled per Hunters' loot sack opened (Loot Tracker events, generated in Hunter Guild), not per rumour: Quetzin only drops from expert and master sacks, the outfit and kit from adept and better."
+   "note": "Herbi and Elven signet are in the clog's Miscellaneous section; listed here for convenience. Quetzin, the Guild hunter outfit and Huntsman's kit are rolled per Hunters' loot sack opened (Loot Tracker events, generated in Hunter Guild), not per rumour: Quetzin only drops from expert and master sacks, the outfit and kit from adept and better."
   },
   {
    "id": "runecraft",
@@ -2169,6 +2753,38 @@
      },
      "verified": false,
      "note": "No check-health: rolls once when the patch empties ('The ... is now empty', wording confirmed for herb patches). The crop, and so the base chance, is the produce that most recently entered the inventory (Cave nightshade)."
+    },
+    {
+     "label": "Grapes",
+     "pattern": "^The (?!herb patch|flower patch).+ is now empty",
+     "requiresRecentItem": [
+      "Grapes"
+     ],
+     "rolls": {
+      "Tangleroot": {
+       "base": 385426,
+       "skill": "FARMING"
+      }
+     },
+     "verified": false,
+     "note": "No check-health: rolls once when the patch empties ('The ... is now empty', wording confirmed for herb patches). The crop, and so the base chance, is the produce that most recently entered the inventory (Grapes)."
+    },
+    {
+     "label": "Coral",
+     "pattern": "^The (?!herb patch|flower patch).+ is now empty",
+     "requiresRecentItem": [
+      "Elkhorn coral",
+      "Pillar coral",
+      "Umbral coral"
+     ],
+     "rolls": {
+      "Tangleroot": {
+       "base": 98364,
+       "skill": "FARMING"
+      }
+     },
+     "verified": false,
+     "note": "No check-health: rolls once when the patch empties ('The ... is now empty', wording confirmed for herb patches). The crop, and so the base chance, is the produce that most recently entered the inventory (Elkhorn coral, Pillar coral, Umbral coral)."
     }
    ],
    "note": "Check-health on trees, fruit trees, bushes, cactus and the like: menu click + Farming XP drop. Patches without check-health: the game's 'The ... is now empty.' message, with the crop taken from the harvested produce. XP amounts are never used."
@@ -2745,7 +3361,8 @@
     "Purplefin",
     "Swift marlin",
     "Sailors' amulet (inert)",
-    "Dragon cannon barrel"
+    "Dragon cannon barrel",
+    "Angler's paint"
    ],
    "triggers": [
     {
@@ -2761,10 +3378,13 @@
       },
       "Giant blue krill": {
        "oneIn": 2000
+      },
+      "Angler's paint": {
+       "oneIn": 18000
       }
      },
      "verified": true,
-     "note": "Wiki: player catch 'You catch a giant krill!' / big 'You catch a giant blue krill!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table."
+     "note": "Wiki: player catch 'You catch a giant krill!' / big 'You catch a giant blue krill!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200)."
     },
     {
      "pattern": "^You catch (?:a |an )?(?:haddock|golden haddock)!",
@@ -2779,10 +3399,13 @@
       },
       "Golden haddock": {
        "oneIn": 2000
+      },
+      "Angler's paint": {
+       "oneIn": 18000
       }
      },
      "verified": true,
-     "note": "Wiki: player catch 'You catch a haddock!' / big 'You catch a golden haddock!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table."
+     "note": "Wiki: player catch 'You catch a haddock!' / big 'You catch a golden haddock!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200)."
     },
     {
      "pattern": "^You catch (?:a |an )?(?:yellowfin|orangefin)!",
@@ -2797,10 +3420,13 @@
       },
       "Orangefin": {
        "oneIn": 4000
+      },
+      "Angler's paint": {
+       "oneIn": 18000
       }
      },
      "verified": true,
-     "note": "Wiki: player catch 'You catch a yellowfin!' / big 'You catch a orangefin!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table."
+     "note": "Wiki: player catch 'You catch a yellowfin!' / big 'You catch a orangefin!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200)."
     },
     {
      "pattern": "^You catch (?:a |an )?(?:halibut|huge halibut)!",
@@ -2815,10 +3441,13 @@
       },
       "Huge halibut": {
        "oneIn": 4000
+      },
+      "Angler's paint": {
+       "oneIn": 18000
       }
      },
      "verified": true,
-     "note": "Wiki: player catch 'You catch a halibut!' / big 'You catch a huge halibut!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table."
+     "note": "Wiki: player catch 'You catch a halibut!' / big 'You catch a huge halibut!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200)."
     },
     {
      "pattern": "^You catch (?:a |an )?(?:bluefin|purplefin)!",
@@ -2833,10 +3462,13 @@
       },
       "Purplefin": {
        "oneIn": 6000
+      },
+      "Angler's paint": {
+       "oneIn": 18000
       }
      },
      "verified": true,
-     "note": "Wiki: player catch 'You catch a bluefin!' / big 'You catch a purplefin!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table."
+     "note": "Wiki: player catch 'You catch a bluefin!' / big 'You catch a purplefin!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200)."
     },
     {
      "pattern": "^You catch (?:a |an )?(?:marlin|swift marlin)!",
@@ -2851,10 +3483,13 @@
       },
       "Swift marlin": {
        "oneIn": 6000
+      },
+      "Angler's paint": {
+       "oneIn": 18000
       }
      },
      "verified": true,
-     "note": "Wiki: player catch 'You catch a marlin!' / big 'You catch a swift marlin!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table."
+     "note": "Wiki: player catch 'You catch a marlin!' / big 'You catch a swift marlin!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200)."
     },
     {
      "pattern": "\\S catches an? (?:giant krill|giant blue krill)!",
@@ -3846,6 +4481,74 @@
     }
    ],
    "note": "NPC-kill triggers (fire on NpcLootReceived for the named NPC). Every superior spawn prints the same message 'A superior foe has appeared...' so a chat trigger cannot tell monsters apart. Formula and per-monster table from the wiki 'Superior slayer monster' page (Drop rate / Monsters sections); NPC names are the superior names as written in that table and should be checked against NpcLootReceived names (capitalisation e.g. 'Insatiable Bloodveld', 'Vitreous Warped Jelly', 'Guardian Drake', 'Dreadborn Araxyte' is copied from the wiki)."
+  },
+  {
+   "id": "camdozaal",
+   "name": "Camdozaal",
+   "category": "Skilling",
+   "items": [
+    "Barronite head",
+    "Imcando hammer",
+    "Ancient astroscope",
+    "Ancient carcanet",
+    "Ancient globe",
+    "Ancient ledger",
+    "Ancient treatise"
+   ],
+   "triggers": [
+    {
+     "pattern": "^You crush a barronite deposit with your hammer",
+     "label": "Barronite deposit",
+     "rolls": {
+      "Barronite head": {
+       "oneIn": 200
+      },
+      "Imcando hammer": {
+       "oneIn": 300
+      },
+      "Ancient astroscope": {
+       "oneIn": 350
+      },
+      "Ancient carcanet": {
+       "oneIn": 350
+      },
+      "Ancient globe": {
+       "oneIn": 350
+      },
+      "Ancient ledger": {
+       "oneIn": 350
+      },
+      "Ancient treatise": {
+       "oneIn": 350
+      }
+     },
+     "verified": false,
+     "note": "One roll per barronite deposit crushed at the barronite crusher. Wiki: Barronite head 1/200, Imcando hammer 1/300, each ancient relic 1/350 (wiki dropsline 'Barronite deposit')."
+    }
+   ],
+   "note": "Barronite crusher rolls. The wiki drop rows for these items are not generated again (researched items)."
+  },
+  {
+   "id": "master_treasure_trails",
+   "name": "Master Treasure Trails",
+   "category": "Clue",
+   "items": [
+    "Ring of 3rd Age"
+   ],
+   "triggers": [
+    {
+     "npc": "The Mimic",
+     "label": "The Mimic",
+     "rolls": {
+      "Ring of 3rd Age": {
+       "oneIn": 38
+      }
+     },
+     "verified": true,
+     "note": "One roll per Mimic kill. Wiki: 6/228 (1/38) from the master Mimic; the elite Mimic is 6/250 (1/41.7) and uses the same NPC name, so elite kills are counted at the master rate."
+    }
+   ],
+   "note": "The Mimic (only with Mimics enabled); the casket draws are generated from the wiki."
   }
  ]
 }

@@ -197,8 +197,22 @@ CHEST_NOTE = ('Items from the lair chest (%s) are rolled once per chest opening;
 ITEM_REASONS = {
     'Fire cape': 'guaranteed: Fight Caves completion reward',
     'Infernal cape': 'guaranteed: Inferno completion reward',
-    'Pendant of Ates (inert)': 'no wiki drop row under this item name',
 }
+
+# Wiki drop rows stored under an item name fetch_drops.py does not look up: the dropsline item_name of the
+# collection log's "Pendant of Ates (inert)" is the versioned "Pendant of Ates#Inert". Rows copied from the wiki
+# bucket (dropsline where page_name = 'Frost Nagua' / 'Amoxliatl'); used only when the cache has none.
+EXTRA_DROP_ROWS = {
+    'Pendant of Ates (inert)': [
+        {'Dropped item': 'Pendant of Ates#Inert', 'Dropped from': 'Frost Nagua', 'Rarity': '1/100',
+         'Drop type': 'combat', 'Drop Quantity': '1', 'Rolls': 1},
+        {'Dropped item': 'Pendant of Ates#Inert', 'Dropped from': 'Amoxliatl#Post-quest', 'Rarity': '1/25',
+         'Drop type': 'combat', 'Drop Quantity': '1', 'Rolls': 1},
+    ],
+}
+for _item, _rows in EXTRA_DROP_ROWS.items():
+    if not cache.get(ITEM_ALIASES.get(_item, _item)):
+        cache[ITEM_ALIASES.get(_item, _item)] = _rows
 
 # Wiki sources that are not tracked (page or full "Dropped from" -> reason)
 EXCLUDED_DROP_SOURCES = {
@@ -631,7 +645,8 @@ def casket_note(event, items):
     if any(i in PER_CASKET_ITEMS for i in items):
         note += ' Bloodhound is a separate per-casket roll (wiki Tertiary table) and is not converted.'
     if event in ('Clue Scroll (Elite)', 'Clue Scroll (Master)'):
-        note += (' Mimic bonus loot is not included (only with Mimics enabled; it is rolled per Mimic kill).')
+        note += (' Mimic bonus loot is not included (only with Mimics enabled; it is rolled per Mimic kill); the '
+                 'Ring of 3rd Age is counted per Mimic kill instead.')
     return note
 
 
@@ -857,7 +872,7 @@ with open(report_path, 'w', encoding='utf-8') as f:
         f.write('### %s (%d)\n\n%s\n\n' % (reason, len(rows), ', '.join(sorted(rows))))
     f.write('## Partly tracked\n\n')
     f.write('- Elite and master clue items: Mimic bonus loot is not counted (rolled per Mimic kill, only with '
-            'Mimics enabled). The regular casket draws are.\n')
+            'Mimics enabled), except the Ring of 3rd Age, which is rolled per Mimic kill. The regular casket draws are.\n')
     f.write('- Fight Caves and Inferno: the pets are tracked per completion; the capes are guaranteed.\n')
     f.write('- Location-specific drops of items that also drop from the NPC\'s default table use the default rate '
             'everywhere (%d wiki rows).\n' % variant_stats['location rows ignored: item also on the default table'])
