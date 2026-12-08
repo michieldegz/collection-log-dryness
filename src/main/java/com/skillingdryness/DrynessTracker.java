@@ -492,7 +492,8 @@ public class DrynessTracker
 				added.add(new ImportCandidate(c.item, c.label, rest, c.p, false, c.origin, false, false));
 			}
 		}
-		applyImports(added);
+		// Not on purpose: rolls the player removed stay removed
+		applyImports(added, false);
 		return added;
 	}
 
@@ -513,6 +514,8 @@ public class DrynessTracker
 	public void clearSession()
 	{
 		pendingActions.clear();
+		eventItems.clear();
+		countedThisEvent.clear();
 		lastRollTick.clear();
 		lastObtainTick.clear();
 		lastObtainFromLoot.clear();
@@ -597,7 +600,15 @@ public class DrynessTracker
 
 	public void setLogSeen(Set<String> seen)
 	{
-		logSeen = seen == null ? new HashSet<>() : seen;
+		logSeen = new HashSet<>();
+		if (seen != null)
+		{
+			for (String item : seen)
+			{
+				String now = canonicalName(item);
+				logSeen.add(now == null ? item : now);
+			}
+		}
 		// Items known to be owned were seen (or marked by hand)
 		logSeen.addAll(owned);
 	}
@@ -1413,7 +1424,19 @@ public class DrynessTracker
 
 	public void setImportedCounts(Map<String, Long> counts)
 	{
-		this.importedCounts = counts == null ? new HashMap<>() : counts;
+		this.importedCounts = new HashMap<>();
+		if (counts == null)
+		{
+			return;
+		}
+		// "item|label" or "item|label|dismissed": an item renamed in the data keeps its imports
+		counts.forEach((k, v) ->
+		{
+			int bar = k.indexOf('|');
+			String item = bar < 0 ? null : canonicalName(k.substring(0, bar));
+			String key = item == null ? k : item + k.substring(bar);
+			importedCounts.merge(key, v, Long::sum);
+		});
 	}
 
 	/** The most rolls imported or entered for any item of this activity. */
@@ -1476,6 +1499,8 @@ public class DrynessTracker
 		}
 		progressFor(item).addImported(label, count, p);
 		importedCounts.merge(item + "|" + label, count, Long::sum);
+		// Entered by hand: they now count instead of the ones removed before
+		importedCounts.remove(item + "|" + label + DISMISSED);
 	}
 
 	public boolean removeEarlierRolls(String itemName, String label)
@@ -1565,13 +1590,17 @@ public class DrynessTracker
 					{
 						continue;
 					}
-					boolean have = isOwned(item) || (got != null && got.stream().anyMatch(item::equalsIgnoreCase));
+					// The Loot Tracker's names are the game's ("Trident of the seas (full)"), ours the log's
+					boolean have = isOwned(item) || (got != null && got.stream().anyMatch(n -> n.equalsIgnoreCase(item)
+						|| item.equals(canonicalName(n))));
 					// Past rolls weren't at 200m experience (15x pet chance), whatever the player has now
 					ImportCandidate candidate = new ImportCandidate(item, trigger.label, missing,
 						probability(roll.getValue(), past),
 						// Group bosses (team kills) and kill-count scaled rates can't be known for past kills either
-						have, origin, trigger.definition.computed != null || trigger.definition.contributionItems != null
-							|| trigger.definition.badLuckProtection != null,
+						have, origin, trigger.definition.computed != null
+							|| (trigger.definition.contributionItems != null && trigger.definition.contributionItems.contains(item))
+							|| (trigger.definition.badLuckProtection != null
+							&& trigger.definition.badLuckProtection.containsKey(item)),
 						importedCounts.containsKey(item + "|" + trigger.label + DISMISSED));
 					candidate.notSeenInLog = !have && !logSeen.contains(item);
 					result.add(candidate);
@@ -1583,6 +1612,12 @@ public class DrynessTracker
 
 	/** Applies the import candidates the player ticked. Activity counts go up once per activity. */
 	public void applyImports(List<ImportCandidate> chosen)
+	{
+		applyImports(chosen, true);
+	}
+
+	/** @param onPurpose an Import... the player ticked: rolls they removed before may come back */
+	private void applyImports(List<ImportCandidate> chosen, boolean onPurpose)
 	{
 		for (ImportCandidate c : chosen)
 		{
@@ -1596,8 +1631,10 @@ public class DrynessTracker
 				progressFor(c.item).addImported(c.label, c.count, c.p);
 			}
 			importedCounts.merge(c.item + "|" + c.label, c.count, Long::sum);
-			// Imported again on purpose
-			importedCounts.remove(c.item + "|" + c.label + DISMISSED);
+			if (onPurpose)
+			{
+				importedCounts.remove(c.item + "|" + c.label + DISMISSED);
+			}
 		}
 	}
 

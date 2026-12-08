@@ -794,6 +794,11 @@ public class SkillingDrynessPlugin extends Plugin
 			flushPendingDeaths();
 			saveProgress();
 			clearSessionState();
+			// Tick-based windows (pending clicks, recent drops) mustn't carry over a logout or hop
+			if (tracker != null)
+			{
+				tracker.clearSession();
+			}
 		}
 	}
 

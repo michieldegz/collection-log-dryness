@@ -58,7 +58,8 @@ final class Format
 		{
 			return "0x";
 		}
-		if (expected >= 10)
+		// Compared after rounding: 9.997 is "10.0x", not "10.00x"
+		if (expected >= 9.995)
 		{
 			return String.format(Locale.ENGLISH, "%.1fx", expected);
 		}
@@ -84,6 +85,11 @@ final class Format
 		if (pct >= 99.99)
 		{
 			return ">99.99%";
+		}
+		if (pct >= 99.95)
+		{
+			// One decimal would round 99.96% up to 100.0%
+			return String.format(Locale.ENGLISH, "%.2f%%", pct);
 		}
 		if (pct >= 1)
 		{
