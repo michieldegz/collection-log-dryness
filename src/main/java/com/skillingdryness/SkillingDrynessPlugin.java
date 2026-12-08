@@ -108,10 +108,12 @@ public class SkillingDrynessPlugin extends Plugin
 	{
 	}.getType();
 	private static final String LOOT_TRACKER_GROUP = "loottracker";
+	private static final String CORE_KILLCOUNT_GROUP = "killcount";
 
 	/** "Your Zulrah kill count is: 124." and the other count messages. */
 	private static final Pattern KILL_COUNT = Pattern.compile(
-		"Your (.+?) (?:kill|harvest|lap|completion|success|subdued \\w+) count is: ([\\d,]+)");
+		"Your (?:completion count for |subdued |completed )?(.+?) (?:(?:kill|harvest|lap|completion|success|Total Ticket) )?"
+			+ "count is: ?([\\d,]+)");
 	/** "You have opened the Brimstone chest 506 times." (seen in-game) and other chests with an opening counter. */
 	static final Pattern CHEST_COUNT = Pattern.compile(
 		"You have opened (?:the )?(.+?) ([\\d,]+) times?", Pattern.CASE_INSENSITIVE);
@@ -148,6 +150,18 @@ public class SkillingDrynessPlugin extends Plugin
 	private static final int ROLL_WINDOW = 5;
 	private static final int DEDUPE_WINDOW = 10;
 	private static final String DRY_COMMAND = "!dry";
+	/** Loot Tracker events whose chances come from the run: the run is over once they are rolled. */
+	private static final Map<String, String> RUN_EVENTS = new HashMap<>();
+
+	static
+	{
+		RUN_EVENTS.put("Barrows", RunTracker.BARROWS);
+		RUN_EVENTS.put("Chambers of Xeric", RunTracker.COX);
+		RUN_EVENTS.put("Theatre of Blood", RunTracker.TOB);
+		RUN_EVENTS.put("Tombs of Amascut", RunTracker.TOA);
+		RUN_EVENTS.put("Doom of Mokhaiotl", RunTracker.DOOM);
+		RUN_EVENTS.put("Fortis Colosseum", RunTracker.FORTIS);
+	}
 	/** "You have received 3 x Dragon bones." after Check on a collection log item (collection-log-luck plugin). */
 	private static final Pattern CLOG_CHECK = Pattern.compile("^You have received ([\\d,]+) x (.+)\\.$");
 	private static final Set<WorldType> UNTRACKED_WORLDS = EnumSet.of(WorldType.SEASONAL, WorldType.DEADMAN,
@@ -218,6 +232,8 @@ public class SkillingDrynessPlugin extends Plugin
 	/** NPC index → tick its loot arrived. */
 	private final Map<Integer, Integer> lootedRecently = new HashMap<>();
 	private boolean notificationStarted;
+	private final RunTracker runTracker = new RunTracker();
+	private int lastStomachTick = -100;
 
 	private static final class PendingDeath
 	{
@@ -264,6 +280,12 @@ public class SkillingDrynessPlugin extends Plugin
 		public int varbit(int id)
 		{
 			return client.getVarbitValue(id);
+		}
+
+		@Override
+		public Map<String, Double> computedChances(String model)
+		{
+			return runTracker.chances(model, client::getVarbitValue, client::getVarpValue, tracker.getOwnedItems());
 		}
 	};
 
@@ -325,6 +347,7 @@ public class SkillingDrynessPlugin extends Plugin
 		pendingDeaths.clear();
 		countedWithoutLoot.clear();
 		lootedRecently.clear();
+		runTracker.reset();
 		notificationStarted = false;
 		inventoryGains.clear();
 		petMessageTick = -1;
@@ -452,9 +475,14 @@ public class SkillingDrynessPlugin extends Plugin
 	private SourceDefinitions loadDefinitions()
 	{
 		try (InputStream in = SkillingDrynessPlugin.class.getResourceAsStream("sources.json");
-			Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8))
+			Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8);
+			InputStream runIn = SkillingDrynessPlugin.class.getResourceAsStream("run_sources.json");
+			Reader runReader = new InputStreamReader(runIn, StandardCharsets.UTF_8))
 		{
-			return gson.fromJson(reader, SourceDefinitions.class);
+			SourceDefinitions definitions = gson.fromJson(reader, SourceDefinitions.class);
+			// Raids, Barrows and other rewards whose chances come from the run (see RunRewards)
+			definitions.sources.addAll(gson.fromJson(runReader, SourceDefinitions.class).sources);
+			return definitions;
 		}
 		catch (Exception e)
 		{
@@ -554,8 +582,65 @@ public class SkillingDrynessPlugin extends Plugin
 			clearSessionState();
 			tracker.clearSession();
 			loadProgress();
+			catchUpFromSavedCounts();
 			refreshPanel();
 		});
+	}
+
+	/**
+	 * After logging in: the kill and lap counts RuneLite's chat commands plugin saved for this account (it keeps the
+	 * last count it saw of every boss and course), plus the counts this plugin saw, fill in missed rolls.
+	 */
+	private void catchUpFromSavedCounts()
+	{
+		if (!config.catchUpFromCounts() || !tracksThisWorld())
+		{
+			return;
+		}
+		Map<String, Long> counts = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+		readCoreKillCounts(counts);
+		gameCounts.forEach((name, n) -> counts.merge(name, n, Math::max));
+		long total = 0;
+		for (Map.Entry<String, Long> e : counts.entrySet())
+		{
+			total += tracker.catchUp(e.getKey(), e.getValue(), 0, levels).stream()
+				.mapToLong(DrynessTracker.ImportCandidate::getCount).max().orElse(0);
+		}
+		if (total > 0)
+		{
+			changed();
+			chatMessageManager.queue(QueuedMessage.builder()
+				.type(ChatMessageType.CONSOLE)
+				.runeLiteFormattedMessage(new ChatMessageBuilder().append(ChatColorType.NORMAL)
+					.append("Collection Log Dryness: added " + Format.count(total, "earlier roll")
+						+ " from your saved kill and lap counts (right-click an item to remove them).").build())
+				.build());
+		}
+	}
+
+	/** Kill and lap counts saved by RuneLite's chat commands plugin ("killcount" group, lower-case names). */
+	private void readCoreKillCounts(Map<String, Long> counts)
+	{
+		String profile = configManager.getRSProfileKey();
+		if (profile == null)
+		{
+			return;
+		}
+		for (String key : configManager.getRSProfileConfigurationKeys(CORE_KILLCOUNT_GROUP, profile, ""))
+		{
+			String value = configManager.getRSProfileConfiguration(CORE_KILLCOUNT_GROUP, key);
+			try
+			{
+				if (value != null && tracker.hasActivity(key))
+				{
+					counts.merge(key, Long.parseLong(value.trim()), Math::max);
+				}
+			}
+			catch (NumberFormatException e)
+			{
+				log.debug("Unreadable kill count {}={}", key, value);
+			}
+		}
 	}
 
 	@Subscribe
@@ -596,6 +681,10 @@ public class SkillingDrynessPlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick tick)
 	{
+		if (tracksThisWorld())
+		{
+			runTracker.onRegion(currentRegion());
+		}
 		readAdventureLogOwner();
 		processXpDrops();
 		processDeathsWithoutLoot();
@@ -661,6 +750,18 @@ public class SkillingDrynessPlugin extends Plugin
 		if (!gameObject && !item && !npc)
 		{
 			return;
+		}
+		int tick = client.getTickCount();
+		if (item && "Pop".equals(event.getMenuOption()) && runTracker.onEggPopped(event.getItemId()))
+		{
+			onRolled(tracker.handleComputed(RunTracker.MAGGOT_EGG, tick, levels));
+		}
+		else if (npc && "Open-stomach".equals(event.getMenuOption())
+			&& "Maggot King".equals(Text.removeTags(event.getMenuTarget())) && tick - lastStomachTick > 10)
+		{
+			// One roll per corpse: repeated clicks while walking to it don't count again
+			lastStomachTick = tick;
+			onRolled(tracker.handleComputed(RunTracker.MAGGOT_STOMACH, tick, levels));
 		}
 		onRolled(tracker.handleMenuClick(event.getMenuOption(), Text.removeTags(event.getMenuTarget()), event.getId(),
 			client.getTickCount(), levels));
@@ -740,23 +841,27 @@ public class SkillingDrynessPlugin extends Plugin
 		String message = Text.removeTags(event.getMessage());
 		int tick = client.getTickCount();
 
+		runTracker.onChat(message);
+		Map<String, Long> countsSeen = new LinkedHashMap<>();
 		Matcher kc = KILL_COUNT.matcher(message);
 		if (kc.find())
 		{
-			gameCounts.put(kc.group(1), parseCount(kc.group(2)));
-			dirty = true;
+			countsSeen.put(kc.group(1), parseCount(kc.group(2)));
 		}
 		Matcher chest = CHEST_COUNT.matcher(message);
 		if (chest.find())
 		{
-			// Matched case-insensitively against Loot Tracker event names such as "Brimstone Chest" on import
-			gameCounts.put(chest.group(1), parseCount(chest.group(2)));
-			dirty = true;
+			// Matched case-insensitively against Loot Tracker event names such as "Brimstone Chest"
+			countsSeen.put(chest.group(1), parseCount(chest.group(2)));
 		}
 		Matcher clue = CLUE_COUNT.matcher(message);
 		if (clue.find())
 		{
-			gameCounts.put(clueEvent(clue.group(2)), parseCount(clue.group(1)));
+			countsSeen.put(clueEvent(clue.group(2)), parseCount(clue.group(1)));
+		}
+		if (!countsSeen.isEmpty())
+		{
+			gameCounts.putAll(countsSeen);
 			dirty = true;
 		}
 
@@ -785,6 +890,36 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 
 		onRolled(tracker.handleMessage(message, tick, levels));
+		// After this message's own roll (lap counts roll on the count message itself)
+		countsSeen.forEach((name, count) -> catchUp(name, count, true));
+	}
+
+	/**
+	 * Adds rolls a game count has that the tracker doesn't: done before installing the plugin, or on mobile.
+	 *
+	 * @param fromChat a kill count can arrive before the kill's loot, so one roll is left for it to fill
+	 */
+	private void catchUp(String name, long count, boolean fromChat)
+	{
+		if (!config.catchUpFromCounts())
+		{
+			return;
+		}
+		long slack = fromChat && !tracker.countedByItsMessage(name) ? 1 : 0;
+		List<DrynessTracker.ImportCandidate> added = tracker.catchUp(name, count, slack, levels);
+		if (added.isEmpty())
+		{
+			return;
+		}
+		changed();
+		long rolls = added.stream().mapToLong(DrynessTracker.ImportCandidate::getCount).max().orElse(0);
+		chatMessageManager.queue(QueuedMessage.builder()
+			.type(ChatMessageType.CONSOLE)
+			.runeLiteFormattedMessage(new ChatMessageBuilder().append(ChatColorType.NORMAL)
+				.append("Collection Log Dryness: added " + Format.count(rolls, "earlier roll") + " for ")
+				.append(ChatColorType.HIGHLIGHT).append(name).append(ChatColorType.NORMAL)
+				.append(" from your count (right-click an item to remove them).").build())
+			.build());
 	}
 
 	@Subscribe
@@ -825,7 +960,9 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		if (event.getActor() instanceof NPC && event.getHitsplat().isMine())
 		{
-			engaged.put(((NPC) event.getActor()).getIndex(), client.getTickCount());
+			NPC npc = (NPC) event.getActor();
+			engaged.put(npc.getIndex(), client.getTickCount());
+			runTracker.onOwnHit(npc.getId(), npc.getName(), event.getHitsplat().getAmount());
 		}
 	}
 
@@ -851,6 +988,11 @@ public class SkillingDrynessPlugin extends Plugin
 	{
 		if (!tracksThisWorld())
 		{
+			return;
+		}
+		if (event.getActor() == client.getLocalPlayer())
+		{
+			runTracker.onLocalPlayerDeath();
 			return;
 		}
 		if (!(event.getActor() instanceof NPC))
@@ -936,7 +1078,13 @@ public class SkillingDrynessPlugin extends Plugin
 			return;
 		}
 		int tick = client.getTickCount();
+		runTracker.onLootMetadata(event.getName(), event.getMetadata());
 		onRolled(tracker.handleLoot(event.getName(), event.getAmount(), tick, levels));
+		String model = RUN_EVENTS.get(event.getName());
+		if (model != null)
+		{
+			runTracker.onRewardRolled(model);
+		}
 		obtainedFromLoot(event.getItems(), tick);
 	}
 
@@ -1229,6 +1377,7 @@ public class SkillingDrynessPlugin extends Plugin
 			{
 				gameCounts.put(name, count);
 				dirty = true;
+				catchUp(name, count, false);
 			}
 		}
 	}
@@ -1416,6 +1565,7 @@ public class SkillingDrynessPlugin extends Plugin
 				Map<String, Set<String>> received = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 				List<String> skipped = new ArrayList<>();
 				readLootTracker(counts, received, skipped);
+				readCoreKillCounts(counts);
 				// Counts seen in the game are lifetime counts too; keep the highest per name
 				gameCounts.forEach((name, n) -> counts.merge(name, n, Math::max));
 				List<DrynessTracker.ImportCandidate> candidates =

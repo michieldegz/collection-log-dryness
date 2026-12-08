@@ -47,6 +47,12 @@ public class DrynessTracker
 		{
 			return 0;
 		}
+
+		/** Chance per item for a computed model (e.g. "barrows"), from the current run; null or empty if unknown. */
+		default Map<String, Double> computedChances(String model)
+		{
+			return null;
+		}
 	}
 
 	private static final class CompiledTrigger
@@ -199,6 +205,8 @@ public class DrynessTracker
 
 	/** Lower-case Loot Tracker event name -> triggers rolled once per loot instance. */
 	private final Map<String, List<CompiledTrigger>> lootTriggers = new HashMap<>();
+	/** Computed triggers without a Loot Tracker event, started by the plugin, by model name. */
+	private final Map<String, List<CompiledTrigger>> computedTriggers = new HashMap<>();
 	/** Lower-case item name -> the spelling used in the definitions. */
 	private final Map<String, String> trackedItems = new HashMap<>();
 	private final Set<String> petItems = new HashSet<>();
@@ -299,6 +307,12 @@ public class DrynessTracker
 						lootTriggers.computeIfAbsent(key(trigger.loot), k -> new ArrayList<>()).add(compiled);
 						index(compiled);
 					}
+					else if (trigger.computed != null && trigger.pattern == null)
+					{
+						CompiledTrigger compiled = new CompiledTrigger(source, trigger, null);
+						computedTriggers.computeIfAbsent(key(trigger.computed), k -> new ArrayList<>()).add(compiled);
+						index(compiled);
+					}
 					else if (trigger.npc != null)
 					{
 						CompiledTrigger compiled = new CompiledTrigger(source, trigger, null);
@@ -347,10 +361,67 @@ public class DrynessTracker
 		indexBaseNames();
 	}
 
+	/** "^Your Ape Atoll Agility lap count is": the name the game uses in its own count message. */
+	private static final Pattern COUNT_MESSAGE_TRIGGER = Pattern.compile(
+		"^\\^Your (.+?) (?:(?:kill|harvest|lap|completion|success|Total Ticket) )?count is");
+
 	private void index(CompiledTrigger compiled)
 	{
 		all.add(compiled);
 		byLabel.computeIfAbsent(key(compiled.label), k -> new ArrayList<>()).add(compiled);
+		// Counts read from the game are by the game's name ("Gnome Stronghold Agility" for "Gnome Stronghold")
+		String countName = countName(compiled.definition);
+		if (countName != null && !key(countName).equals(key(compiled.label)))
+		{
+			byLabel.computeIfAbsent(key(countName), k -> new ArrayList<>()).add(compiled);
+		}
+	}
+
+	static String countName(TriggerDefinition d)
+	{
+		if (d.pattern == null)
+		{
+			return null;
+		}
+		Matcher m = COUNT_MESSAGE_TRIGGER.matcher(d.pattern);
+		return m.find() ? m.group(1).replace("\\", "") : null;
+	}
+
+	/** Whether this name's rolls come from its count message itself (laps), so the count already includes them. */
+	public boolean countedByItsMessage(String name)
+	{
+		for (CompiledTrigger t : byLabel.getOrDefault(key(name), Collections.emptyList()))
+		{
+			if (countName(t.definition) != null)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * A count the game showed (kill count, lap count, chest openings): rolls it has that the tracker doesn't (done
+	 * before installing the plugin, or on mobile) are added as earlier rolls, for items you don't have. {@code slack}
+	 * leaves room for the roll of the kill the count belongs to, when that arrives after the count.
+	 */
+	public List<ImportCandidate> catchUp(String name, long count, long slack, Levels levels)
+	{
+		List<ImportCandidate> added = new ArrayList<>();
+		if (count - slack <= 0)
+		{
+			return added;
+		}
+		for (ImportCandidate c : importCandidates(Collections.singletonMap(name, count - slack), null, "game count",
+			levels))
+		{
+			if (!c.alreadyHave)
+			{
+				added.add(c);
+			}
+		}
+		applyImports(added);
+		return added;
 	}
 
 	/** Marks more items as pets, so the pet chat messages are attributed to them (e.g. boss pets). */
@@ -384,6 +455,12 @@ public class DrynessTracker
 	public void setProgress(Map<String, ItemProgress> progress)
 	{
 		this.progress = progress == null ? new LinkedHashMap<>() : progress;
+	}
+
+	/** Items in the player's collection log, read-only. */
+	public Set<String> getOwnedItems()
+	{
+		return Collections.unmodifiableSet(owned);
 	}
 
 	public void setOwned(Set<String> owned)
@@ -699,6 +776,23 @@ public class DrynessTracker
 		return rolled;
 	}
 
+	/** Rolls the computed triggers of a model the plugin starts itself, e.g. popping a maggot egg. */
+	public List<SourceDefinition> handleComputed(String model, int tick, Levels levels)
+	{
+		List<SourceDefinition> rolled = new ArrayList<>();
+		List<CompiledTrigger> matched = computedTriggers.get(key(model));
+		if (matched == null)
+		{
+			return rolled;
+		}
+		startEvent();
+		for (CompiledTrigger trigger : matched)
+		{
+			applyRolls(trigger, 1, tick, levels, rolled);
+		}
+		return rolled;
+	}
+
 	/**
 	 * Remembers a menu click (e.g. Check-health on "Yew tree") that rolls once the matching XP drop arrives.
 	 */
@@ -922,6 +1016,25 @@ public class DrynessTracker
 	/** The rolls of a trigger right now: per varbit value for state-dependent rates, else its fixed rolls. */
 	static Map<String, RollDefinition> rollsNow(TriggerDefinition d, Levels levels)
 	{
+		if (d.computed != null)
+		{
+			Map<String, Double> chances = levels.computedChances(d.computed);
+			Map<String, RollDefinition> rolls = new LinkedHashMap<>();
+			if (chances != null)
+			{
+				for (String item : d.rolls.keySet())
+				{
+					Double p = chances.get(item);
+					if (p != null && p > 0 && p <= 1)
+					{
+						RollDefinition r = new RollDefinition();
+						r.oneIn = 1 / p;
+						rolls.put(item, r);
+					}
+				}
+			}
+			return rolls;
+		}
 		if (d.varbit == null || d.rollsByVarbit == null)
 		{
 			return d.rolls;
@@ -933,7 +1046,8 @@ public class DrynessTracker
 	private void applyRolls(CompiledTrigger trigger, int count, int tick, Levels levels,
 		List<SourceDefinition> rolled, Set<String> skipItems)
 	{
-		if (trigger.definition.varbit != null && rollsNow(trigger.definition, levels).isEmpty())
+		if ((trigger.definition.varbit != null || trigger.definition.computed != null)
+			&& rollsNow(trigger.definition, levels).isEmpty())
 		{
 			// Outside the state the rates are for (e.g. a Sarcophagus that isn't in Pyramid Plunder)
 			return;
@@ -1180,8 +1294,10 @@ public class DrynessTracker
 		{
 			for (CompiledTrigger trigger : byLabel.getOrDefault(key(count.getKey()), Collections.emptyList()))
 			{
-				if (trigger.definition.npc == null && trigger.definition.loot == null)
+				if (trigger.definition.npc == null && trigger.definition.loot == null
+					&& trigger.definition.pattern == null)
 				{
+					// Clicks and XP drops have no outside count
 					continue;
 				}
 				// Outside counts are in loot amounts (e.g. offerings); convert to rolls

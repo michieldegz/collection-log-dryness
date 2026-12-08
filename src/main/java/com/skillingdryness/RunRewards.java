@@ -1,0 +1,470 @@
+package com.skillingdryness;
+
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Chances per item for rewards that depend on the run itself, from the OSRS Wiki's reward mechanics. Each method
+ * returns the chance that one reward (chest, claim, egg) contains the item. Game-independent, so it can be tested.
+ */
+final class RunRewards
+{
+	private RunRewards()
+	{
+	}
+
+	// ---------------------------------------------------------------------------------------------------------
+	// Barrows (wiki "Chest (Barrows)": P(N) = 1/(450 - 58N), 1 + N rolls, only pieces of killed brothers;
+	// reward potential R = min(combat levels killed, 1000) + 2N, bolt racks on 881-1005 of 1..R)
+	// ---------------------------------------------------------------------------------------------------------
+
+	static final List<String> BROTHERS = Arrays.asList("Ahrim", "Dharok", "Guthan", "Karil", "Torag", "Verac");
+	private static final Map<String, List<String>> BROTHER_ITEMS = new LinkedHashMap<>();
+
+	static
+	{
+		BROTHER_ITEMS.put("Ahrim", Arrays.asList("Ahrim's hood", "Ahrim's robetop", "Ahrim's robeskirt", "Ahrim's staff"));
+		BROTHER_ITEMS.put("Dharok", Arrays.asList("Dharok's helm", "Dharok's platebody", "Dharok's platelegs",
+			"Dharok's greataxe"));
+		BROTHER_ITEMS.put("Guthan", Arrays.asList("Guthan's helm", "Guthan's platebody", "Guthan's chainskirt",
+			"Guthan's warspear"));
+		BROTHER_ITEMS.put("Karil", Arrays.asList("Karil's coif", "Karil's leathertop", "Karil's leatherskirt",
+			"Karil's crossbow"));
+		BROTHER_ITEMS.put("Torag", Arrays.asList("Torag's helm", "Torag's platebody", "Torag's platelegs",
+			"Torag's hammers"));
+		BROTHER_ITEMS.put("Verac", Arrays.asList("Verac's helm", "Verac's brassard", "Verac's plateskirt", "Verac's flail"));
+	}
+
+	/**
+	 * @param killed          brothers killed this run (names from {@link #BROTHERS})
+	 * @param monsterPotential combat levels of everything killed (varbit BARROWS_KILLED_MONSTER)
+	 */
+	static Map<String, Double> barrows(Set<String> killed, int monsterPotential)
+	{
+		Map<String, Double> chances = new LinkedHashMap<>();
+		int n = killed.size();
+		int potential = Math.min(Math.max(monsterPotential, 0), 1000) + 2 * n;
+		if (potential <= 0)
+		{
+			// Nothing killed: no loot at all
+			return chances;
+		}
+		int rolls = 1 + n;
+		double unique = n == 0 ? 0 : 1.0 / (450 - 58 * n);
+		for (String brother : killed)
+		{
+			for (String item : BROTHER_ITEMS.getOrDefault(brother, java.util.Collections.emptyList()))
+			{
+				// Each roll that hits the unique table picks one of the 4N pieces of the killed brothers
+				chances.put(item, atLeastOnce(unique / (4.0 * n), rolls));
+			}
+		}
+		int rackSlots = Math.max(0, Math.min(potential, 1005) - 880);
+		double rack = (1 - unique) * rackSlots / potential;
+		if (rack > 0)
+		{
+			chances.put("Bolt rack", atLeastOnce(rack, rolls));
+		}
+		return chances;
+	}
+
+	// ---------------------------------------------------------------------------------------------------------
+	// Chambers of Xeric (wiki "Ancient chest"; weights since 12 August 2026)
+	// ---------------------------------------------------------------------------------------------------------
+
+	private static final Map<String, Integer> COX_WEIGHTS = new LinkedHashMap<>();
+	private static final Map<String, Integer> COX_CM_WEIGHTS = new LinkedHashMap<>();
+
+	static
+	{
+		String[] items = {"Dexterous prayer scroll", "Arcane prayer scroll", "Twisted buckler", "Dragon hunter crossbow",
+			"Dinh's bulwark", "Ancestral hat", "Ancestral robe top", "Ancestral robe bottom", "Dragon claws",
+			"Elder maul", "Kodai insignia", "Twisted bow"};
+		int[] normal = {14, 14, 4, 4, 3, 4, 4, 4, 3, 2, 2, 2};
+		int[] cm = {12, 12, 4, 4, 3, 4, 4, 4, 3, 2, 2, 2};
+		for (int i = 0; i < items.length; i++)
+		{
+			COX_WEIGHTS.put(items[i], normal[i]);
+			COX_CM_WEIGHTS.put(items[i], cm[i]);
+		}
+	}
+
+	/** Challenge Mode time limits for the dust and kit, in seconds, by team size (wiki "Metamorphic dust"). */
+	static int coxCmTimeLimit(int teamSize)
+	{
+		if (teamSize <= 1)
+		{
+			return 70 * 60;
+		}
+		if (teamSize == 2)
+		{
+			return 65 * 60;
+		}
+		if (teamSize == 3)
+		{
+			return 50 * 60;
+		}
+		if (teamSize == 4)
+		{
+			return 45 * 60;
+		}
+		if (teamSize <= 10)
+		{
+			return 42 * 60;
+		}
+		if (teamSize <= 15)
+		{
+			return 45 * 60;
+		}
+		if (teamSize <= 23)
+		{
+			return 60 * 60;
+		}
+		return 80 * 60;
+	}
+
+	/**
+	 * @param teamPoints     total points of the party (varbit RAIDS_CLIENT_PARTYSCORE)
+	 * @param personalPoints the player's points (varp RAIDS_PLAYERSCORE)
+	 * @param durationSec    raid duration, or -1 if unknown (only matters for Challenge Mode)
+	 */
+	static Map<String, Double> cox(int teamPoints, int personalPoints, boolean challengeMode, int teamSize,
+		int durationSec)
+	{
+		Map<String, Double> chances = new LinkedHashMap<>();
+		if (teamPoints <= 0 || personalPoints <= 0)
+		{
+			return chances;
+		}
+		// Up to six unique rolls: every 570,000 team points is one roll at up to 570,000/867,600
+		double teamUniques = 0;
+		for (int k = 0; k < 6; k++)
+		{
+			teamUniques += Math.min(570_000, Math.max(0, teamPoints - 570_000L * k)) / 867_600.0;
+		}
+		// Each unique goes to a player with a chance equal to their share of the points
+		double share = Math.min(1.0, (double) personalPoints / teamPoints);
+		double mine = teamUniques * share;
+		Map<String, Integer> weights = challengeMode ? COX_CM_WEIGHTS : COX_WEIGHTS;
+		int total = weights.values().stream().mapToInt(Integer::intValue).sum();
+		for (Map.Entry<String, Integer> e : weights.entrySet())
+		{
+			chances.put(e.getKey(), Math.min(1, mine * e.getValue() / total));
+		}
+		double gotUnique = Math.min(1, mine);
+		chances.put("Olmlet", gotUnique / 53);
+		// Without a unique: two rolls on the common table, 1/33 each for these
+		chances.put("Torn prayer scroll", (1 - gotUnique) * atLeastOnce(1.0 / 33, 2));
+		chances.put("Dark relic", (1 - gotUnique) * atLeastOnce(1.0 / 33, 2));
+		if (challengeMode && durationSec > 0 && durationSec <= coxCmTimeLimit(teamSize))
+		{
+			chances.put("Metamorphic dust", 1.0 / 400);
+			chances.put("Twisted ancestral colour kit", 1.0 / 75);
+		}
+		return chances;
+	}
+
+	// ---------------------------------------------------------------------------------------------------------
+	// Theatre of Blood (wiki "Monumental chest"). MVP points and other players' deaths can't be seen, so the
+	// player's points are estimated: 18 for the rooms plus an average share of the 14 MVP points, minus 4 per death.
+	// ---------------------------------------------------------------------------------------------------------
+
+	static Map<String, Double> tob(boolean hardMode, int teamSize, int deaths)
+	{
+		Map<String, Double> chances = new LinkedHashMap<>();
+		int n = Math.max(1, Math.min(5, teamSize));
+		double points = Math.max(0, 18 + 14.0 / n - 4 * deaths);
+		double teamMax = 18.0 * n + 14;
+		double base = hardMode ? 1 / 7.7 : 1 / 9.1;
+		double unique = Math.min(1, base * points / teamMax);
+		int hilt = hardMode ? 7 : 8;
+		int total = hardMode ? 18 : 19;
+		chances.put("Avernic defender hilt", unique * hilt / total);
+		for (String item : new String[]{"Ghrazi rapier", "Sanguinesti staff (uncharged)", "Justiciar faceguard",
+			"Justiciar chestguard", "Justiciar legguards"})
+		{
+			chances.put(item, unique * 2 / total);
+		}
+		chances.put("Scythe of Vitur (uncharged)", unique / total);
+		// Pet and hard mode extras: full rate at 10+ points, a tenth of it at 0 (in between assumed linear)
+		double performance = 0.1 + 0.9 * Math.min(points, 10) / 10;
+		chances.put("Lil' Zik", performance / (hardMode ? 500 : 650));
+		if (hardMode)
+		{
+			chances.put("Holy ornament kit", performance / 100);
+			chances.put("Sanguine ornament kit", performance / 150);
+			chances.put("Sanguine dust", performance / 275);
+		}
+		return chances;
+	}
+
+	// ---------------------------------------------------------------------------------------------------------
+	// Tombs of Amascut (wiki "Chest (Tombs of Amascut)")
+	// ---------------------------------------------------------------------------------------------------------
+
+	static final String[] TOA_UNIQUES = {"Osmumten's fang", "Lightbearer", "Elidinis' ward", "Masori mask",
+		"Masori body", "Masori chaps", "Tumeken's shadow (uncharged)"};
+	/** Chance of each unique given a unique, at raid levels 300 (and below), 350, 400, 450 and 500. */
+	private static final int[] TOA_LEVELS = {300, 350, 400, 450, 500};
+	private static final double[][] TOA_SHARES = {
+		{1 / 3.43, 1 / 3.43, 1 / 8.0, 1 / 12.0, 1 / 12.0, 1 / 12.0, 1 / 24.0},
+		{1 / 3.67, 1 / 3.67, 1 / 7.33, 1 / 11.0, 1 / 11.0, 1 / 11.0, 1 / 22.0},
+		{1 / 4.75, 1 / 3.8, 1 / 6.33, 1 / 9.5, 1 / 9.5, 1 / 9.5, 1 / 19.0},
+		{1 / 4.5, 1 / 4.5, 1 / 6.0, 1 / 9.0, 1 / 9.0, 1 / 9.0, 1 / 18.0},
+		{1 / 5.5, 1 / 4.71, 1 / 5.5, 1 / 8.25, 1 / 8.25, 1 / 8.25, 1 / 16.5},
+	};
+	static final String[] TOA_JEWELS = {"Eye of the Corruptor", "Breach of the Scarab", "Jewel of the Sun",
+		"Jewel of Amascut"};
+
+	static double toaUniqueLevel(int raidLevel)
+	{
+		if (raidLevel <= 310)
+		{
+			return raidLevel;
+		}
+		if (raidLevel <= 430)
+		{
+			return 310 + (raidLevel - 310) / 3.0;
+		}
+		return 350 + (raidLevel - 430) / 6.0;
+	}
+
+	static double toaPetLevel(int raidLevel)
+	{
+		if (raidLevel <= 400)
+		{
+			return raidLevel;
+		}
+		if (raidLevel <= 550)
+		{
+			return 400 + (raidLevel - 400) / 3.0;
+		}
+		return 450;
+	}
+
+	/**
+	 * @param personalPoints the player's reward points after the starting 5,000 are subtracted (estimated)
+	 * @param completions    Tombs of Amascut completions, for the thread and jewel bad-luck protection
+	 * @param owned          items the player already has
+	 */
+	static Map<String, Double> toa(int raidLevel, int teamSize, double personalPoints, long completions,
+		Set<String> owned)
+	{
+		Map<String, Double> chances = new LinkedHashMap<>();
+		if (personalPoints <= 0)
+		{
+			return chances;
+		}
+		int n = Math.max(1, teamSize);
+		double perPercent = 10_500 - 20 * toaUniqueLevel(raidLevel);
+		// The party chance is capped at 55%; other players' points are unknown, so the party is assumed to have
+		// scored like the player. Below the cap the player's chance only depends on their own points.
+		double party = Math.min(0.55, personalPoints * n / (perPercent * 100));
+		double unique = party / n;
+		double[] shares = toaShares(raidLevel);
+		for (int i = 0; i < TOA_UNIQUES.length; i++)
+		{
+			double p = unique * shares[i];
+			// Low raid levels need an extra 1/50 roll: fang and Lightbearer below 50, the others below 150
+			boolean gated = i < 2 ? raidLevel < 50 : raidLevel < 150;
+			chances.put(TOA_UNIQUES[i], gated ? p / 50 : p);
+		}
+		chances.put("Tumeken's guardian", Math.min(1, personalPoints / (100 * (350_000 - 700 * toaPetLevel(raidLevel)))));
+		double boost = 1 + 2.0 * Math.min(completions, 15) / 15;
+		chances.put("Thread of Elidinis", owned.contains("Thread of Elidinis") ? 1.0 / 50 : Math.min(1, boost / 10));
+		int missing = 0;
+		for (String jewel : TOA_JEWELS)
+		{
+			if (!owned.contains(jewel))
+			{
+				missing++;
+			}
+		}
+		double jewelBoost = 1 + 2.0 * Math.min(completions, 75) / 75;
+		for (String jewel : TOA_JEWELS)
+		{
+			if (missing == 0)
+			{
+				chances.put(jewel, 1.0 / 50);
+			}
+			else if (!owned.contains(jewel))
+			{
+				// A jewel roll (4/50, rising with completions) always gives one you don't have yet
+				chances.put(jewel, Math.min(1, 4.0 / 50 * jewelBoost) / missing);
+			}
+		}
+		return chances;
+	}
+
+	static double[] toaShares(int raidLevel)
+	{
+		if (raidLevel <= TOA_LEVELS[0])
+		{
+			return TOA_SHARES[0];
+		}
+		for (int i = 1; i < TOA_LEVELS.length; i++)
+		{
+			if (raidLevel <= TOA_LEVELS[i])
+			{
+				double t = (raidLevel - TOA_LEVELS[i - 1]) / (double) (TOA_LEVELS[i] - TOA_LEVELS[i - 1]);
+				double[] result = new double[TOA_UNIQUES.length];
+				for (int j = 0; j < result.length; j++)
+				{
+					result[j] = TOA_SHARES[i - 1][j] + t * (TOA_SHARES[i][j] - TOA_SHARES[i - 1][j]);
+				}
+				return result;
+			}
+		}
+		return TOA_SHARES[TOA_SHARES.length - 1];
+	}
+
+	// ---------------------------------------------------------------------------------------------------------
+	// Doom of Mokhaiotl (wiki "Doom of Mokhaiotl", unique rates): every delve level completed rolls, up to the
+	// claimed level; level 9 and deeper use the level 9 rates
+	// ---------------------------------------------------------------------------------------------------------
+
+	static Map<String, Double> doom(int claimedLevel)
+	{
+		double cloth = 1;
+		double eye = 1;
+		double treads = 1;
+		double dom = 1;
+		for (int level = 2; level <= claimedLevel; level++)
+		{
+			cloth *= 1 - doomStandard(level, 2);
+			eye *= 1 - doomStandard(level, 3);
+			treads *= 1 - doomStandard(level, 4);
+			dom *= 1 - doomPet(level);
+		}
+		Map<String, Double> chances = new LinkedHashMap<>();
+		putIfPositive(chances, "Mokhaiotl cloth", 1 - cloth);
+		putIfPositive(chances, "Eye of Ayak (uncharged)", 1 - eye);
+		putIfPositive(chances, "Avernic treads", 1 - treads);
+		putIfPositive(chances, "Dom", 1 - dom);
+		return chances;
+	}
+
+	private static double doomStandard(int level, int firstLevel)
+	{
+		if (level < firstLevel)
+		{
+			return 0;
+		}
+		switch (level)
+		{
+			case 2:
+				return 1.0 / 2500;
+			case 3:
+				return 1.0 / 2000;
+			case 4:
+				return 1.0 / 1350;
+			case 5:
+				return 1.0 / 810;
+			case 6:
+				return 1.0 / 765;
+			case 7:
+				return 1.0 / 720;
+			case 8:
+				return 1.0 / 630;
+			default:
+				return 1.0 / 540;
+		}
+	}
+
+	private static double doomPet(int level)
+	{
+		switch (level)
+		{
+			case 6:
+				return 1.0 / 1000;
+			case 7:
+				return 1.0 / 750;
+			case 8:
+				return 1.0 / 500;
+			default:
+				return level >= 9 ? 1.0 / 250 : 0;
+		}
+	}
+
+	// ---------------------------------------------------------------------------------------------------------
+	// Fortis Colosseum (wiki "Rewards Chest (Fortis Colosseum)"): every wave from 4 to the last one completed rolls
+	// a unique at 1/(124 - 14(w - 4)); the pet is rolled for completing wave 12
+	// ---------------------------------------------------------------------------------------------------------
+
+	static final String[] SUNFIRE = {"Sunfire fanatic helm", "Sunfire fanatic cuirass", "Sunfire fanatic chausses"};
+
+	static Map<String, Double> fortis(int lastWaveCompleted)
+	{
+		double crystal = 1;
+		double armourPiece = 1;
+		double tonalztics = 1;
+		for (int wave = 4; wave <= Math.min(lastWaveCompleted, 12); wave++)
+		{
+			double unique = 1.0 / (124 - 14 * (wave - 4));
+			if (wave <= 6)
+			{
+				crystal *= 1 - unique * 4 / 10;
+				armourPiece *= 1 - unique * 6 / 10 / 3;
+			}
+			else
+			{
+				crystal *= 1 - unique * 6 / 16;
+				armourPiece *= 1 - unique * 9 / 16 / 3;
+				tonalztics *= 1 - unique / 16;
+			}
+		}
+		Map<String, Double> chances = new LinkedHashMap<>();
+		putIfPositive(chances, "Echo crystal", 1 - crystal);
+		for (String piece : SUNFIRE)
+		{
+			putIfPositive(chances, piece, 1 - armourPiece);
+		}
+		putIfPositive(chances, "Tonalztics of Ralos (uncharged)", 1 - tonalztics);
+		if (lastWaveCompleted >= 12)
+		{
+			chances.put("Smol Heredit", 1.0 / 200);
+		}
+		return chances;
+	}
+
+	// ---------------------------------------------------------------------------------------------------------
+	// Maggot King (wiki "Maggot King"): the pet per egg popped, by egg type; Open-stomach rolls the drop table
+	// ---------------------------------------------------------------------------------------------------------
+
+	static Map<String, Double> maggotEgg(int oneIn)
+	{
+		Map<String, Double> chances = new LinkedHashMap<>();
+		if (oneIn > 0)
+		{
+			chances.put("Maggot marquess", 1.0 / oneIn);
+		}
+		return chances;
+	}
+
+	static Map<String, Double> maggotStomach()
+	{
+		Map<String, Double> chances = new LinkedHashMap<>();
+		chances.put("Elder venator fang", 1.0 / 340);
+		chances.put("Crimson kisten", 1.0 / 520);
+		chances.put("Maggot marquess", 1.0 / 3500);
+		return chances;
+	}
+
+	// ---------------------------------------------------------------------------------------------------------
+
+	static double atLeastOnce(double p, int rolls)
+	{
+		return -Math.expm1(rolls * Math.log1p(-Math.min(p, 1 - 1e-12)));
+	}
+
+	private static void putIfPositive(Map<String, Double> chances, String item, double p)
+	{
+		if (p > 0)
+		{
+			chances.put(item, p);
+		}
+	}
+}

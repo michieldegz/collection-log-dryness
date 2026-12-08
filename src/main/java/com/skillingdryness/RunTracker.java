@@ -1,0 +1,365 @@
+package com.skillingdryness;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.IntUnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.NpcID;
+import net.runelite.api.gameval.VarPlayerID;
+import net.runelite.api.gameval.VarbitID;
+
+/**
+ * Follows the state of a run that reward chances depend on (raid points, deaths, waves, delve level, egg type) and
+ * turns it into chances with {@link RunRewards} when the reward arrives. Game state is read through functions so
+ * this stays testable; all calls happen on the client thread.
+ */
+class RunTracker
+{
+	static final String BARROWS = "barrows";
+	static final String COX = "cox";
+	static final String TOB = "tob";
+	static final String TOA = "toa";
+	static final String DOOM = "doom";
+	static final String FORTIS = "fortis";
+	static final String MAGGOT_EGG = "maggot_egg";
+	static final String MAGGOT_STOMACH = "maggot_stomach";
+
+	/** "Wave 'The Maiden of Sugadinti' (Hard Mode) complete!" (tob-point-tracker plugin). */
+	private static final Pattern TOB_WAVE = Pattern.compile("^Wave '.+' \\((\\w+) Mode\\) complete!");
+	/** "Congratulations - your raid is complete! Team size: 3 players Duration: 25:30 ..." (ChatCommandsPlugin). */
+	private static final Pattern COX_DURATION = Pattern.compile(
+		"Congratulations - your raid is complete!.*?Duration: ?([0-9:.]+)");
+	private static final Pattern TOA_COUNT = Pattern.compile("^Your completed Tombs of Amascut.*? count is: ?([\\d,]+)");
+	/** Fortis Colosseum (fortis-colosseum plugin): wave starts contain "Wave: N", completions "Wave N completed!". */
+	private static final Pattern FORTIS_WAVE_START = Pattern.compile("Wave: (\\d+)");
+	private static final Pattern FORTIS_WAVE_DONE = Pattern.compile("^Wave (\\d+) completed!");
+
+	/** Tombs of Amascut map regions (toa-points-tracker plugin): rooms where damage earns points. */
+	private static final Set<Integer> TOA_REGIONS = new HashSet<>(Arrays.asList(
+		14160, 14672, 15186, 15698, 14162, 14674, 15188, 15700, 14164, 14676, 15184, 15696));
+	/** Theatre of Blood rooms: Maiden, Bloat, Nylocas, Sotetseg (and maze), Xarpus, Verzik. */
+	private static final Set<Integer> TOB_REGIONS = new HashSet<>(Arrays.asList(
+		12613, 13125, 13122, 13123, 13379, 12612, 12611));
+	private static final int TOB_MAIDEN_REGION = 12613;
+
+	/** Damage multipliers for Tombs of Amascut points (wiki "Chest (Tombs of Amascut)"), Wardens by phase. */
+	private static final Map<Integer, Double> TOA_WARDEN_FACTORS = new HashMap<>();
+	private static final Map<Integer, Integer> MAGGOT_EGGS = new HashMap<>();
+
+	static
+	{
+		for (int id : new int[]{NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_RANGE,
+			NpcID.TOA_WARDEN_TUMEKEN_PHASE2_MAGE, NpcID.TOA_WARDEN_TUMEKEN_PHASE2_RANGE})
+		{
+			TOA_WARDEN_FACTORS.put(id, 2.0);
+		}
+		for (int id : new int[]{NpcID.TOA_WARDEN_ELIDINIS_PHASE3, NpcID.TOA_WARDEN_TUMEKEN_PHASE3,
+			NpcID.TOA_WARDEN_ELIDINIS_PHASE3_CHARGING, NpcID.TOA_WARDEN_TUMEKEN_PHASE3_CHARGING})
+		{
+			TOA_WARDEN_FACTORS.put(id, 2.5);
+		}
+		// Pet chance per egg popped (wiki "Maggot King")
+		MAGGOT_EGGS.put(ItemID.MAGGOT_EGG, 3000);
+		MAGGOT_EGGS.put(ItemID.SICKLY_MAGGOT_EGG, 2500);
+		MAGGOT_EGGS.put(ItemID.WARM_MAGGOT_EGG, 1250);
+		MAGGOT_EGGS.put(ItemID.PULSATING_MAGGOT_EGG, 500);
+		MAGGOT_EGGS.put(ItemID.WRIGGLING_MAGGOT_EGG, 10);
+		MAGGOT_EGGS.put(ItemID.WRITHING_MAGGOT_EGG, 2);
+	}
+
+	private boolean tobHard;
+	private boolean tobEntry;
+	private int tobDeaths;
+	private int lastRegion = -1;
+
+	private int coxDurationSec = -1;
+
+	private double toaTotalPoints = 5000;
+	private double toaRoomPoints;
+	private long toaCompletions;
+	private int[] toaMetadata;
+
+	private int fortisWaveStarted;
+	private int fortisWaveCompleted;
+
+	private int doomLevel;
+	private int eggOneIn;
+
+	void reset()
+	{
+		tobHard = false;
+		tobEntry = false;
+		tobDeaths = 0;
+		coxDurationSec = -1;
+		resetToa();
+		fortisWaveStarted = 0;
+		fortisWaveCompleted = 0;
+		doomLevel = 0;
+		eggOneIn = 0;
+	}
+
+	private void resetToa()
+	{
+		toaTotalPoints = 5000;
+		toaRoomPoints = 0;
+		toaMetadata = null;
+	}
+
+	/** A game message, tags removed. */
+	void onChat(String message)
+	{
+		Matcher tob = TOB_WAVE.matcher(message);
+		if (tob.find())
+		{
+			tobHard = tob.group(1).equalsIgnoreCase("Hard");
+			tobEntry = tob.group(1).equalsIgnoreCase("Entry");
+		}
+		Matcher cox = COX_DURATION.matcher(message);
+		if (cox.find())
+		{
+			coxDurationSec = seconds(cox.group(1));
+		}
+		Matcher toaCount = TOA_COUNT.matcher(message);
+		if (toaCount.find())
+		{
+			toaCompletions = Long.parseLong(toaCount.group(1).replace(",", ""));
+		}
+		if (message.startsWith("You enter the Tombs of Amascut"))
+		{
+			resetToa();
+		}
+		else if (message.startsWith("Challenge complete"))
+		{
+			toaTotalPoints = Math.min(69_000, toaTotalPoints + Math.min(20_000, toaRoomPoints));
+			toaRoomPoints = 0;
+		}
+		else if (message.startsWith("Your party failed to complete"))
+		{
+			toaRoomPoints = 0;
+		}
+		else if (message.startsWith("You have died") && lastRegion >= 0 && TOA_REGIONS.contains(lastRegion))
+		{
+			toaTotalPoints = Math.max(0, toaTotalPoints - Math.max(0.2 * toaTotalPoints, 1000));
+		}
+		if (message.contains("Sol Heredit jumps down from his seat"))
+		{
+			fortisWaveStarted = 12;
+		}
+		else
+		{
+			Matcher start = FORTIS_WAVE_START.matcher(message);
+			if (start.find())
+			{
+				fortisWaveStarted = Integer.parseInt(start.group(1));
+			}
+		}
+		Matcher done = FORTIS_WAVE_DONE.matcher(message);
+		if (done.find())
+		{
+			fortisWaveCompleted = Math.max(fortisWaveCompleted, Integer.parseInt(done.group(1)));
+		}
+	}
+
+	/** The player's map region, every tick. A new Theatre of Blood run starts in the Maiden's room. */
+	void onRegion(int region)
+	{
+		if (region == TOB_MAIDEN_REGION && lastRegion != TOB_MAIDEN_REGION && !TOB_REGIONS.contains(lastRegion))
+		{
+			tobDeaths = 0;
+		}
+		lastRegion = region;
+	}
+
+	void onLocalPlayerDeath()
+	{
+		if (TOB_REGIONS.contains(lastRegion))
+		{
+			tobDeaths++;
+		}
+	}
+
+	/** A hitsplat the player dealt to an NPC: in the Tombs of Amascut damage earns room points. */
+	void onOwnHit(int npcId, String npcName, int amount)
+	{
+		if (amount <= 0 || !TOA_REGIONS.contains(lastRegion))
+		{
+			return;
+		}
+		toaRoomPoints += amount * toaFactor(npcId, npcName == null ? "" : npcName);
+	}
+
+	static double toaFactor(int npcId, String name)
+	{
+		Double warden = TOA_WARDEN_FACTORS.get(npcId);
+		if (warden != null)
+		{
+			return warden;
+		}
+		String n = name.toLowerCase(java.util.Locale.ROOT);
+		if (n.contains("warden") || n.equals("core") || n.contains("energy siphon") || n.equals("boulder"))
+		{
+			return 0;
+		}
+		if (n.contains("baboon"))
+		{
+			return 1.2;
+		}
+		if (n.equals("ba-ba"))
+		{
+			return 2.0;
+		}
+		if (n.startsWith("zebak"))
+		{
+			return 1.5;
+		}
+		if (n.contains("scarab"))
+		{
+			return 0.5;
+		}
+		if (n.contains("het's seal"))
+		{
+			return 2.5;
+		}
+		if (n.equals("obelisk"))
+		{
+			return 1.5;
+		}
+		return 1.0;
+	}
+
+	/** Loot Tracker metadata of an event, before it is rolled: Tombs of Amascut and Doom of Mokhaiotl use it. */
+	void onLootMetadata(String event, Object metadata)
+	{
+		if ("Tombs of Amascut".equals(event) && metadata instanceof int[] && ((int[]) metadata).length >= 2)
+		{
+			toaMetadata = (int[]) metadata;
+		}
+		else if ("Doom of Mokhaiotl".equals(event) && metadata instanceof Integer)
+		{
+			doomLevel = (Integer) metadata;
+		}
+	}
+
+	/** After a reward was rolled: its run is over. */
+	void onRewardRolled(String model)
+	{
+		switch (model)
+		{
+			case TOB:
+				tobDeaths = 0;
+				break;
+			case COX:
+				coxDurationSec = -1;
+				break;
+			case TOA:
+				resetToa();
+				break;
+			case FORTIS:
+				fortisWaveStarted = 0;
+				fortisWaveCompleted = 0;
+				break;
+			case DOOM:
+				doomLevel = 0;
+				break;
+			default:
+				break;
+		}
+	}
+
+	/** Popping a maggot egg: returns false for other items. */
+	boolean onEggPopped(int itemId)
+	{
+		Integer oneIn = MAGGOT_EGGS.get(itemId);
+		eggOneIn = oneIn == null ? 0 : oneIn;
+		return oneIn != null;
+	}
+
+	/**
+	 * Chances for a model right now.
+	 *
+	 * @param varbit reads a varbit, {@code varp} a varp
+	 * @param owned  items the player has in their collection log
+	 */
+	Map<String, Double> chances(String model, IntUnaryOperator varbit, IntUnaryOperator varp, Set<String> owned)
+	{
+		switch (model)
+		{
+			case BARROWS:
+			{
+				Set<String> killed = new LinkedHashSet<>();
+				int[] flags = {VarbitID.BARROWS_KILLED_AHRIM, VarbitID.BARROWS_KILLED_DHAROK,
+					VarbitID.BARROWS_KILLED_GUTHAN, VarbitID.BARROWS_KILLED_KARIL, VarbitID.BARROWS_KILLED_TORAG,
+					VarbitID.BARROWS_KILLED_VERAC};
+				for (int i = 0; i < flags.length; i++)
+				{
+					if (varbit.applyAsInt(flags[i]) > 0)
+					{
+						killed.add(RunRewards.BROTHERS.get(i));
+					}
+				}
+				return RunRewards.barrows(killed, varbit.applyAsInt(VarbitID.BARROWS_KILLED_MONSTER));
+			}
+			case COX:
+				return RunRewards.cox(varbit.applyAsInt(VarbitID.RAIDS_CLIENT_PARTYSCORE),
+					varp.applyAsInt(VarPlayerID.RAIDS_PLAYERSCORE), varbit.applyAsInt(VarbitID.RAIDS_CHALLENGE_MODE) > 0,
+					varbit.applyAsInt(VarbitID.RAIDS_CLIENT_PARTYSIZE), coxDurationSec);
+			case TOB:
+			{
+				if (tobEntry)
+				{
+					return Collections.emptyMap();
+				}
+				int team = 0;
+				for (int id : new int[]{VarbitID.TOB_CLIENT_P0, VarbitID.TOB_CLIENT_P1, VarbitID.TOB_CLIENT_P2,
+					VarbitID.TOB_CLIENT_P3, VarbitID.TOB_CLIENT_P4})
+				{
+					if (varbit.applyAsInt(id) > 0)
+					{
+						team++;
+					}
+				}
+				return RunRewards.tob(tobHard, Math.max(1, team), tobDeaths);
+			}
+			case TOA:
+			{
+				int raidLevel = toaMetadata != null ? toaMetadata[0] : varbit.applyAsInt(VarbitID.TOA_CLIENT_RAID_LEVEL);
+				int team = toaMetadata != null ? toaMetadata[1] : 1;
+				// Room points of a room that didn't print "Challenge complete" yet (the Wardens) still count
+				double points = Math.min(69_000, toaTotalPoints + Math.min(20_000, toaRoomPoints)) - 5000;
+				return RunRewards.toa(raidLevel, team, points, toaCompletions, owned);
+			}
+			case DOOM:
+				return RunRewards.doom(doomLevel);
+			case FORTIS:
+			{
+				// Claiming after Sol Heredit (wave 12) is only possible once he is defeated
+				int last = fortisWaveStarted >= 12 ? 12 : fortisWaveCompleted;
+				return RunRewards.fortis(last);
+			}
+			case MAGGOT_EGG:
+				return RunRewards.maggotEgg(eggOneIn);
+			case MAGGOT_STOMACH:
+				return RunRewards.maggotStomach();
+			default:
+				return Collections.emptyMap();
+		}
+	}
+
+	static int seconds(String duration)
+	{
+		String[] parts = duration.split("\\.")[0].split(":");
+		int total = 0;
+		for (String part : parts)
+		{
+			total = total * 60 + Integer.parseInt(part);
+		}
+		return total;
+	}
+}

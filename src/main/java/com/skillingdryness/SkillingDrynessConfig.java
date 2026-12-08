@@ -112,4 +112,16 @@ public interface SkillingDrynessConfig extends Config
 	{
 		return true;
 	}
+
+	@ConfigItem(
+		keyName = "catchUpFromCounts",
+		name = "Add missed rolls from game counts",
+		description = "When the game shows a kill, lap or chest count that is higher than what is tracked (e.g. kills "
+			+ "from before you installed the plugin, or on mobile), add the difference as earlier rolls",
+		position = 10
+	)
+	default boolean catchUpFromCounts()
+	{
+		return true;
+	}
 }

@@ -38,6 +38,13 @@ public class TriggerDefinition
 	 * item (at one of the rates), for the panel and for entering earlier rolls.
 	 */
 	public Integer varbit;
+	/**
+	 * For chances that come from the run itself (Barrows brothers killed, raid points, delve level): the name of the
+	 * model the plugin computes them with when the roll happens. {@link #rolls} lists the items (at typical rates).
+	 * With {@link #loot} the roll happens on that Loot Tracker event; without it the plugin starts it (e.g. popping
+	 * a maggot egg).
+	 */
+	public String computed;
 	public java.util.Map<String, java.util.Map<String, RollDefinition>> rollsByVarbit;
 	/**
 	 * For pattern triggers: only fire when one of these items entered the inventory recently. Picks the right crop
