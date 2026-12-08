@@ -24,8 +24,8 @@ A collapsible tree in the sidebar, like the collection log's tabs:
 - **Group** (Bosses, Clues, Minigames, Skilling, Slayer, Sailing, Other) → **source** (e.g. Mining, Cerberus) →
   **item** → the **activities** your rolls came from (ores, monsters, chests...), each with its own chance and %.
 - **Order:** the groups and sources your last kill or action rolled for are on top (specific pages such as Slayer
-  or a boss before Miscellaneous), then the driest; items within a source are driest first. Auto-expand opens the
-  current group and source, but never reopens what you collapsed yourself.
+  or a boss before Miscellaneous), then the driest; items within a source are driest first. "Open what you're working on" opens
+  the current group and source, but never reopens what you collapsed yourself.
 - **Hidden items:** items already in your collection log are hidden once you've opened their page in the collection
   log, and as soon as you get one. You can turn that off in the settings.
 - **Right-click an item to:**

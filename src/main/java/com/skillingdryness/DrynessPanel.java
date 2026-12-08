@@ -147,7 +147,7 @@ class DrynessPanel extends PluginPanel
 
 		JPanel buttons = new JPanel(new GridLayout(1, 3, 4, 0));
 		buttons.add(button("Expand", "Expand everything", actions::expandAll));
-		buttons.add(button("Collapse", "Collapse everything. Auto-expand won't reopen them until you open them again",
+		buttons.add(button("Collapse", "Collapse everything. \"Open what you're working on\" won't reopen them until you open them again",
 			actions::collapseAll));
 		buttons.add(button("Import…", "Import earlier kill counts from the Loot Tracker and your collection log",
 			actions::importCounts));

@@ -12,7 +12,7 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | # | What's unsure | How to test | Expected | If not, send |
 |---|---|---|---|---|
 | A1 ✅ | Reading owned items from the collection log | Open a few clog pages (e.g. Slayer, Amoxliatl) | Items you have (Frozen tear, Adamant boots, Long bone, Tea flask) disappear from the panel | Which item, which page |
-| A2 ✅ | Reading kill counts from clog page headers | Open a boss page (e.g. Brutus) | A chat line adds the earlier kills for items you don't have (10 or more); with "Add missed rolls" off they appear in Import… instead | The exact header text on that page |
+| A2 ✅ | Reading kill counts from clog page headers | Open a boss page (e.g. Brutus) | A chat line adds the earlier kills for items you don't have (10 or more); with "Fill in earlier kills from game counts" off they appear in Import… instead | The exact header text on that page |
 | A3 ✅ | Kill-count chat messages | Kill a boss | Its count is known: earlier kills are added as in A2, and Import… offers nothing extra | The exact chat message |
 | A4 ✅ | Importing from the Loot Tracker | Import… | Sensible counts; items you own unticked | A screenshot of the list |
 | A5 ✅ | Panel layout with the real fonts | Open the panel, expand everything | Nothing cut off; long names wrap; % right of headers | Screenshot |
@@ -112,7 +112,7 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | E22 | Collection log overlay | Turn on "Dryness on collection log slots", open a log page | % (or x rate) on slots you don't have, coloured white/orange/red like the panel; nothing on owned slots or on someone else's log |
 | E23 | Report a problem | Right-click an item, "Report a problem with this item (opens GitHub)…" | Browser opens a new GitHub issue with the item filled in |
 | E24 | Shipwreck salvage | Salvage a shipwreck yourself ("You reel in some salvage.") | Soup +1 per salvage at that wreck's rate; nothing for "watching your crew work" |
-| E25 | Compact panel | Turn on "Compact panel" | One line per item, % on the right; hovering shows rolls and x rate; nothing cut off |
+| E25 | Compact panel | Turn on "Compact panel" | One line per item, % on the right; hovering shows rolls, ~1/N and the %; nothing cut off |
 | E11 | Special worlds | Play on a Leagues/Deadman world | Nothing counts |
 | E26 | Big-search | Big-search the Wintertodt cart, the Tempoross pool or the Rewards Guardian | Their items +5 rolls (one per "You found some loot:" line) |
 | E27 | Outfit order | Wintertodt cart without the Pyromancer garb | Only the garb gets a roll; after the garb, only the hood |

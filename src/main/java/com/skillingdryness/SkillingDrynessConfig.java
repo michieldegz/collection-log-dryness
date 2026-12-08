@@ -66,7 +66,7 @@ public interface SkillingDrynessConfig extends Config
 
 	@ConfigItem(
 		keyName = "chatMinOneIn",
-		name = "Only for items rarer than 1 in",
+		name = "Only for drops of 1 in ... or rarer",
 		description = "Post the drop message only for items with a rate of 1 in this many or rarer (50: not for a 1 in 20 drop)",
 		position = 2,
 		section = chatSection
@@ -79,7 +79,7 @@ public interface SkillingDrynessConfig extends Config
 
 	@ConfigItem(
 		keyName = "showUnrolled",
-		name = "Show items without rolls",
+		name = "List items you haven't tried for yet",
 		description = "List items you have not rolled for yet in the side panel",
 		position = 3,
 		section = panelSection
@@ -104,7 +104,7 @@ public interface SkillingDrynessConfig extends Config
 
 	@ConfigItem(
 		keyName = "autoExpand",
-		name = "Auto-expand active source",
+		name = "Open what you're working on",
 		description = "Expand a source in the side panel when you roll for it",
 		position = 4,
 		section = panelSection
@@ -142,7 +142,7 @@ public interface SkillingDrynessConfig extends Config
 
 	@ConfigItem(
 		keyName = "checkInCollectionLog",
-		name = "Dryness when you Check a log item",
+		name = "Dryness on right-click > Check in the log",
 		description = "When you Check an item in the collection log, post how dry you are on it",
 		position = 4,
 		section = chatSection
@@ -154,7 +154,7 @@ public interface SkillingDrynessConfig extends Config
 
 	@ConfigItem(
 		keyName = "catchUpFromCounts",
-		name = "Add missed rolls from game counts",
+		name = "Fill in earlier kills from game counts",
 		description = "When the game shows a kill, lap, chest or clue count that is higher than what is tracked (from "
 			+ "before you installed the plugin, or on mobile), add the difference as earlier rolls. Only for items the "
 			+ "collection log shows you don't have. Skilling without a count can't be filled in; run rewards, group-boss "
@@ -193,7 +193,7 @@ public interface SkillingDrynessConfig extends Config
 
 	@ConfigItem(
 		keyName = "compactMode",
-		name = "Compact panel",
+		name = "Compact panel (one line per item)",
 		description = "One line per item with the % on the right (rolls and rate in the tooltip), no explanation",
 		position = 1,
 		section = panelSection
