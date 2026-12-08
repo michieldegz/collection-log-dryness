@@ -249,6 +249,11 @@ public class DrynessTracker
 
 	/** A check-health click must be followed by its XP drop within this many ticks (allows walking to the patch). */
 	private static final int MENU_XP_WINDOW = 30;
+	/**
+	 * A continuous action (Ascension rocks, the engorged bloodwood) can go a while between successes: it ends on the
+	 * next click, or after this long without one (an Ascension rock lasts 295 ticks).
+	 */
+	private static final int CONTINUOUS_IDLE = 100;
 	/** At 200m, repeated clicks on one object within this many ticks are one action. */
 	private static final int MAXED_CLICK_WINDOW = 4;
 	private final Map<String, Integer> maxedClicks = new HashMap<>();
@@ -638,15 +643,32 @@ public class DrynessTracker
 	 *
 	 * @return true if this changed anything
 	 */
+	/** As read from the collection log. */
 	public boolean updateOwned(String item, boolean has)
+	{
+		return updateOwned(item, has, true);
+	}
+
+	/**
+	 * @param fromLog read from the collection log itself (not the player's own Mark as in my collection log): only
+	 *                then can a slot that showed missing and now shows owned mean a drop that wasn't seen
+	 */
+	public boolean updateOwned(String item, boolean has, boolean fromLog)
 	{
 		String name = canonicalName(item);
 		if (name == null)
 		{
 			return false;
 		}
+		if (!fromLog && !has)
+		{
+			// Un-marked by hand: the log's own state is unknown again, so its next read can't end a streak
+			boolean was = owned.remove(name);
+			return logSeen.remove(name) || was;
+		}
 		boolean newlySeen = logSeen.add(name);
-		if (has && !newlySeen && !owned.contains(name))
+		Integer lastObtain = lastObtainTick.get(key(name));
+		if (fromLog && has && !newlySeen && !owned.contains(name) && lastObtain == null)
 		{
 			// Seen missing before, owned now, with no drop seen (got on mobile, or the message was off): the streak
 			// ended somewhere since; start a new one rather than count the old rolls as still dry
@@ -1159,7 +1181,8 @@ public class DrynessTracker
 				p.xpSeen = true;
 				p.lastTick = tick;
 			}
-			else if (tick - p.lastTick <= MENU_XP_WINDOW)
+			else if (tick - p.lastTick <= (Boolean.TRUE.equals(p.trigger.definition.continuous) ? CONTINUOUS_IDLE
+				: MENU_XP_WINDOW))
 			{
 				applyRolls(p.trigger, 1, tick, levels, rolled);
 				if (Boolean.TRUE.equals(p.trigger.definition.continuous))
@@ -1304,7 +1327,8 @@ public class DrynessTracker
 		pendingActions.removeIf(p -> Boolean.TRUE.equals(p.trigger.definition.whenEmptied)
 			? tick - p.lastTick > HARVEST_IDLE_TIMEOUT
 			: tick - p.lastTick > (p.trigger.definition.gainsAny != null ? GAIN_WINDOW
-				: p.trigger.definition.consumes != null ? CONSUME_WINDOW : MENU_XP_WINDOW));
+				: p.trigger.definition.consumes != null ? CONSUME_WINDOW
+				: Boolean.TRUE.equals(p.trigger.definition.continuous) ? CONTINUOUS_IDLE : MENU_XP_WINDOW));
 	}
 
 	private void startEvent()

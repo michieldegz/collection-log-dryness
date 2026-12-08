@@ -373,12 +373,26 @@ public class Batch2FixesTest
 	public void aDropSeenOnlyInTheCollectionLogEndsTheStreak() throws Exception
 	{
 		DrynessTracker t = tracker();
-		t.updateOwned("Quetzin", false);
+		t.updateOwned("Quetzin", false, true);
 		t.handleLoot("Hunters' loot sack (expert)", 1, 1, new TestLevels());
 		// Got it on mobile: the log now shows it
-		t.updateOwned("Quetzin", true);
+		t.updateOwned("Quetzin", true, true);
 		assertEquals(0, t.progressFor("Quetzin").rolls);
 		assertEquals(java.util.Collections.singletonList(1L), t.progressFor("Quetzin").history);
+	}
+
+	@Test
+	public void markingAnItemByHandKeepsItsRolls() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.updateOwned("Quetzin", false, true);
+		t.handleLoot("Hunters' loot sack (expert)", 1, 1, new TestLevels());
+		t.updateOwned("Quetzin", true, false);
+		t.updateOwned("Quetzin", false, false);
+		assertEquals(1, t.progressFor("Quetzin").rolls);
+		// The log read after an un-mark doesn't end the streak either
+		t.updateOwned("Quetzin", true, true);
+		assertEquals(1, t.progressFor("Quetzin").rolls);
 	}
 
 	@Test

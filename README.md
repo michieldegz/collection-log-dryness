@@ -124,6 +124,8 @@ settings).
   - Group bosses use your share of the damage. Zalcano isn't scaled, so in a team its rates are overstated. Theatre
     of Blood and Tombs of Amascut points are estimates.
   - Barracuda paint is rolled at every Marlin-rank completion; the target time isn't checked.
+  - Ascension rocks, the engorged bloodwood tree, stealing valuables and goat hunting count one roll per XP drop; at
+    200m experience there are no XP drops, so they count one roll per click.
   - Clue rates are converted from per draw to per casket.
   - The Hallowed Sepulchre lockpick uses the floor from the floor-completion messages (floor 5 when the plugin
     started mid-run).

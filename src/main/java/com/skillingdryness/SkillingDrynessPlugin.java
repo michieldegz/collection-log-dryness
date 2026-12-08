@@ -1729,6 +1729,8 @@ public class SkillingDrynessPlugin extends Plugin
 	@Subscribe
 	public void onNpcSpawned(NpcSpawned event)
 	{
+		// The index belongs to a new NPC now
+		damageOn.remove(event.getNpc().getIndex());
 		countedWithoutLoot.remove(event.getNpc().getIndex());
 	}
 
@@ -1750,7 +1752,8 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			// Who hit it decides whose kill it is: ironmen get no credit once anyone else hit it, others only
 			// get the drop if they did the most damage
-			long[] d = damageOn.computeIfAbsent(((NPC) event.getActor()).getIndex(), k -> new long[3]);
+			long[] d = damageOn.computeIfAbsent(((NPC) event.getActor()).getIndex(), k -> new long[4]);
+			d[3] = client.getTickCount();
 			if (event.getHitsplat().isMine())
 			{
 				d[0] += event.getHitsplat().getAmount();
@@ -2015,7 +2018,8 @@ public class SkillingDrynessPlugin extends Plugin
 			araxxorGoneTick = -1;
 		}
 		engaged.values().removeIf(t -> tick - t > ENGAGED_WINDOW);
-		damageOn.keySet().removeIf(index -> !engaged.containsKey(index));
+		// By anyone's last hit, so damage others did before the player's first hit still counts
+		damageOn.values().removeIf(d -> tick - d[3] > ENGAGED_WINDOW);
 		countedWithoutLoot.values().removeIf(t -> tick - t > 100);
 		lootedRecently.values().removeIf(t -> tick - t > LOOT_BEFORE_DEATH_WINDOW);
 	}
@@ -2302,7 +2306,8 @@ public class SkillingDrynessPlugin extends Plugin
 			String name = itemName(child.getItemId());
 			if (tracker.isTracked(name))
 			{
-				changed |= tracker.updateOwned(name, child.getOpacity() == 0);
+				// A drop still waiting for its roll is recorded by that path, not as one seen only in the log
+				changed |= tracker.updateOwned(name, child.getOpacity() == 0, !pendingClogItems.contains(name));
 			}
 		}
 		if (changed)
@@ -2612,7 +2617,8 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			clientThread.invoke(() ->
 			{
-				if (tracker != null && tracker.updateOwned(item, owned))
+				// Marked by hand in the panel: not a collection log read
+				if (tracker != null && tracker.updateOwned(item, owned, false))
 				{
 					changed();
 				}

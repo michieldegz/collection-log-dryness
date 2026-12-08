@@ -58,6 +58,9 @@ class RunTracker
 
 	/** Group bosses whose uniques scale with the player's share of the damage, by NPC name -> fight. */
 	private static final Map<String, String> CONTRIBUTION_FIGHTS = new HashMap<>();
+	/** NPCs whose damage counts towards a fight but that come and go during it. */
+	private static final Set<String> FIGHT_PARTS = new HashSet<>(Arrays.asList("hueycoatl body", "hueycoatl tail",
+		"hueycoatl tail (broken)", "fumus", "umbra", "cruor", "glacies"));
 
 	static
 	{
@@ -424,6 +427,11 @@ class RunTracker
 
 	void onBossGone(String npcName)
 	{
+		if (npcName != null && FIGHT_PARTS.contains(npcName.toLowerCase(java.util.Locale.ROOT)))
+		{
+			// A body segment moving away or a minion leaving isn't the boss leaving
+			return;
+		}
 		String fight = npcName == null ? null : CONTRIBUTION_FIGHTS.get(npcName.toLowerCase(java.util.Locale.ROOT));
 		if (fight != null && !fightEnded.containsKey(fight))
 		{
