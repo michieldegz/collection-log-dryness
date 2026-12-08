@@ -458,6 +458,69 @@
     }
    ],
    "note": "Open-stomach rolls the uniques; Take-eggs trades them for eggs, each popped for a pet chance by egg type."
+  },
+  {
+   "id": "the_fractured_archive",
+   "name": "The Fractured Archive",
+   "category": "Boss",
+   "items": [
+    "Rondache",
+    "Zorya's tome (uncharged)",
+    "Horn of Bran",
+    "Ascension crossbows",
+    "Obligator (uncharged)",
+    "Orion",
+    "Archivist's folio (inert)",
+    "Fragment of whispering wind",
+    "Fragment of burning fire",
+    "Fragment of deep water",
+    "Fragment of living earth"
+   ],
+   "triggers": [
+    {
+     "loot": "Fractured Archive",
+     "computed": "tfa",
+     "label": "The Fractured Archive",
+     "rolls": {
+      "Rondache": {
+       "oneIn": 51
+      },
+      "Zorya's tome (uncharged)": {
+       "oneIn": 63.75
+      },
+      "Horn of Bran": {
+       "oneIn": 85
+      },
+      "Ascension crossbows": {
+       "oneIn": 127.5
+      },
+      "Obligator (uncharged)": {
+       "oneIn": 255
+      },
+      "Orion": {
+       "oneIn": 750
+      },
+      "Archivist's folio (inert)": {
+       "oneIn": 15
+      },
+      "Fragment of whispering wind": {
+       "oneIn": 56
+      },
+      "Fragment of burning fire": {
+       "oneIn": 56
+      },
+      "Fragment of deep water": {
+       "oneIn": 56
+      },
+      "Fragment of living earth": {
+       "oneIn": 56
+      }
+     },
+     "verified": false,
+     "note": "Chances from the raid: team size (varbits TFA_CLIENT_P0-P7) and your share of the damage (no varbit shows the 700 points, which go by damage). Team unique chance 1/17 (1-2 players) to 1/7.5 (8), yours by your share; weights Rondache 5, Zorya's tome 4, Horn of Bran 3, Ascension crossbows 2, Obligator 1 of 15; Orion 1/750; folio 1/15 until you have one; a fragment 1/14, always one you don't have (wiki 'Chest (The Fractured Archive)', November 2026). Deaths aren't modelled (their effect isn't known). Rates shown: a duo with an even split."
+    }
+   ],
+   "note": "Each raid is rolled at the chances of that raid. Rates shown are for a duo with an even split."
   }
  ]
 }

@@ -454,6 +454,93 @@ final class RunRewards
 	}
 
 	// ---------------------------------------------------------------------------------------------------------
+	// Stone chest, House on the Hill (Mod Ash on the wiki: 1/3 a note per 100 numulites); the notes come in item
+	// order, so only the first one the player doesn't have can drop
+	// ---------------------------------------------------------------------------------------------------------
+
+	static final List<String> FOSSIL_NOTES = Arrays.asList("Scribbled note", "Partial note", "Ancient note",
+		"Ancient writings", "Experimental note", "Paragraph of text", "Musty smelling note", "Hastily scrawled note",
+		"Old writing", "Short note");
+
+	static Map<String, Double> houseOnTheHill(Set<String> owned)
+	{
+		Map<String, Double> chances = new LinkedHashMap<>();
+		for (String note : FOSSIL_NOTES)
+		{
+			if (!owned.contains(note))
+			{
+				chances.put(note, 1.0 / 3);
+				break;
+			}
+		}
+		return chances;
+	}
+
+	// ---------------------------------------------------------------------------------------------------------
+	// The Fractured Archive (wiki "Chest (The Fractured Archive)", November 2026): the team's unique chance by team
+	// size, yours by your share of the 700 points (damage); weights out of 15; Orion 1/750; the folio 1/15 until
+	// you have one; a fragment 1/14, always one you don't have yet
+	// ---------------------------------------------------------------------------------------------------------
+
+	private static final double[] TFA_TEAM_RATE = {1 / 17.0, 1 / 17.0, 1 / 12.5, 1 / 10.5, 1 / 9.5, 1 / 8.5, 1 / 8.0,
+		1 / 7.5};
+	private static final Map<String, Integer> TFA_WEIGHTS = new LinkedHashMap<>();
+	static final List<String> TFA_FRAGMENTS = Arrays.asList("Fragment of whispering wind", "Fragment of burning fire",
+		"Fragment of deep water", "Fragment of living earth");
+
+	static
+	{
+		TFA_WEIGHTS.put("Rondache", 5);
+		TFA_WEIGHTS.put("Zorya's tome (uncharged)", 4);
+		TFA_WEIGHTS.put("Horn of Bran", 3);
+		TFA_WEIGHTS.put("Ascension crossbows", 2);
+		TFA_WEIGHTS.put("Obligator (uncharged)", 1);
+	}
+
+	/**
+	 * @param share your share of the team's damage, 0-1 (1 when solo)
+	 */
+	static Map<String, Double> tfa(int teamSize, double share, Set<String> owned)
+	{
+		Map<String, Double> chances = new LinkedHashMap<>();
+		if (share <= 0)
+		{
+			return chances;
+		}
+		int n = Math.max(1, Math.min(8, teamSize));
+		double unique = TFA_TEAM_RATE[n - 1] * Math.min(1, share);
+		for (Map.Entry<String, Integer> e : TFA_WEIGHTS.entrySet())
+		{
+			chances.put(e.getKey(), unique * e.getValue() / 15);
+		}
+		chances.put("Orion", 1.0 / 750);
+		if (!owned.contains("Archivist's folio (inert)"))
+		{
+			chances.put("Archivist's folio (inert)", 1.0 / 15);
+		}
+		int missing = 0;
+		for (String f : TFA_FRAGMENTS)
+		{
+			if (!owned.contains(f))
+			{
+				missing++;
+			}
+		}
+		for (String f : TFA_FRAGMENTS)
+		{
+			if (missing == 0)
+			{
+				chances.put(f, 1.0 / 56);
+			}
+			else if (!owned.contains(f))
+			{
+				chances.put(f, 1.0 / 14 / missing);
+			}
+		}
+		return chances;
+	}
+
+	// ---------------------------------------------------------------------------------------------------------
 
 	static double atLeastOnce(double p, int rolls)
 	{

@@ -48,6 +48,12 @@ public class DrynessTracker
 			return 0;
 		}
 
+		/** The player's share of the damage on this boss in the fight just finished, 0-1; 1 if unknown. */
+		default double contribution(String npc)
+		{
+			return 1;
+		}
+
 		/** Chance per item for a computed model (e.g. "barrows"), from the current run; null or empty if unknown. */
 		default Map<String, Double> computedChances(String model)
 		{
@@ -1122,12 +1128,36 @@ public class DrynessTracker
 			}
 			return rolls;
 		}
-		if (d.varbit == null || d.rollsByVarbit == null)
+		Map<String, RollDefinition> rolls = d.rolls;
+		if (d.varbit != null && d.rollsByVarbit != null)
 		{
-			return d.rolls;
+			rolls = d.rollsByVarbit.get(String.valueOf(levels.varbit(d.varbit)));
+			if (rolls == null)
+			{
+				return Collections.emptyMap();
+			}
 		}
-		Map<String, RollDefinition> rolls = d.rollsByVarbit.get(String.valueOf(levels.varbit(d.varbit)));
-		return rolls == null ? Collections.emptyMap() : rolls;
+		if (d.contributionItems != null && d.npc != null)
+		{
+			double share = Math.max(0, Math.min(1, levels.contribution(d.npc)));
+			if (share < 1)
+			{
+				Map<String, RollDefinition> scaled = new LinkedHashMap<>(rolls);
+				for (String item : d.contributionItems)
+				{
+					RollDefinition r = rolls.get(item);
+					if (r != null && r.oneIn != null)
+					{
+						RollDefinition s = new RollDefinition();
+						// No share at all: no chance (e.g. no damage dealt)
+						s.oneIn = share <= 0 ? Double.POSITIVE_INFINITY : r.oneIn / share;
+						scaled.put(item, s);
+					}
+				}
+				rolls = scaled;
+			}
+		}
+		return rolls;
 	}
 
 	private void applyRolls(CompiledTrigger trigger, int count, int tick, Levels levels,

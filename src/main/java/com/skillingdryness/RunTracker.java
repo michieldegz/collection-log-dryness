@@ -30,6 +30,26 @@ class RunTracker
 	static final String FORTIS = "fortis";
 	static final String MAGGOT_EGG = "maggot_egg";
 	static final String MAGGOT_STOMACH = "maggot_stomach";
+	static final String HOUSE_ON_THE_HILL = "house_on_the_hill";
+	static final String TFA = "tfa";
+
+	/** Group bosses whose uniques scale with the player's share of the damage, by NPC name -> fight. */
+	private static final Map<String, String> CONTRIBUTION_FIGHTS = new HashMap<>();
+
+	static
+	{
+		CONTRIBUTION_FIGHTS.put("nex", "nex");
+		CONTRIBUTION_FIGHTS.put("the nightmare", "the nightmare");
+		CONTRIBUTION_FIGHTS.put("the hueycoatl", "the hueycoatl");
+		// Both Titans together: the share is of the damage to the Titans
+		CONTRIBUTION_FIGHTS.put("branda the fire queen", "royal titans");
+		CONTRIBUTION_FIGHTS.put("eldric the ice king", "royal titans");
+	}
+
+	/** Fight -> {own damage, all damage}. */
+	private final Map<String, long[]> fightDamage = new HashMap<>();
+	/** The Fractured Archive: own and all damage on NPCs during the raid. */
+	private final long[] tfaDamage = new long[2];
 
 	/** "Wave 'The Maiden of Sugadinti' (Hard Mode) complete!" (tob-point-tracker plugin). */
 	private static final Pattern TOB_WAVE = Pattern.compile("^Wave '.+' \\((\\w+) Mode\\) complete!");
@@ -94,6 +114,9 @@ class RunTracker
 
 	void reset()
 	{
+		fightDamage.clear();
+		tfaDamage[0] = 0;
+		tfaDamage[1] = 0;
 		tobHard = false;
 		tobEntry = false;
 		tobDeaths = 0;
@@ -198,6 +221,56 @@ class RunTracker
 		}
 	}
 
+	/**
+	 * Any hitsplat on an NPC, the player's or another player's: group bosses' uniques and Fractured Archive points
+	 * go by the share of the damage.
+	 *
+	 * @param inFractured whether the player is in a Fractured Archive raid
+	 */
+	void onHit(String npcName, int amount, boolean mine, boolean inFractured)
+	{
+		if (amount <= 0 || npcName == null)
+		{
+			return;
+		}
+		String fight = CONTRIBUTION_FIGHTS.get(npcName.toLowerCase(java.util.Locale.ROOT));
+		if (fight != null)
+		{
+			long[] d = fightDamage.computeIfAbsent(fight, k -> new long[2]);
+			d[1] += amount;
+			if (mine)
+			{
+				d[0] += amount;
+			}
+		}
+		if (inFractured)
+		{
+			tfaDamage[1] += amount;
+			if (mine)
+			{
+				tfaDamage[0] += amount;
+			}
+		}
+	}
+
+	/** The player's share of the damage of the fight with this boss; 1 if no hits were seen. */
+	double contribution(String npcName)
+	{
+		String fight = npcName == null ? null : CONTRIBUTION_FIGHTS.get(npcName.toLowerCase(java.util.Locale.ROOT));
+		long[] d = fight == null ? null : fightDamage.get(fight);
+		return d == null || d[1] <= 0 ? 1 : (double) d[0] / d[1];
+	}
+
+	/** After a group boss's loot was rolled: the next fight starts from zero. */
+	void onBossLoot(String npcName)
+	{
+		String fight = npcName == null ? null : CONTRIBUTION_FIGHTS.get(npcName.toLowerCase(java.util.Locale.ROOT));
+		if (fight != null)
+		{
+			fightDamage.remove(fight);
+		}
+	}
+
 	/** A hitsplat the player dealt to an NPC: in the Tombs of Amascut damage earns room points. */
 	void onOwnHit(int npcId, String npcName, int amount)
 	{
@@ -281,6 +354,10 @@ class RunTracker
 			case DOOM:
 				doomLevel = 0;
 				break;
+			case TFA:
+				tfaDamage[0] = 0;
+				tfaDamage[1] = 0;
+				break;
 			default:
 				break;
 		}
@@ -360,6 +437,24 @@ class RunTracker
 				return RunRewards.maggotEgg(eggOneIn);
 			case MAGGOT_STOMACH:
 				return RunRewards.maggotStomach();
+			case HOUSE_ON_THE_HILL:
+				return RunRewards.houseOnTheHill(owned);
+			case TFA:
+			{
+				int team = 0;
+				for (int id = VarbitID.TFA_CLIENT_P0; id <= VarbitID.TFA_CLIENT_P7; id++)
+				{
+					if (varbit.applyAsInt(id) > 0)
+					{
+						team++;
+					}
+				}
+				team = Math.max(1, team);
+				// Solo: all points are yours; in a team your share of the damage (no varbit shows the points)
+				double share = team == 1 || tfaDamage[1] <= 0 ? (team == 1 ? 1 : 1.0 / team)
+					: (double) tfaDamage[0] / tfaDamage[1];
+				return RunRewards.tfa(team, share, owned);
+			}
 			default:
 				return Collections.emptyMap();
 		}

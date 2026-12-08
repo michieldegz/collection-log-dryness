@@ -47,6 +47,11 @@ public class TriggerDefinition
 	public String computed;
 	/** For XP triggers: another skill's XP counts instead once {@link #xp} is at 200m (no XP drops), e.g. Hunter. */
 	public String xpFallback;
+	/**
+	 * Items of a group boss whose chance scales with the player's share of the damage (Nex, The Nightmare, ...):
+	 * {@link #rolls} are the rates for doing all the damage.
+	 */
+	public java.util.List<String> contributionItems;
 	public java.util.Map<String, java.util.Map<String, RollDefinition>> rollsByVarbit;
 	/**
 	 * For pattern triggers: only fire when one of these items entered the inventory recently. Picks the right crop

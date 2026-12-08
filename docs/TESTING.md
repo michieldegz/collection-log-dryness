@@ -98,6 +98,12 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | E8 | Automatic catch-up | Do a lap (or kill) after logging in | If you did laps before (or on mobile), a chat line says how many earlier rolls were added |
 | E9 | `!dry` and Check | Type `!dry tangleroot`; Check an item in the log | Your own chat line shows its dryness |
 | E10 | Thieving stalls | Steal from a stall | Rocky +1 (stall messages are no longer used) |
+| E12 | Group boss damage share | Kill Nex / Nightmare / Hueycoatl / Royal Titans in a team | Unique rates in the tooltip are lower than solo, by your share |
+| E13 | Fractured Archive | Finish a raid | Uniques +1 at the team-size rate |
+| E14 | House on the Hill | Put 100 numulites in the stone chest | The next missing note +1 at 1/3 (any outcome counts) |
+| E15 | Gnome Restaurant | Finish a hard delivery to Ninto/Daerkin or Brambickle/Wingstone/Penwie | Goggles+scarf or seed pod+cake +1 |
+| E16 | Forestry | Save the fox (Poachers); collect a pheasant egg | Fox whistle +1; Golden pheasant egg +1 |
+| E17 | Camdozaal fishing | Catch a guppy/cavefish/tetra/catfish | Barronite handle +1 |
 | E11 | Special worlds | Play on a Leagues/Deadman world | Nothing counts |
 
 ## Found in testing

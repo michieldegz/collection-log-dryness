@@ -79,7 +79,8 @@ def validate(path):
             kinds = sum(t.get(k) is not None for k in KINDS) + (1 if xp_only else 0)
             # A computed trigger without a Loot Tracker event is started by the plugin itself
             computed_alone = t.get('computed') is not None and kinds == 0
-            if t.get('computed') is not None and not (computed_alone or t.get('loot') is not None):
+            if t.get('computed') is not None and not (computed_alone or t.get('loot') is not None
+                                                     or t.get('pattern') is not None):
                 errors.append(where + ': computed triggers go with a loot event or stand alone')
             if kinds != 1 and not computed_alone:
                 errors.append(where + ': needs exactly one of pattern, npc, loot, menuOption or xp')

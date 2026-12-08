@@ -71,6 +71,9 @@ you were.
     assumed to score like you.
   - Doom of Mokhaiotl: every delve level up to the one you claim. Fortis Colosseum: every wave you completed.
   - Maggot King: Open-stomach for the uniques, and every egg you pop for the pet, by egg type.
+  - The Fractured Archive: team size and your share of the damage.
+- **Group bosses:** Nex, The Nightmare, The Hueycoatl and Royal Titans uniques scale with your share of the damage,
+  measured from your own and everyone's hits on the boss.
 - **Pyramid Plunder:** chests and sarcophagi at the rate of the room you're in.
 - Nothing is counted on Leagues, Deadman, tournament, beta and other special worlds.
 
@@ -88,7 +91,8 @@ you were.
 
 - **Tracking starts when you install the plugin.** Use Import… or Add earlier rolls to add what came before.
 - **Some sources aren't tracked:**
-  - The Fractured Archive (not researched yet), and guaranteed raid rewards (kits, phalanx, remnants, shrouds).
+  - Guaranteed raid rewards (kits, phalanx, remnants, shrouds), and items you buy with points or currency
+    (`tools/UNTRACKED_AUDIT.md` has the item-by-item check).
   - Items that are bought or guaranteed.
   - `tools/UNTRACKED.md` lists every untracked item and why.
 - **Some rates are approximations:**

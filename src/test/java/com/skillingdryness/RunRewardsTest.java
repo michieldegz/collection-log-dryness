@@ -216,6 +216,7 @@ public class RunRewardsTest
 		samples.put("fortis", RunRewards.fortis(12));
 		samples.put("maggot_egg", RunRewards.maggotEgg(10));
 		samples.put("maggot_stomach", RunRewards.maggotStomach());
+		samples.put("tfa", RunRewards.tfa(2, 0.5, Collections.emptySet()));
 		int checked = 0;
 		for (com.skillingdryness.data.SourceDefinition source : defs.sources)
 		{
@@ -230,7 +231,7 @@ public class RunRewardsTest
 				checked++;
 			}
 		}
-		assertEquals(8, checked);
+		assertEquals(9, checked);
 	}
 
 	@Test
@@ -288,5 +289,82 @@ public class RunRewardsTest
 		assertTrue("second kill's copy", t.recordObtained("Ancient shard", 12, 10, true) != null);
 		assertNull("its collection log message is the same drop", t.recordObtained("Ancient shard", 12, 10, false));
 		assertEquals(2, t.progressFor("Ancient shard").obtained);
+	}
+
+	@Test
+	public void fracturedArchiveByTeamAndShare()
+	{
+		Map<String, Double> solo = RunRewards.tfa(1, 1, Collections.emptySet());
+		assertEquals(1 / 17.0 * 5 / 15, solo.get("Rondache"), 1e-12);
+		Map<String, Double> duo = RunRewards.tfa(2, 0.5, Collections.emptySet());
+		// The wiki's even-split column: a duo is 1/34 for any unique
+		double any = 0;
+		for (String u : new String[]{"Rondache", "Zorya's tome (uncharged)", "Horn of Bran", "Ascension crossbows",
+			"Obligator (uncharged)"})
+		{
+			any += duo.get(u);
+		}
+		assertEquals(1 / 34.0, any, 1e-12);
+		assertEquals(1 / 14.0 / 4, duo.get("Fragment of deep water"), 1e-12);
+		Set<String> owned = new HashSet<>(java.util.Arrays.asList("Fragment of deep water", "Fragment of living earth",
+			"Fragment of burning fire", "Archivist's folio (inert)"));
+		Map<String, Double> later = RunRewards.tfa(1, 1, owned);
+		assertEquals(1 / 14.0, later.get("Fragment of whispering wind"), 1e-12);
+		assertNull(later.get("Fragment of deep water"));
+		assertNull(later.get("Archivist's folio (inert)"));
+	}
+
+	@Test
+	public void houseOnTheHillRollsOnlyTheNextNote()
+	{
+		assertEquals(Collections.singletonMap("Scribbled note", 1.0 / 3), RunRewards.houseOnTheHill(Collections.emptySet()));
+		Set<String> owned = new HashSet<>(java.util.Arrays.asList("Scribbled note", "Partial note"));
+		assertEquals(Collections.singletonMap("Ancient note", 1.0 / 3), RunRewards.houseOnTheHill(owned));
+	}
+
+	@Test
+	public void groupBossUniquesScaleWithTheDamageShare() throws Exception
+	{
+		RunTracker run = new RunTracker();
+		run.onHit("Nex", 300, true, false);
+		run.onHit("Nex", 700, false, false);
+		assertEquals(0.3, run.contribution("Nex"), 1e-12);
+		run.onHit("Branda the Fire Queen", 100, true, false);
+		run.onHit("Eldric the Ice King", 300, false, false);
+		assertEquals("both Titans together", 0.25, run.contribution("Eldric the Ice King"), 1e-12);
+		run.onBossLoot("Nex");
+		assertEquals("next fight starts from zero", 1, run.contribution("Nex"), 1e-12);
+
+		DrynessTracker t;
+		try (Reader r = new InputStreamReader(SkillingDrynessPlugin.class.getResourceAsStream("sources.json"),
+			StandardCharsets.UTF_8))
+		{
+			t = new DrynessTracker(new Gson().fromJson(r, SourceDefinitions.class));
+		}
+		DrynessTracker.Levels quarter = new DrynessTracker.Levels()
+		{
+			@Override
+			public int level(String skill)
+			{
+				return 99;
+			}
+
+			@Override
+			public boolean hasMaxExperience(String skill)
+			{
+				return false;
+			}
+
+			@Override
+			public double contribution(String npc)
+			{
+				return 0.25;
+			}
+		};
+		t.handleNpcKill("Nex", 1, 11601, quarter);
+		double full = 1 / 43.0 * 3 / 12;
+		assertEquals("Zaryte vambraces at a quarter of the solo rate", full / 4,
+			t.progressFor("Zaryte vambraces").expected, full * 0.02);
+		assertEquals("Nexling is not scaled", 1 / 500.0, t.progressFor("Nexling").expected, 1e-6);
 	}
 }

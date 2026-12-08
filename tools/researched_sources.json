@@ -8,7 +8,8 @@
     "Heron",
     "Big shark",
     "Big swordfish",
-    "Big bass"
+    "Big bass",
+    "Barronite handle"
    ],
    "triggers": [
     {
@@ -255,10 +256,13 @@
       "Heron": {
        "base": 820330,
        "skill": "FISHING"
+      },
+      "Barronite handle": {
+       "oneIn": 512
       }
      },
      "verified": true,
-     "note": "'You catch a Raw guppy.' (Skilling-Loot mapping)."
+     "note": "'You catch a Raw guppy.' (Skilling-Loot mapping). Barronite handle 1/512 per catch at the Camdozaal fishing spot (wiki 'Fishing spot (Camdozaal)'); these fish are only caught there."
     },
     {
      "pattern": "^You catch (?:a |an |some )?(?:raw |enormous )?(?:cavefish)\\b",
@@ -267,10 +271,13 @@
       "Heron": {
        "base": 300792,
        "skill": "FISHING"
+      },
+      "Barronite handle": {
+       "oneIn": 512
       }
      },
      "verified": true,
-     "note": "'You catch a Raw cavefish.' (Skilling-Loot mapping)."
+     "note": "'You catch a Raw cavefish.' (Skilling-Loot mapping). Barronite handle 1/512 per catch at the Camdozaal fishing spot (wiki 'Fishing spot (Camdozaal)'); these fish are only caught there."
     },
     {
      "pattern": "^You catch (?:a |an |some )?(?:raw |enormous )?(?:tetra)\\b",
@@ -279,10 +286,13 @@
       "Heron": {
        "base": 257770,
        "skill": "FISHING"
+      },
+      "Barronite handle": {
+       "oneIn": 512
       }
      },
      "verified": true,
-     "note": "'You catch a Raw tetra.' (Skilling-Loot mapping)."
+     "note": "'You catch a Raw tetra.' (Skilling-Loot mapping). Barronite handle 1/512 per catch at the Camdozaal fishing spot (wiki 'Fishing spot (Camdozaal)'); these fish are only caught there."
     },
     {
      "pattern": "^You catch (?:a |an |some )?(?:raw |enormous )?(?:catfish)\\b",
@@ -291,10 +301,13 @@
       "Heron": {
        "base": 152120,
        "skill": "FISHING"
+      },
+      "Barronite handle": {
+       "oneIn": 512
       }
      },
      "verified": true,
-     "note": "'You catch a Raw catfish.' (Skilling-Loot mapping)."
+     "note": "'You catch a Raw catfish.' (Skilling-Loot mapping). Barronite handle 1/512 per catch at the Camdozaal fishing spot (wiki 'Fishing spot (Camdozaal)'); these fish are only caught there."
     },
     {
      "pattern": "^You catch [\\d,]+ karambwanji",
@@ -3330,7 +3343,9 @@
    "name": "Forestry",
    "category": "Skilling",
    "items": [
-    "Petal garland"
+    "Petal garland",
+    "Fox whistle",
+    "Golden pheasant egg"
    ],
    "triggers": [
     {
@@ -3343,6 +3358,28 @@
      },
      "verified": false,
      "note": "Message from the forestry-tracker plugin's tests ('Well done, you completed 8 steps of the ritual! The Dryad has left you a gift...'). Petal garland 1/30 per completed ritual (wiki). Not anchored: the game prefixes the text with a colour macro ('@mes_hl_blu@', forestry-tracker ChatParserTest)."
+    },
+    {
+     "pattern": "Well done, you've saved the fox from the poachers",
+     "label": "Poachers",
+     "rolls": {
+      "Fox whistle": {
+       "oneIn": 30
+      }
+     },
+     "verified": false,
+     "note": "Poachers Forestry event completed: Fox whistle 1/30 (wiki 'Fox whistle'). The message with 'The fox has left you a gift...' is on the wiki; the plain one is from captured game traffic. Not anchored (colour prefix)."
+    },
+    {
+     "pattern": "You collect a pheasant egg",
+     "label": "Pheasant Control egg",
+     "rolls": {
+      "Golden pheasant egg": {
+       "oneIn": 1500
+      }
+     },
+     "verified": true,
+     "note": "Pheasant Control Forestry event: about 1/1,500 per egg collected, no longer level-based (wiki 'Golden pheasant egg'). Message from the wiki."
     }
    ],
    "note": "Petal garland is rolled per completed Enchantment Ritual (the Dryad event). Twitcher's gloves, Funky shaped log, Felling axe handle and Cape pouch are SHOP-ONLY (Forestry Shop, anima-infused bark). Lumberjack pieces are not tracked yet."
@@ -4579,6 +4616,147 @@
     }
    ],
    "note": "The Mimic (only with Mimics enabled); the casket draws are generated from the wiki."
+  },
+  {
+   "id": "fossil_island_notes",
+   "name": "Fossil Island Notes",
+   "category": "Other",
+   "items": [
+    "Scribbled note",
+    "Partial note",
+    "Ancient note",
+    "Ancient writings",
+    "Experimental note",
+    "Paragraph of text",
+    "Musty smelling note",
+    "Hastily scrawled note",
+    "Old writing",
+    "Short note"
+   ],
+   "triggers": [
+    {
+     "pattern": "^The numulites seem to (?:clunk hollowly|rattle louder)|^The chest pops open and you snatch a very aged piece of parchment",
+     "computed": "house_on_the_hill",
+     "label": "Stone chest (House on the Hill)",
+     "rolls": {
+      "Scribbled note": {
+       "oneIn": 3
+      },
+      "Partial note": {
+       "oneIn": 3
+      },
+      "Ancient note": {
+       "oneIn": 3
+      },
+      "Ancient writings": {
+       "oneIn": 3
+      },
+      "Experimental note": {
+       "oneIn": 3
+      },
+      "Paragraph of text": {
+       "oneIn": 3
+      },
+      "Musty smelling note": {
+       "oneIn": 3
+      },
+      "Hastily scrawled note": {
+       "oneIn": 3
+      },
+      "Old writing": {
+       "oneIn": 3
+      },
+      "Short note": {
+       "oneIn": 3
+      }
+     },
+     "verified": false,
+     "note": "One roll per 100 numulites put in the stone chest: 1/3 a note, 1/3 a spike, 1/3 nothing (Mod Ash, quoted on the wiki 'Stone chest (House on the Hill)'). The notes come in item order (captured game traffic), so only the first note you don't have can drop. Messages from the wiki; the note box being a chat message (MESBOX) is unconfirmed."
+    }
+   ],
+   "note": "Only the next note you don't have rolls, at 1/3 per attempt."
+  },
+  {
+   "id": "gnome_restaurant",
+   "name": "Gnome Restaurant",
+   "category": "Minigame",
+   "items": [
+    "Gnome goggles",
+    "Gnome scarf",
+    "Grand seed pod",
+    "Mint cake"
+   ],
+   "triggers": [
+    {
+     "pattern": "^You are given .+ as a tip",
+     "varbit": 2484,
+     "label": "Hard delivery tip",
+     "rolls": {
+      "Gnome goggles": {
+       "oneIn": 16.7
+      },
+      "Gnome scarf": {
+       "oneIn": 16.7
+      },
+      "Grand seed pod": {
+       "oneIn": 22.26
+      },
+      "Mint cake": {
+       "oneIn": 22.26
+      }
+     },
+     "rollsByVarbit": {
+      "103": {
+       "Gnome goggles": {
+        "oneIn": 16.7
+       },
+       "Gnome scarf": {
+        "oneIn": 16.7
+       }
+      },
+      "104": {
+       "Gnome goggles": {
+        "oneIn": 16.7
+       },
+       "Gnome scarf": {
+        "oneIn": 16.7
+       }
+      },
+      "105": {
+       "Grand seed pod": {
+        "oneIn": 22.26
+       },
+       "Mint cake": {
+        "oneIn": 22.26
+       }
+      },
+      "106": {
+       "Grand seed pod": {
+        "oneIn": 22.26
+       },
+       "Mint cake": {
+        "oneIn": 22.26
+       }
+      },
+      "107": {
+       "Grand seed pod": {
+        "oneIn": 22.26
+       },
+       "Mint cake": {
+        "oneIn": 22.26
+       }
+      },
+      "112": {
+       "Grand seed pod": {
+        "oneIn": 22.26
+       }
+      }
+     },
+     "verified": false,
+     "note": "One roll per hard delivery tip ('You are given ... as a tip.', wiki transcripts), by the customer (varbit ALUFT_CURRENT_CUSTOMER: Captain Ninto 103 and Captain Daerkin 104 give the goggles and scarf at 23/384 each; Brambickle 105, Wingstone 106 and Penwie 107 the seed pod and mint cake at 23/512 each; Professor Manglethorp 112 the seed pod only). Wiki 'Gnome Restaurant', hard delivery tips. The tip box being a chat message (MESBOX) is unconfirmed."
+    }
+   ],
+   "note": "Hard delivery tips from specific gnomes."
   }
  ]
 }

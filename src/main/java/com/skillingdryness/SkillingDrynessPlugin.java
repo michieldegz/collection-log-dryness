@@ -62,6 +62,7 @@ import net.runelite.api.ScriptID;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.VarClientID;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.callback.ClientThread;
@@ -179,6 +180,7 @@ public class SkillingDrynessPlugin extends Plugin
 		RUN_EVENTS.put("Tombs of Amascut", RunTracker.TOA);
 		RUN_EVENTS.put("Doom of Mokhaiotl", RunTracker.DOOM);
 		RUN_EVENTS.put("Fortis Colosseum", RunTracker.FORTIS);
+		RUN_EVENTS.put("Fractured Archive", RunTracker.TFA);
 	}
 	/** "You have received 3 x Dragon bones." after Check on a collection log item (collection-log-luck plugin). */
 	private static final Pattern CLOG_CHECK = Pattern.compile("^You have received ([\\d,]+) x (.+)\\.$");
@@ -305,6 +307,12 @@ public class SkillingDrynessPlugin extends Plugin
 		public int varbit(int id)
 		{
 			return client.getVarbitValue(id);
+		}
+
+		@Override
+		public double contribution(String npc)
+		{
+			return runTracker.contribution(npc);
 		}
 
 		@Override
@@ -1026,6 +1034,7 @@ public class SkillingDrynessPlugin extends Plugin
 			return;
 		}
 		onRolled(tracker.handleNpcKill(npc.getName(), tick, currentRegion(), levels));
+		runTracker.onBossLoot(npc.getName());
 		obtainedFromLoot(event.getItems(), tick);
 	}
 
@@ -1042,6 +1051,12 @@ public class SkillingDrynessPlugin extends Plugin
 		if (!tracksThisWorld())
 		{
 			return;
+		}
+		if (event.getActor() instanceof NPC)
+		{
+			// Everyone's hits count towards the damage share at group bosses and in the Fractured Archive
+			runTracker.onHit(((NPC) event.getActor()).getName(), event.getHitsplat().getAmount(),
+				event.getHitsplat().isMine(), client.getVarbitValue(VarbitID.TFA_CLIENT_P0) > 0);
 		}
 		if (event.getActor() instanceof NPC && event.getHitsplat().isMine())
 		{

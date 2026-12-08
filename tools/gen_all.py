@@ -362,8 +362,17 @@ def matches_version(line, variant):
 missing_location_pages = set()
 
 
+# Location tables whose wiki map data is unusable, with regions taken from the wiki spawn list by hand
+MANUAL_LOCATION_REGIONS = {
+    # wiki "Armoured zombie (Zemouregal's Fort)": every spawn is in map square 11168
+    "Armoured zombie (Zemouregal's Fort)": {11168},
+}
+
+
 def location_regions(page, variant, base):
     """Regions for a location-specific table, or (None, reason)."""
+    if page in MANUAL_LOCATION_REGIONS:
+        return sorted(MANUAL_LOCATION_REGIONS[page]), None
     if page not in locations:
         missing_location_pages.add(page)
         return None, 'no wiki map data fetched for "%s"' % page
@@ -763,6 +772,26 @@ for _src in sources.values():
         if _t.get('loot') in AMOUNT_PER_ROLL:
             _t['amountPerRoll'] = AMOUNT_PER_ROLL[_t['loot']]
             _t['note'] = (_t.get('note') or '') + ' One roll per 100 offerings (Rummage uses 100, Hasty-rummage 500 for 5 rolls).'
+
+# Group bosses whose uniques scale with the player's share of the damage (wiki: Nex "1/43 x contribution",
+# The Nightmare uniques by damage, The Hueycoatl "1/18 x contribution" and Huberte, Royal Titans crowns and
+# prayer scrolls linear in damage %). The plugin measures the share from its own and all hitsplats on the boss.
+CONTRIBUTION_ITEMS = {
+    'Nex': ['Ancient hilt', 'Nihil horn', 'Torva full helm (damaged)', 'Torva platebody (damaged)',
+            'Torva platelegs (damaged)', 'Zaryte vambraces'],
+    'The Nightmare': ['Nightmare staff', "Inquisitor's great helm", "Inquisitor's hauberk", "Inquisitor's plateskirt",
+                      "Inquisitor's mace", 'Eldritch orb', 'Harmonised orb', 'Volatile orb'],
+    'The Hueycoatl': ['Dragon hunter wand', 'Tome of Earth (empty)', 'Hueycoatl hide', 'Huberte'],
+    'Branda the Fire Queen': ['Fire element staff crown', 'Mystic vigour prayer scroll'],
+    'Eldric the Ice King': ['Ice element staff crown', 'Deadeye prayer scroll'],
+}
+for _src in sources.values():
+    for _t in _src['triggers']:
+        _items = [i for i in CONTRIBUTION_ITEMS.get(_t.get('npc'), []) if i in _t['rolls']]
+        if _items:
+            _t['contributionItems'] = _items
+            _t['note'] = (_t.get('note') or '') + (' Rates shown are for doing all the damage: %s scale with your '
+                                                   'share of the damage on the boss.' % ', '.join(_items))
 
 # Items rolled when an intermediate item is used up, confirmed in-game by its chat message (pattern) plus the item
 # leaving the inventory. Dragon full helm: 1/256 per Chewed bone laid to rest (wiki dropsline "Chewed bones");
