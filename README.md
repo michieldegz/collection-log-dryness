@@ -9,7 +9,8 @@ the Maggot King, where the chance depends on the run itself.
 For every item it shows, since your last drop:
 
 - **Rolls**: how many chances you've had (kills, caskets, catches, laps...).
-- **x rate**: how many drops you'd expect by now. `2.30x` means you've done 2.3 times the drop rate.
+- **~1/390**: the average drop rate of those rolls (rates differ per monster, level or tier). The tooltip also
+  gives the x rate: how many drops you'd expect by now, e.g. `2.30x` means you've done 2.3 times the drop rate.
 - **% would have it**: the share of players with the same rolls who would have had the item by now.
 
 Chances that differ per roll are added up roll by roll. A skilling pet's chance depends on your level and on what
@@ -41,7 +42,7 @@ A collapsible tree in the sidebar, like the collection log's tabs:
   Archive), group-boss uniques and Scurry, Desert Treasure II quartz, on-task Slayer rates and pieces of a partly
   collected outfit. You can turn this off.
 - **Import…** does the same on request, and also reads RuneLite's Loot Tracker, without counting anything twice.
-- **Compact panel (opt-in):** one line per item with the % on the right; the rolls and x rate are in the tooltip.
+- **Compact panel (opt-in):** one line per item with the % on the right; the rolls and rate are in the tooltip.
 - **Collection log slots (opt-in):** turn on "Dryness on collection log slots" in the settings to see, on each
   tracked slot you don't have yet and have rolls for, how many players would have had it by now (or the x rate).
 - **Chat:** type `!dryness <item>` (or `!dryness` for your driest item), or Check an item in the collection log, to see how
@@ -50,7 +51,7 @@ A collapsible tree in the sidebar, like the collection log's tabs:
 **Colours:** white until 63% of players would have it (what "1x the rate" means), orange from 63%, red from 90%.
 
 Info boxes show the items your current kill or action rolls for (driest first, items you own left out, at most 4
-by default). Their text is the roll count while under 1% would have it, then the %, then the x rate from 63%.
+by default). Their text is the share of players who'd have it by now; the tooltip has the count and the rate.
 When you get an item, a chat message tells you how dry you were (for items rarer than 1 in 50 by default; see the
 settings).
 

@@ -126,16 +126,31 @@ final class Format
 	}
 
 	/** Info box text: roll count while below 1%, then %, then x rate once past the drop rate. */
-	static String infoBox(long rolls, double expected, double chance)
+	/** The info box: always the share of players who'd have it, short enough for the box. */
+	static String infoBox(double chance)
 	{
-		if (chance < 0.01)
+		if (!Double.isFinite(chance) || chance <= 0)
 		{
-			return compact(rolls);
+			return "0%";
 		}
-		if (chance < DROP_RATE_CHANCE)
+		if (chance < 0.001)
 		{
-			return String.format(Locale.ENGLISH, "%d%%", (int) Math.floor(chance * 100));
+			return "<0.1%";
 		}
-		return String.format(Locale.ENGLISH, "%.1fx", expected);
+		if (chance < 0.1)
+		{
+			return String.format(Locale.ENGLISH, "%.1f%%", Math.floor(chance * 1000) / 10);
+		}
+		if (chance >= 0.995)
+		{
+			return "99%+";
+		}
+		return String.format(Locale.ENGLISH, "%d%%", (int) Math.floor(chance * 100));
+	}
+
+	/** The average chance per roll, as players know drop rates: "~1/390", "~1/24,500". */
+	static String approxOneIn(double n)
+	{
+		return "~" + oneInRounded(n).replace("1 in ", "1/");
 	}
 }

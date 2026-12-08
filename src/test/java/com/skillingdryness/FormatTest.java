@@ -49,10 +49,13 @@ public class FormatTest
 	@Test
 	public void infoBoxSwitchesFromCountToPercentToRate()
 	{
-		assertEquals("27", Format.infoBox(27, 0.0001, 0.0001));
-		assertEquals("1.2k", Format.infoBox(1234, 0.005, 0.005));
-		assertEquals("12%", Format.infoBox(30000, 0.13, 0.1219));
-		assertEquals("1.4x", Format.infoBox(340000, 1.4, 0.753));
+		assertEquals("<0.1%", Format.infoBox(0.0001));
+		assertEquals("0.5%", Format.infoBox(0.005));
+		assertEquals("12%", Format.infoBox(0.1219));
+		assertEquals("75%", Format.infoBox(0.753));
+		assertEquals("99%+", Format.infoBox(0.9995));
+		assertEquals("~1/390", Format.approxOneIn(390.4));
+		assertEquals("~1/24,500", Format.approxOneIn(24_512));
 	}
 
 	@Test

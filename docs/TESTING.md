@@ -17,7 +17,7 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | A4 ✅ | Importing from the Loot Tracker | Import… | Sensible counts; items you own unticked | A screenshot of the list |
 | A5 ✅ | Panel layout with the real fonts | Open the panel, expand everything | Nothing cut off; long names wrap; % right of headers | Screenshot |
 | A6 ✅ | Item icons | Same | Icons next to groups, sources and items | Which items have no icon |
-| A7 ✅ | Info box | Do any tracked activity | Box with the item icon; count → % → x as you get drier; tooltip lists activities when there are two or more | Screenshot |
+| A7 ✅ | Info box | Do any tracked activity | Box with the item icon and the % who would have it; tooltip has the count, ~1/N and the activities when there are two or more | Screenshot |
 | A8 ✅ | Right-click menu | Right-click an item | Add/Remove earlier rolls, Reset, Mark as in my collection log | — |
 | A9 ✅ | Expand state | Expand some groups, restart the client | Same groups still expanded | — |
 | A10 ✅ | Saved progress | Restart the client | Counts are kept | — |

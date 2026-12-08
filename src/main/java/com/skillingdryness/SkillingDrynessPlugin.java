@@ -2378,8 +2378,8 @@ public class SkillingDrynessPlugin extends Plugin
 				.append(ChatColorType.HIGHLIGHT)
 				.append(tracker.canonicalName(item))
 				.append(ChatColorType.NORMAL)
-				.append(" after " + (sinceTracking ? "at least " : "") + Format.count(before.rolls, tracker.rollNoun(before)) + " (" + Format.rate(before.expected)
-					+ " the rate, " + Format.percent(before.chanceToHaveByNow()) + " of players would have had it).")
+				.append(" after " + (sinceTracking ? "at least " : "") + Format.count(before.rolls, tracker.rollNoun(before)) + " (about "
+					+ Format.oneInRounded(before.averageOneIn()) + " each, " + Format.percent(before.chanceToHaveByNow()) + " of players would have had it).")
 				.build();
 			chatMessageManager.queue(QueuedMessage.builder()
 				.type(ChatMessageType.CONSOLE)
@@ -2723,7 +2723,7 @@ public class SkillingDrynessPlugin extends Plugin
 		client.refreshChat();
 	}
 
-	/** "Dragon pickaxe: 1,234 rolls since your last one, 2.30x the rate, 90% of players would have it." */
+	/** "Dragon pickaxe: 1,234 rolls since your last one, about 1 in 3,000 each, 90% of players would have it by now." */
 	private String drynessLine(String itemName)
 	{
 		String item = tracker.canonicalName(itemName);
@@ -2736,7 +2736,8 @@ public class SkillingDrynessPlugin extends Plugin
 				.build();
 		}
 		String since = p.obtained > 0 ? " since your last one" : tracker.isOwned(item) ? " since tracking started" : "";
-		return b.append(": " + Format.count(p.rolls, tracker.rollNoun(p)) + since + ", " + Format.rate(p.expected) + " the rate, "
+		return b.append(": " + Format.count(p.rolls, tracker.rollNoun(p)) + since + ", about "
+			+ Format.oneInRounded(p.averageOneIn()) + " each, "
 			+ Format.percent(p.chanceToHaveByNow()) + " of players would have "
 			+ (p.obtained > 0 || tracker.isOwned(item) ? "another" : "it") + " by now.").build();
 	}
@@ -2802,7 +2803,7 @@ public class SkillingDrynessPlugin extends Plugin
 	private void updateInfoBox(DrynessInfoBox box)
 	{
 		ItemProgress p = tracker.progressFor(box.getItem());
-		box.setText(Format.infoBox(p.rolls, p.expected, p.chanceToHaveByNow()));
+		box.setText(Format.infoBox(p.chanceToHaveByNow()));
 		box.setChance(p.chanceToHaveByNow());
 		box.setTitle(box.getItem());
 		box.setLines(infoBoxLines(p, tracker.rollNoun(p)));
@@ -2812,7 +2813,7 @@ public class SkillingDrynessPlugin extends Plugin
 	private static List<String> infoBoxLines(ItemProgress p, String noun)
 	{
 		List<String> lines = new ArrayList<>();
-		lines.add(Format.count(p.rolls, noun) + " · " + Format.rate(p.expected) + " rate · "
+		lines.add(Format.count(p.rolls, noun) + " · " + Format.approxOneIn(p.averageOneIn()) + " · "
 			+ Format.percent(p.chanceToHaveByNow()) + (p.obtained > 0 ? " would have another" : " would have it"));
 		Map<String, ActivityProgress> breakdown = p.breakdownForDisplay();
 		if (breakdown.size() < 2)

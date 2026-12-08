@@ -194,7 +194,7 @@ public interface SkillingDrynessConfig extends Config
 	@ConfigItem(
 		keyName = "compactMode",
 		name = "Compact panel",
-		description = "One line per item with the % on the right (rolls and x rate in the tooltip), no explanation",
+		description = "One line per item with the % on the right (rolls and rate in the tooltip), no explanation",
 		position = 1,
 		section = panelSection
 	)

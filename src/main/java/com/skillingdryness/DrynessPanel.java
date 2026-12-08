@@ -311,7 +311,7 @@ class DrynessPanel extends PluginPanel
 			got || item.isOwned() ? ColorScheme.PROGRESS_COMPLETE_COLOR : Color.LIGHT_GRAY, null));
 		if (compact)
 		{
-			// Rolls and x rate are in the tooltip; the % sits on the right like the headers
+			// Rolls and the rate are in the tooltip; the % sits on the right like the headers
 		}
 		else if (p == null || p.rolls == 0)
 		{
@@ -321,7 +321,7 @@ class DrynessPanel extends PluginPanel
 		{
 			// "would have it" on its own line; the average rate is in the tooltip
 			lines.add(new Line(Format.count(p.rolls, item.isKills() ? "kill" : "roll")
-				+ (p.expected > 0 ? " · " + Format.rate(p.expected) + " rate" : ""), Color.WHITE, null));
+				+ (p.expected > 0 ? " · " + Format.approxOneIn(p.averageOneIn()) : ""), Color.WHITE, null));
 			lines.add(new Line(Format.percent(p.chanceToHaveByNow()) + (got || item.isOwned() ? " would have another"
 				: " would have it"), colorFor(p.chanceToHaveByNow()), null));
 		}
@@ -374,7 +374,7 @@ class DrynessPanel extends PluginPanel
 		ActivityProgress a = activity.getProgress();
 		String count = Format.count(a.rolls, activity.isKills() ? "kill" : "roll")
 			+ (a.importedRolls > 0 ? " (" + Format.rolls(a.importedRolls) + " earlier)" : "");
-		String chance = a.expected > 0 ? " · " + Format.oneIn(a.averageOneIn()) : "";
+		String chance = a.expected > 0 ? " · " + Format.approxOneIn(a.averageOneIn()) : "";
 		List<Line> lines = new ArrayList<>();
 		if (compact)
 		{
@@ -631,7 +631,7 @@ class DrynessPanel extends PluginPanel
 		{
 			// What compact mode leaves out of the row
 			tip.append(escape(Format.count(p.rolls, kills ? "kill" : "roll"))).append("<br>")
-				.append(escape(Format.rate(p.expected) + " rate · " + Format.percent(p.chanceToHaveByNow())
+				.append(escape(Format.approxOneIn(p.averageOneIn()) + " · " + Format.percent(p.chanceToHaveByNow())
 					+ (p.obtained > 0 || owned ? " would have another" : " would have it")));
 			if (expandable || !p.history.isEmpty())
 			{
@@ -641,7 +641,8 @@ class DrynessPanel extends PluginPanel
 		if (p != null && p.rolls > 0 && p.expected > 0)
 		{
 			tip.append(escape("About " + Format.oneInRounded(p.averageOneIn()) + " per " + (kills ? "kill" : "roll")
-				+ " on average")).append("<br><br>");
+				+ " on average")).append("<br>")
+				.append(escape(Format.rate(p.expected) + " the rate: the drops you'd expect by now")).append("<br><br>");
 		}
 		if (expandable)
 		{
