@@ -646,6 +646,16 @@ public class DrynessTracker
 			return false;
 		}
 		boolean newlySeen = logSeen.add(name);
+		if (has && !newlySeen && !owned.contains(name))
+		{
+			// Seen missing before, owned now, with no drop seen (got on mobile, or the message was off): the streak
+			// ended somewhere since; start a new one rather than count the old rolls as still dry
+			ItemProgress p = progress.get(name);
+			if (p != null && p.rolls > 0)
+			{
+				progressFor(name).markObtained();
+			}
+		}
 		return (has ? owned.add(name) : owned.remove(name)) || newlySeen;
 	}
 
@@ -751,6 +761,29 @@ public class DrynessTracker
 	}
 
 	private Set<String> rollable;
+	private Map<String, List<String>> rolledBy;
+
+	/** The activities that can roll an item, by label: what counts towards it (and what doesn't). */
+	public List<String> rolledBy(String item)
+	{
+		if (rolledBy == null)
+		{
+			Map<String, List<String>> by = new HashMap<>();
+			for (CompiledTrigger t : allTriggers())
+			{
+				for (String i : t.definition.rolls.keySet())
+				{
+					List<String> labels = by.computeIfAbsent(i, k -> new ArrayList<>());
+					if (!labels.contains(t.label))
+					{
+						labels.add(t.label);
+					}
+				}
+			}
+			rolledBy = by;
+		}
+		return rolledBy.getOrDefault(item, Collections.emptyList());
+	}
 
 	public boolean isTracked(String itemName)
 	{

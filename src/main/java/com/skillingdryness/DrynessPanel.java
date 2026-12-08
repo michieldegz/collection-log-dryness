@@ -341,7 +341,7 @@ class DrynessPanel extends PluginPanel
 		}
 		box.add(row);
 
-		row.setToolTipText(tooltip(p, expandable, compact, item.isKills()));
+		row.setToolTipText(tooltip(p, expandable, compact, item.isKills(), item.isOwned(), item.getRolledBy()));
 		boolean hides = hidesOwned;
 		row.setComponentPopupMenu(lazyMenu(() ->
 		{
@@ -623,7 +623,8 @@ class DrynessPanel extends PluginPanel
 		}
 	}
 
-	private static String tooltip(ItemProgress p, boolean expandable, boolean compact, boolean kills)
+	private static String tooltip(ItemProgress p, boolean expandable, boolean compact, boolean kills, boolean owned,
+		List<String> rolledBy)
 	{
 		StringBuilder tip = new StringBuilder("<html>");
 		if (compact && p != null && p.rolls > 0)
@@ -631,7 +632,7 @@ class DrynessPanel extends PluginPanel
 			// What compact mode leaves out of the row
 			tip.append(escape(Format.count(p.rolls, kills ? "kill" : "roll"))).append("<br>")
 				.append(escape(Format.rate(p.expected) + " rate · " + Format.percent(p.chanceToHaveByNow())
-					+ (p.obtained > 0 ? " would have another" : " would have it")));
+					+ (p.obtained > 0 || owned ? " would have another" : " would have it")));
 			if (expandable || !p.history.isEmpty())
 			{
 				tip.append("<br><br>");
@@ -645,21 +646,34 @@ class DrynessPanel extends PluginPanel
 		if (expandable)
 		{
 			tip.append("Click to see where your rolls came from.<br>Each line's % is for that activity alone, so they "
-				+ "don't add up to the total.");
+				+ "don't add up to the total.<br><br>");
+		}
+		if (p != null && p.lifetimeRolls > p.rolls + p.history.stream().mapToLong(Long::longValue).sum())
+		{
+			tip.append(escape("Lifetime: " + Format.count(p.lifetimeRolls, kills ? "kill" : "roll"))).append("<br><br>");
+		}
+		if (rolledBy != null && !rolledBy.isEmpty())
+		{
+			// Says what counts, e.g. only adept, expert and master loot sacks, not basic ones
+			List<String> shown = rolledBy.subList(0, Math.min(6, rolledBy.size()));
+			tip.append(escape("Counted from: " + String.join(", ", shown)
+				+ (rolledBy.size() > shown.size() ? " and " + (rolledBy.size() - shown.size()) + " more" : "")))
+				.append("<br><br>");
 		}
 		if (p != null && !p.history.isEmpty())
 		{
-			if (expandable)
-			{
-				tip.append("<br><br>");
-			}
 			tip.append("Previous drops after:");
 			for (Long rolls : p.history)
 			{
 				tip.append("<br>").append(Format.count(rolls, kills ? "kill" : "roll"));
 			}
 		}
-		return tip.length() > "<html>".length() ? tip.append("</html>").toString() : null;
+		String text = tip.toString();
+		while (text.endsWith("<br>"))
+		{
+			text = text.substring(0, text.length() - "<br>".length());
+		}
+		return text.length() > "<html>".length() ? text + "</html>" : null;
 	}
 
 	/** Children use the row's tooltip and right-click menu. */

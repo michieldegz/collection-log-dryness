@@ -38,6 +38,8 @@ final class PanelModel
 		boolean owned;
 		/** Only filled when there are 2 or more activities; with one, the item line says it all. */
 		List<ActivityNode> activities;
+		/** Every activity that can roll it (e.g. only adept, expert and master loot sacks). */
+		List<String> rolledBy;
 	}
 
 	@Value
@@ -218,7 +220,7 @@ final class PanelModel
 					}
 				}
 				items.add(new ItemNode(nodeId(source, item), item, p, allKills, owned.contains(item),
-					activities.size() >= 2 ? activities : Collections.emptyList()));
+					activities.size() >= 2 ? activities : Collections.emptyList(), tracker.rolledBy(item)));
 			}
 			if (!items.isEmpty())
 			{

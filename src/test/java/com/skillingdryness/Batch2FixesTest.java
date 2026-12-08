@@ -368,4 +368,23 @@ public class Batch2FixesTest
 		DrynessTracker t = tracker();
 		assertEquals(50, line(importOf(t, "Obor", 50), "Hill giant club").getCount());
 	}
+
+	@Test
+	public void aDropSeenOnlyInTheCollectionLogEndsTheStreak() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.updateOwned("Quetzin", false);
+		t.handleLoot("Hunters' loot sack (expert)", 1, 1, new TestLevels());
+		// Got it on mobile: the log now shows it
+		t.updateOwned("Quetzin", true);
+		assertEquals(0, t.progressFor("Quetzin").rolls);
+		assertEquals(java.util.Collections.singletonList(1L), t.progressFor("Quetzin").history);
+	}
+
+	@Test
+	public void quetzinIsCountedFromExpertAndMasterSacksOnly() throws Exception
+	{
+		assertEquals(java.util.Arrays.asList("Hunters' loot sack (expert)", "Hunters' loot sack (master)"),
+			tracker().rolledBy("Quetzin"));
+	}
 }

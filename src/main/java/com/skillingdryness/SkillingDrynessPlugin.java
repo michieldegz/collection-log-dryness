@@ -2587,7 +2587,8 @@ public class SkillingDrynessPlugin extends Plugin
 							}
 							tracker.applyImports(now);
 							changed();
-							long rolls = now.stream().mapToLong(DrynessTracker.ImportCandidate::getCount).sum();
+							long rolls = now.stream().filter(c -> !c.isAlreadyHave())
+								.mapToLong(DrynessTracker.ImportCandidate::getCount).sum();
 							chatMessageManager.queue(QueuedMessage.builder()
 								.type(ChatMessageType.CONSOLE)
 								.runeLiteFormattedMessage("Collection Log Dryness: imported " + Format.count(now.size(), "line")
@@ -2812,7 +2813,7 @@ public class SkillingDrynessPlugin extends Plugin
 	{
 		List<String> lines = new ArrayList<>();
 		lines.add(Format.count(p.rolls, noun) + " · " + Format.rate(p.expected) + " rate · "
-			+ Format.percent(p.chanceToHaveByNow()) + " would have it");
+			+ Format.percent(p.chanceToHaveByNow()) + (p.obtained > 0 ? " would have another" : " would have it"));
 		Map<String, ActivityProgress> breakdown = p.breakdownForDisplay();
 		if (breakdown.size() < 2)
 		{
