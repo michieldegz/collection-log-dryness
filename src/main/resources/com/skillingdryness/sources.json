@@ -3542,6 +3542,9 @@
      "loot": "Gold key black",
      "label": "Gold key black",
      "rolls": {
+      "Amulet of the Damned": {
+       "oneIn": 24.03
+      },
       "Bloody notes": {
        "oneIn": 103.73
       },
@@ -3577,6 +3580,9 @@
      "loot": "Gold key brown",
      "label": "Gold key brown",
      "rolls": {
+      "Amulet of the Damned": {
+       "oneIn": 24.0
+      },
       "Bloody notes": {
        "oneIn": 107.73
       },
@@ -3612,6 +3618,9 @@
      "loot": "Gold key crimson",
      "label": "Gold key crimson",
      "rolls": {
+      "Amulet of the Damned": {
+       "oneIn": 24.01
+      },
       "Bloody notes": {
        "oneIn": 105.73
       },
@@ -3647,6 +3656,9 @@
      "loot": "Gold key purple",
      "label": "Gold key purple",
      "rolls": {
+      "Amulet of the Damned": {
+       "oneIn": 24.05
+      },
       "Bloody notes": {
        "oneIn": 101.72
       },
@@ -3682,6 +3694,9 @@
      "loot": "Gold key red",
      "label": "Gold key red",
      "rolls": {
+      "Amulet of the Damned": {
+       "oneIn": 23.98
+      },
       "Bloody notes": {
        "oneIn": 109.74
       },
@@ -3717,6 +3732,9 @@
      "loot": "Silver key black",
      "label": "Silver key black",
      "rolls": {
+      "Amulet of the Damned": {
+       "oneIn": 15.26
+      },
       "Bloody notes": {
        "oneIn": 148.47
       },
@@ -3740,6 +3758,9 @@
      "loot": "Silver key brown",
      "label": "Silver key brown",
      "rolls": {
+      "Amulet of the Damned": {
+       "oneIn": 15.25
+      },
       "Bloody notes": {
        "oneIn": 152.46
       },
@@ -3763,6 +3784,9 @@
      "loot": "Silver key crimson",
      "label": "Silver key crimson",
      "rolls": {
+      "Amulet of the Damned": {
+       "oneIn": 15.25
+      },
       "Bloody notes": {
        "oneIn": 150.5
       },
@@ -3786,6 +3810,9 @@
      "loot": "Silver key purple",
      "label": "Silver key purple",
      "rolls": {
+      "Amulet of the Damned": {
+       "oneIn": 15.27
+      },
       "Bloody notes": {
        "oneIn": 146.48
       },
@@ -3809,6 +3836,9 @@
      "loot": "Silver key red",
      "label": "Silver key red",
      "rolls": {
+      "Amulet of the Damned": {
+       "oneIn": 15.24
+      },
       "Bloody notes": {
        "oneIn": 154.45
       },

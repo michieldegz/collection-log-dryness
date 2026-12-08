@@ -5,4 +5,5 @@ ITEM_ALIASES = {
     'Giantsoul amulet (uncharged)': 'Giantsoul amulet',
     'Amulet of glory (t)': 'Amulet of glory (t4)',
     'Master scroll book': 'Master scroll book (empty)',
+    'Amulet of the Damned': 'Amulet of the Damned (full)',
 }
