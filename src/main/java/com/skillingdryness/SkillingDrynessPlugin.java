@@ -123,8 +123,24 @@ public class SkillingDrynessPlugin extends Plugin
 		"You have completed ([\\d,]+) (beginner|easy|medium|hard|elite|master) Treasure Trails?", Pattern.CASE_INSENSITIVE);
 	/** Count lines in a collection log page header, e.g. "Zulrah kills: 123" or "Easy clues completed: 45". */
 	private static final Pattern CLOG_COUNT = Pattern.compile(
-		"^(.+?) (?:kills|kill count|completions|completed|opened|count|chests opened|rewards claimed|games)\\s*:\\s*([\\d,]+)$",
+		"^(.+?) (?:kills|kill count|completion count|completions|completed|chests opened|opened|count|rewards claimed|games)"
+			+ "\\s*:\\s*([\\d,]+)$",
 		Pattern.CASE_INSENSITIVE);
+	/** Collection log headers without a usable name, or named differently from the activity. */
+	private static final Pattern CLOG_UNNAMED = Pattern.compile(
+		"^(Rifts searches|Reward permits claimed|High-level Gambles)\\s*:\\s*([\\d,]+)$", Pattern.CASE_INSENSITIVE);
+	private static final Map<String, String> CLOG_HEADER_NAMES = new HashMap<>();
+
+	static
+	{
+		CLOG_HEADER_NAMES.put("rifts searches", "Guardians of the Rift");
+		CLOG_HEADER_NAMES.put("reward permits claimed", "Reward pool (Tempoross)");
+		CLOG_HEADER_NAMES.put("high-level gambles", "Barbarian Assault high gamble");
+		CLOG_HEADER_NAMES.put("grotesque guardian", "Grotesque Guardians");
+		CLOG_HEADER_NAMES.put("grand hallowed coffins", "Grand Hallowed Coffin");
+		CLOG_HEADER_NAMES.put("lunar", "Lunar Chest");
+	}
+
 	private static final Pattern CLOG_CLUE = Pattern.compile("^(beginner|easy|medium|hard|elite|master) clues?$",
 		Pattern.CASE_INSENSITIVE);
 
@@ -1457,9 +1473,15 @@ public class SkillingDrynessPlugin extends Plugin
 			Matcher m = CLOG_COUNT.matcher(text);
 			if (!m.matches())
 			{
-				continue;
+				m = CLOG_UNNAMED.matcher(text);
+				if (!m.matches())
+				{
+					continue;
+				}
 			}
 			String name = m.group(1).trim();
+			// Header names that differ from the activity (collection-log-luck plugin's list of headers)
+			name = CLOG_HEADER_NAMES.getOrDefault(name.toLowerCase(Locale.ROOT), name);
 			Matcher clue = CLOG_CLUE.matcher(name);
 			if (clue.matches())
 			{

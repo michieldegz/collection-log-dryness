@@ -244,4 +244,102 @@ public class RealDataFarmingTest
 		t.handleItemsRemoved(Collections.singletonList("Bird's egg"), 11, LEVELS);
 		assertEquals(1, t.progressFor("Evil chicken head").rolls);
 	}
+
+	/**
+	 * Every collection log page header count (names from the collection-log-luck plugin's list) that counts rolls
+	 * must find its activity. Left out on purpose: clue totals (read separately), other modes, minigames whose count
+	 * isn't rolls, and Royal Titans / Revenants / Sol Heredit / Maggot King.
+	 */
+	@Test
+	public void collectionLogHeaderNamesFindTheirActivities() throws Exception
+	{
+		DrynessTracker t = tracker();
+		DrynessTracker runs;
+		try (Reader r = new InputStreamReader(SkillingDrynessPlugin.class.getResourceAsStream("run_sources.json"),
+			StandardCharsets.UTF_8))
+		{
+			runs = new DrynessTracker(new Gson().fromJson(r, SourceDefinitions.class));
+		}
+		String[] names = {
+			"Abyssal Sire",
+			"Alchemical Hydra",
+			"Amoxliatl",
+			"Araxxor",
+			"Artio",
+			"Barrows",
+			"Brutus",
+			"Bryophyta",
+			"Callisto",
+			"Calvar'ion",
+			"Cerberus",
+			"Chambers of Xeric",
+			"Chaos Elemental",
+			"Chaos Fanatic",
+			"Commander Zilyana",
+			"Corporeal Beast",
+			"Corrupted Gauntlet",
+			"Crazy Archaeologist",
+			"Dagannoth Prime",
+			"Dagannoth Rex",
+			"Dagannoth Supreme",
+			"Demonic Brutus",
+			"Demonic Gorilla",
+			"Deranged Archaeologist",
+			"Duke Sucellus",
+			"Gauntlet",
+			"General Graardor",
+			"Giant Mole",
+			"Grand Hallowed Coffin",
+			"Grotesque Guardians",
+			"Hespori",
+			"Barbarian Assault high gamble",
+			"Hueycoatl",
+			"Kalphite Queen",
+			"King Black Dragon",
+			"Kraken",
+			"Kree'arra",
+			"K'ril Tsutsaroth",
+			"Leviathan",
+			"Lunar Chest",
+			"Mad Angel",
+			"Nex",
+			"Nightmare",
+			"Obor",
+			"Phantom Muspah",
+			"Phosani's Nightmare",
+			"Reward pool (Tempoross)",
+			"Guardians of the Rift",
+			"Sarachnis",
+			"Scorpia",
+			"Scurrius",
+			"Shellbane Gryphon",
+			"Skotizo",
+			"Spindel",
+			"Spoils of war",
+			"Theatre of Blood",
+			"Thermonuclear Smoke Devil",
+			"Tombs of Amascut",
+			"Tormented Demon",
+			"Tortured Gorilla",
+			"TzKal-Zuk",
+			"TzTok-Jad",
+			"Vardorvis",
+			"Venenatis",
+			"Vet'ion",
+			"Vorkath",
+			"Whisperer",
+			"Yama",
+			"Zalcano",
+			"Zulrah",
+		};
+		java.util.List<String> missing = new java.util.ArrayList<>();
+		for (String name : names)
+		{
+			if (!t.hasActivity(name) && !runs.hasActivity(name))
+			{
+				missing.add(name);
+			}
+		}
+		assertEquals("headers without an activity", java.util.Collections.emptyList(), missing);
+	}
 }
