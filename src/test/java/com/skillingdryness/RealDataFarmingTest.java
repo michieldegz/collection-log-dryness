@@ -342,4 +342,33 @@ public class RealDataFarmingTest
 		}
 		assertEquals("headers without an activity", java.util.Collections.emptyList(), missing);
 	}
+
+	@Test
+	public void shipwreckSalvageRollsSoupByTheSalvageReeledIn() throws Exception
+	{
+		DrynessTracker t = tracker();
+		// As seen in-game: cast, reel in (the salvage enters the inventory), and the crew's catches
+		t.handleMessage("You cast out your salvaging hook towards the shipwreck...", 1, LEVELS);
+		t.noteItemsGained(Collections.singletonList("Plundered salvage"), 5);
+		t.handleMessage("You reel in some salvage.", 5, LEVELS);
+		t.handleMessage("You gain some experience by watching your crew work.", 6, LEVELS);
+		assertEquals(1, t.progressFor("Soup").rolls);
+		assertEquals(1.0 / 275000, t.progressFor("Soup").expected, 1e-12);
+	}
+
+	@Test
+	public void shipwreckSalvageAlsoWhenTheItemComesAfterTheMessage() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleMessage("You reel in some salvage.", 5, LEVELS);
+		t.noteItemsGained(Collections.singletonList("Opulent salvage"), 6);
+		t.handleItemsGained(Collections.singletonList("Opulent salvage"), 6, LEVELS);
+		assertEquals(1, t.progressFor("Soup").rolls);
+		assertEquals(1.0 / 160000, t.progressFor("Soup").expected, 1e-12);
+		// The next reel: one roll each, not two
+		t.noteItemsGained(Collections.singletonList("Opulent salvage"), 9);
+		t.handleItemsGained(Collections.singletonList("Opulent salvage"), 9, LEVELS);
+		t.handleMessage("You reel in some salvage.", 9, LEVELS);
+		assertEquals(2, t.progressFor("Soup").rolls);
+	}
 }

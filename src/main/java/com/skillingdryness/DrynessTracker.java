@@ -264,6 +264,10 @@ public class DrynessTracker
 	private final Map<String, Integer> recentGains = new HashMap<>();
 	/** How long an item counts as recently gained (a harvest can take a while). */
 	private static final int RECENT_ITEM_WINDOW = 100;
+	/** A message waiting for its item, which can come in a tick or two after it. */
+	private static final int ITEM_AFTER_MESSAGE_WINDOW = 2;
+	private List<CompiledTrigger> pendingItemMessage;
+	private int pendingItemMessageTick;
 	/** Items whose last roll came from an NPC kill or Loot Tracker event: their drops are read from that loot. */
 	private final Set<String> lastRollFromLoot = new HashSet<>();
 	/** A roll this many ticks after a drop of the same item belongs to that drop (reported late). */
@@ -517,6 +521,7 @@ public class DrynessTracker
 		currentSources.clear();
 		lastActivity = null;
 		leftover.clear();
+		pendingItemMessage = null;
 	}
 
 	public void setProgress(Map<String, ItemProgress> progress)
@@ -734,6 +739,7 @@ public class DrynessTracker
 		CompiledTrigger byItem = null;
 		Matcher byItemMatch = null;
 		int latest = Integer.MIN_VALUE;
+		List<CompiledTrigger> waiting = new ArrayList<>();
 		for (CompiledTrigger trigger : triggers)
 		{
 			Matcher m = trigger.pattern.matcher(message);
@@ -763,6 +769,7 @@ public class DrynessTracker
 				continue;
 			}
 			int at = lastGain(trigger.definition, tick);
+			waiting.add(trigger);
 			if (at > latest)
 			{
 				latest = at;
@@ -770,10 +777,16 @@ public class DrynessTracker
 				byItemMatch = m;
 			}
 		}
-		if (byItem != null)
+		if (byItem != null && latest != Integer.MIN_VALUE)
 		{
 			applyRolls(byItem, rollCount(byItem.definition, byItemMatch), tick, levels, rolled);
 			byItem.definition.requiresRecentItem.forEach(i -> recentGains.remove(key(i)));
+		}
+		else if (!waiting.isEmpty())
+		{
+			// The item can enter the inventory just after the message (e.g. "You reel in some salvage.")
+			pendingItemMessage = waiting;
+			pendingItemMessageTick = tick;
 		}
 		return rolled;
 	}
@@ -1045,6 +1058,19 @@ public class DrynessTracker
 	{
 		List<SourceDefinition> rolled = new ArrayList<>();
 		startEvent();
+		if (pendingItemMessage != null && tick - pendingItemMessageTick <= ITEM_AFTER_MESSAGE_WINDOW)
+		{
+			for (CompiledTrigger t : pendingItemMessage)
+			{
+				if (itemNames.stream().anyMatch(n -> t.definition.requiresRecentItem.stream().anyMatch(n::equalsIgnoreCase)))
+				{
+					applyRolls(t, 1, tick, levels, rolled);
+					t.definition.requiresRecentItem.forEach(i -> recentGains.remove(key(i)));
+					pendingItemMessage = null;
+					break;
+				}
+			}
+		}
 		for (java.util.Iterator<PendingAction> it = pendingActions.iterator(); it.hasNext(); )
 		{
 			PendingAction p = it.next();

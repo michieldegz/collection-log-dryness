@@ -4431,6 +4431,118 @@
      },
      "verified": false,
      "note": "Soup per port task (courier and bounty): 1/(6000 - 2850/98 x (task level - 1)), from 1/6,000 to 1/3,150 (wiki 'Soup'). The task's level isn't in the message, so a level 50 task (1/4,575) is assumed. Message from the port-tasks plugin."
+    },
+    {
+     "pattern": "^You reel in some salvage",
+     "requiresRecentItem": [
+      "Small salvage"
+     ],
+     "label": "Small shipwreck",
+     "rolls": {
+      "Soup": {
+       "oneIn": 800000
+      }
+     },
+     "verified": false,
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Small shipwreck 1/800,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Small salvage); the wreck-to-salvage pairing for the pirate, mercenary and merchant wrecks is assumed from the names."
+    },
+    {
+     "pattern": "^You reel in some salvage",
+     "requiresRecentItem": [
+      "Fishy salvage"
+     ],
+     "label": "Fisherman's shipwreck",
+     "rolls": {
+      "Soup": {
+       "oneIn": 500000
+      }
+     },
+     "verified": false,
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Fisherman's shipwreck 1/500,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Fishy salvage); the wreck-to-salvage pairing for the pirate, mercenary and merchant wrecks is assumed from the names."
+    },
+    {
+     "pattern": "^You reel in some salvage",
+     "requiresRecentItem": [
+      "Barracuda salvage"
+     ],
+     "label": "Barracuda shipwreck",
+     "rolls": {
+      "Soup": {
+       "oneIn": 300000
+      }
+     },
+     "verified": false,
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Barracuda shipwreck 1/300,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Barracuda salvage); the wreck-to-salvage pairing for the pirate, mercenary and merchant wrecks is assumed from the names."
+    },
+    {
+     "pattern": "^You reel in some salvage",
+     "requiresRecentItem": [
+      "Large salvage"
+     ],
+     "label": "Large shipwreck",
+     "rolls": {
+      "Soup": {
+       "oneIn": 280000
+      }
+     },
+     "verified": false,
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Large shipwreck 1/280,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Large salvage); the wreck-to-salvage pairing for the pirate, mercenary and merchant wrecks is assumed from the names."
+    },
+    {
+     "pattern": "^You reel in some salvage",
+     "requiresRecentItem": [
+      "Plundered salvage"
+     ],
+     "label": "Pirate shipwreck",
+     "rolls": {
+      "Soup": {
+       "oneIn": 275000
+      }
+     },
+     "verified": false,
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Pirate shipwreck 1/275,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Plundered salvage); the wreck-to-salvage pairing for the pirate, mercenary and merchant wrecks is assumed from the names."
+    },
+    {
+     "pattern": "^You reel in some salvage",
+     "requiresRecentItem": [
+      "Martial salvage"
+     ],
+     "label": "Mercenary shipwreck",
+     "rolls": {
+      "Soup": {
+       "oneIn": 260000
+      }
+     },
+     "verified": false,
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Mercenary shipwreck 1/260,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Martial salvage); the wreck-to-salvage pairing for the pirate, mercenary and merchant wrecks is assumed from the names."
+    },
+    {
+     "pattern": "^You reel in some salvage",
+     "requiresRecentItem": [
+      "Fremennik salvage"
+     ],
+     "label": "Fremennik shipwreck",
+     "rolls": {
+      "Soup": {
+       "oneIn": 230000
+      }
+     },
+     "verified": false,
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Fremennik shipwreck 1/230,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Fremennik salvage); the wreck-to-salvage pairing for the pirate, mercenary and merchant wrecks is assumed from the names."
+    },
+    {
+     "pattern": "^You reel in some salvage",
+     "requiresRecentItem": [
+      "Opulent salvage"
+     ],
+     "label": "Merchant shipwreck",
+     "rolls": {
+      "Soup": {
+       "oneIn": 160000
+      }
+     },
+     "verified": false,
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Merchant shipwreck 1/160,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Opulent salvage); the wreck-to-salvage pairing for the pirate, mercenary and merchant wrecks is assumed from the names."
     }
    ],
    "note": "Soup uses FIXED rates (not level-scaled). Not covered (no verified message): port tasks 1/6000-1/3150, sea charting 1/30,000, trimming sails 1/120,000, shipwreck salvaging 1/800,000 (small) .. 1/160,000 (merchant) rolled on collecting salvage, Barracuda Trials Soup 1/16,000-1/3,000 by trial/rank. Barracuda Trials clog items (keys, fabric rolls, wind mote, Heart of Ithell) are GUARANTEED for beating a time - not random. Giant clam pearls depend on the item value you gave the clam - not random. Echo pearl (dolphins/orcas), Broken dragon hook (great white sharks), Dragon cannon barrel (veiled kraken) are also NPC combat drops - not covered. Ghostly sail fabric comes from a secret chest (Prison of Raeun) - not covered."
