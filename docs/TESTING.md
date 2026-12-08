@@ -96,7 +96,7 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | E6 | Pyramid Plunder | Search a Grand Gold Chest in a room | Sceptre and Rocky +1 at that room's rate |
 | E7 | Sepulchre partial runs | Stop after floor 2 | Giant squirrel rolls for floors 1 and 2 |
 | E8 | Automatic catch-up | Do a lap (or kill) after logging in | If you did laps before (or on mobile), a chat line says how many earlier rolls were added |
-| E9 | `!dry` and Check | Type `!dry tangleroot`; Check an item in the log | Your own chat line shows its dryness |
+| E9 | `!dryness` and Check | Type `!dryness tangleroot`; Check an item in the log | Your own chat line shows its dryness |
 | E10 | Thieving stalls | Steal from a stall | Rocky +1 (stall messages are no longer used) |
 | E12 | Group boss damage share | Kill Nex / Nightmare / Hueycoatl / Royal Titans in a team | Unique rates in the tooltip are lower than solo, by your share |
 | E13 | Fractured Archive | Finish a raid | Uniques +1 at the team-size rate |

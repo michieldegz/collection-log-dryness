@@ -1483,19 +1483,6 @@ public class DrynessTracker
 	}
 
 	/** The most rolls imported or entered for any item of this activity. */
-	private long importedFor(String label)
-	{
-		long max = 0;
-		String suffix = "|" + label;
-		for (Map.Entry<String, Long> e : importedCounts.entrySet())
-		{
-			if (e.getKey().endsWith(suffix))
-			{
-				max = Math.max(max, e.getValue());
-			}
-		}
-		return max;
-	}
 
 	/** Every activity that can roll this item, for entering earlier rolls by hand. */
 	public List<ActivityOption> activitiesFor(String itemName)

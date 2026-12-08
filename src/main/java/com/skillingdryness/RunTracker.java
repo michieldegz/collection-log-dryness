@@ -184,7 +184,7 @@ class RunTracker
 		}
 		else if (message.startsWith("Challenge complete"))
 		{
-			toaTotalPoints = Math.min(69_000, toaTotalPoints + Math.min(20_000, toaRoomPoints));
+			toaTotalPoints = Math.min(64_000, toaTotalPoints + Math.min(20_000, toaRoomPoints));
 			toaRoomPoints = 0;
 		}
 		else if (message.startsWith("Your party failed to complete"))
@@ -514,7 +514,7 @@ class RunTracker
 				int raidLevel = toaMetadata != null ? toaMetadata[0] : varbit.applyAsInt(VarbitID.TOA_CLIENT_RAID_LEVEL);
 				int team = toaMetadata != null ? toaMetadata[1] : 1;
 				// Room points of a room that didn't print "Challenge complete" yet (the Wardens) still count
-				double points = Math.min(69_000, toaTotalPoints + Math.min(20_000, toaRoomPoints)) - 5000;
+				double points = Math.min(64_000, toaTotalPoints + Math.min(20_000, toaRoomPoints)) - 5000;
 				return RunRewards.toa(raidLevel, team, points, toaCompletions, owned);
 			}
 			case DOOM:
@@ -546,7 +546,7 @@ class RunTracker
 			case TFA:
 			{
 				int team = 0;
-				for (int id = VarbitID.TFA_CLIENT_P0; id <= VarbitID.TFA_CLIENT_P7; id++)
+				for (int id : SkillingDrynessPlugin.TFA_PARTY_SLOTS)
 				{
 					if (varbit.applyAsInt(id) > 0)
 					{

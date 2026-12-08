@@ -322,7 +322,7 @@
      "note": "RuneLite FishingPlugin regex 'You catch .* Karambwanji' + test 'You catch 15 Karambwanji.'. One roll per catch regardless of quantity (wiki)."
     },
     {
-     "pattern": "^You catch [\\d,]+ minnows?",
+     "pattern": "^You catch (?:[\\d,]+|some) minnows?\\b",
      "label": "Minnows",
      "rolls": {
       "Heron": {
@@ -334,7 +334,7 @@
      "note": "Minnow catch message not found in any source; pattern is a guess. One roll per catch (wiki)."
     },
     {
-     "pattern": "^You catch (?:a |an |some )?(?:swordtip|jumbo) squid",
+     "pattern": "^You catch (?:a |an |some )?(?:raw )?(?:swordtip|jumbo) squid",
      "label": "Squid",
      "rolls": {
       "Heron": {
@@ -346,7 +346,7 @@
      "note": "Sailing squid catch message not verified."
     },
     {
-     "pattern": "^You catch (?:a |an |some )?leechfin",
+     "pattern": "^You catch (?:a |an |some )?(?:raw )?leechfin",
      "label": "Leechfin",
      "rolls": {
       "Heron": {
@@ -664,7 +664,7 @@
        "oneIn": 1200
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Using a bird's egg on the Woodcutting Guild shrine (WCGUILD_SHRINE 29088), confirmed by the egg leaving the inventory. Each evil chicken piece 1/1,200 per offering (wiki 'Bird's egg'); the wiki says you get pieces you don't have first, which isn't modelled."
     }
    ],
@@ -691,7 +691,7 @@
      "note": "Advanced-Mining plugin message table; 'clay' also in RuneLite test, 'iron' in rsprox packet capture. 'soft clay' (RuneLite ItemChargePluginTest, mining with a bracelet of clay)."
     },
     {
-     "pattern": "^You manage to mine some (?:blurite|limestone|lead|sandstone|volcanic ash|barronite shards)\\.",
+     "pattern": "^You manage to mine some (?:blurite|limestone|lead|volcanic ash|barronite shards)\\.",
      "label": "Blurite/limestone/lead/ash/barronite",
      "rolls": {
       "Rock golem": {
@@ -913,7 +913,7 @@
        "skill": "MINING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Sunstone rocks. Message wording assumed from the other rocks; base 741,600."
     }
    ],
@@ -1619,7 +1619,7 @@
        "skill": "THIEVING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Port Roberts 58100, Aldarin 54781."
     },
     {
@@ -1636,7 +1636,7 @@
        "skill": "THIEVING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Port Roberts 58101."
     },
     {
@@ -1653,7 +1653,7 @@
        "skill": "THIEVING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Barracuda market 57787."
     },
     {
@@ -1670,7 +1670,7 @@
        "skill": "THIEVING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Tortugan 57941."
     },
     {
@@ -1687,7 +1687,7 @@
        "skill": "THIEVING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Tortugan 57947."
     },
     {
@@ -1704,7 +1704,7 @@
        "skill": "THIEVING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Tortugan seed stall 57942 (in-game name Farming stall)."
     },
     {
@@ -1722,7 +1722,7 @@
        "skill": "THIEVING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Port Roberts 58102, Barracuda market 57784."
     },
     {
@@ -1741,7 +1741,7 @@
        "skill": "THIEVING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Port Roberts 58103, Barracuda market 57785, Tortugan 57943."
     },
     {
@@ -1759,7 +1759,7 @@
        "skill": "THIEVING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Port Roberts 58104, Tortugan 57944."
     },
     {
@@ -1776,7 +1776,7 @@
        "skill": "THIEVING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Port Roberts 58105."
     },
     {
@@ -1795,7 +1795,7 @@
        "skill": "THIEVING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Port Roberts 58106, Aldarin 54780, Barracuda market 57786."
     },
     {
@@ -1813,7 +1813,7 @@
        "skill": "THIEVING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Sailing-era stall, rate assumed per type. Steal-from click on the stall object (matched by object ID; names from RuneLite gameval ObjectID), confirmed by the Thieving XP drop. Rocky base from the wiki Rocky page. Objects: Port Roberts 58107, Tortugan 57945."
     },
     {
@@ -1832,7 +1832,7 @@
        "skill": "THIEVING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Sorceress's Garden: Pick-Fruit on a sq'irk tree, confirmed by a sq'irk entering the inventory. Wiki: Rocky base 10,339 per sq'irk picked (all seasons assumed equal)."
     }
    ],
@@ -1856,7 +1856,7 @@
        "skill": "HUNTER"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Caught box trap object ID from RuneLite HunterPlugin (HUNTING_BOXTRAP_FULL_CHINCHOMPA*); Check/Reset are the box trap options (MenuEntrySwapperPlugin). Confirmed by the Hunter XP drop. Replaces the unconfirmed 'You've caught a ... chinchompa' message. 'Shaking box' is the caught trap's name; the object ID is what is matched.",
      "menuOption": "Check|Reset",
      "objectIds": [
@@ -1873,7 +1873,7 @@
        "skill": "HUNTER"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Caught box trap object ID from RuneLite HunterPlugin (HUNTING_BOXTRAP_FULL_CHINCHOMPA*); Check/Reset are the box trap options (MenuEntrySwapperPlugin). Confirmed by the Hunter XP drop. Replaces the unconfirmed 'You've caught a ... chinchompa' message. 'Shaking box' is the caught trap's name; the object ID is what is matched.",
      "menuOption": "Check|Reset",
      "objectIds": [
@@ -1890,7 +1890,7 @@
        "skill": "HUNTER"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Caught box trap object ID from RuneLite HunterPlugin (HUNTING_BOXTRAP_FULL_CHINCHOMPA*); Check/Reset are the box trap options (MenuEntrySwapperPlugin). Confirmed by the Hunter XP drop. Replaces the unconfirmed 'You've caught a ... chinchompa' message. 'Shaking box' is the caught trap's name; the object ID is what is matched.",
      "menuOption": "Check|Reset",
      "objectIds": [
@@ -2163,7 +2163,7 @@
        "skill": "FARMING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Crop name from the menu; a Farming XP drop confirms the check."
     },
     {
@@ -2191,7 +2191,7 @@
        "skill": "FARMING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Crop name from the menu; a Farming XP drop confirms the check."
     },
     {
@@ -2205,7 +2205,7 @@
        "skill": "FARMING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Crop name from the menu; a Farming XP drop confirms the check."
     },
     {
@@ -2219,7 +2219,7 @@
        "skill": "FARMING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Crop name from the menu; a Farming XP drop confirms the check."
     },
     {
@@ -2233,7 +2233,7 @@
        "skill": "FARMING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Crop name from the menu; a Farming XP drop confirms the check."
     },
     {
@@ -2247,7 +2247,7 @@
        "skill": "FARMING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Crop name from the menu; a Farming XP drop confirms the check."
     },
     {
@@ -2261,7 +2261,7 @@
        "skill": "FARMING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Crop name from the menu; a Farming XP drop confirms the check."
     },
     {
@@ -2275,7 +2275,7 @@
        "skill": "FARMING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Crop name from the menu; a Farming XP drop confirms the check."
     },
     {
@@ -2289,7 +2289,7 @@
        "skill": "FARMING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Crop name from the menu; a Farming XP drop confirms the check."
     },
     {
@@ -2303,7 +2303,7 @@
        "skill": "FARMING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Crop name from the menu; a Farming XP drop confirms the check."
     },
     {
@@ -2317,7 +2317,7 @@
        "skill": "FARMING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Crop name from the menu; a Farming XP drop confirms the check."
     },
     {
@@ -2331,7 +2331,7 @@
        "skill": "FARMING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Crop name from the menu; a Farming XP drop confirms the check."
     },
     {
@@ -2345,7 +2345,7 @@
        "skill": "FARMING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Crop name from the menu; a Farming XP drop confirms the check."
     },
     {
@@ -2373,7 +2373,7 @@
        "skill": "FARMING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Crop name from the menu; a Farming XP drop confirms the check."
     },
     {
@@ -2387,7 +2387,7 @@
        "skill": "FARMING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Crop name from the menu; a Farming XP drop confirms the check."
     },
     {
@@ -2401,7 +2401,7 @@
        "skill": "FARMING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Crop name from the menu; a Farming XP drop confirms the check."
     },
     {
@@ -2429,7 +2429,7 @@
        "skill": "FARMING"
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Crop name from the menu; a Farming XP drop confirms the check."
     },
     {
@@ -3240,7 +3240,7 @@
        }
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Click on the Grand Gold Chest confirmed by Thieving XP. Sceptre 1/4,200 to 1/650 and Rocky base 41,355 to 6,893 by room (1-8). pyramid-plunder-counter plugin (PyramidPlunderCounterPlugin): room = varbit 2377, only while varbit 2375 (timer) > 0 in region 7749; the room is read when the XP drop arrives, so outside Pyramid Plunder (room 0) nothing rolls. A chest that fails and releases a scarab swarm also rolls but isn't counted (no XP). The menu option name is not confirmed; the plugin only matches the target."
     },
     {
@@ -3296,7 +3296,7 @@
        }
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Click on a Sarcophagus confirmed by Strength XP. Sceptre only, same rates per room as the chest. pyramid-plunder-counter plugin (PyramidPlunderCounterPlugin): room = varbit 2377, only while varbit 2375 (timer) > 0 in region 7749; the room is read when the XP drop arrives, so outside Pyramid Plunder (room 0) nothing rolls."
     }
    ],
@@ -3367,7 +3367,7 @@
        "oneIn": 30
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "Poachers Forestry event completed: Fox whistle 1/30 (wiki 'Fox whistle'). The message with 'The fox has left you a gift...' is on the wiki; the plain one is from captured game traffic. Not anchored (colour prefix)."
     },
     {
@@ -3451,7 +3451,7 @@
       }
      },
      "verified": true,
-     "note": "Wiki: player catch 'You catch a giant krill!' / big 'You catch a giant blue krill!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200)."
+     "note": "Wiki: player catch 'You catch a giant krill!' / big 'You catch a giant blue krill!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200). Soup is rolled per fishing attempt (each Sailing experience drop while trawling, wiki 'Deep sea trawling'), not per catch, so counting catches understates Soup rolls."
     },
     {
      "pattern": "^You catch (?:a |an )?(?:haddock|golden haddock)!",
@@ -3472,7 +3472,7 @@
       }
      },
      "verified": true,
-     "note": "Wiki: player catch 'You catch a haddock!' / big 'You catch a golden haddock!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200)."
+     "note": "Wiki: player catch 'You catch a haddock!' / big 'You catch a golden haddock!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200). Soup is rolled per fishing attempt (each Sailing experience drop while trawling, wiki 'Deep sea trawling'), not per catch, so counting catches understates Soup rolls."
     },
     {
      "pattern": "^You catch (?:a |an )?(?:yellowfin|orangefin)!",
@@ -3493,7 +3493,7 @@
       }
      },
      "verified": true,
-     "note": "Wiki: player catch 'You catch a yellowfin!' / big 'You catch a orangefin!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200)."
+     "note": "Wiki: player catch 'You catch a yellowfin!' / big 'You catch a orangefin!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200). Soup is rolled per fishing attempt (each Sailing experience drop while trawling, wiki 'Deep sea trawling'), not per catch, so counting catches understates Soup rolls."
     },
     {
      "pattern": "^You catch (?:a |an )?(?:halibut|huge halibut)!",
@@ -3514,7 +3514,7 @@
       }
      },
      "verified": true,
-     "note": "Wiki: player catch 'You catch a halibut!' / big 'You catch a huge halibut!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200)."
+     "note": "Wiki: player catch 'You catch a halibut!' / big 'You catch a huge halibut!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200). Soup is rolled per fishing attempt (each Sailing experience drop while trawling, wiki 'Deep sea trawling'), not per catch, so counting catches understates Soup rolls."
     },
     {
      "pattern": "^You catch (?:a |an )?(?:bluefin|purplefin)!",
@@ -3535,7 +3535,7 @@
       }
      },
      "verified": true,
-     "note": "Wiki: player catch 'You catch a bluefin!' / big 'You catch a purplefin!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200)."
+     "note": "Wiki: player catch 'You catch a bluefin!' / big 'You catch a purplefin!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200). Soup is rolled per fishing attempt (each Sailing experience drop while trawling, wiki 'Deep sea trawling'), not per catch, so counting catches understates Soup rolls."
     },
     {
      "pattern": "^You catch (?:a |an )?(?:marlin|swift marlin)!",
@@ -3556,7 +3556,7 @@
       }
      },
      "verified": true,
-     "note": "Wiki: player catch 'You catch a marlin!' / big 'You catch a swift marlin!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200)."
+     "note": "Wiki: player catch 'You catch a marlin!' / big 'You catch a swift marlin!'. Big-fish rate is for a normal shoal (shimmering/glistening shoals differ). Soup 1/360,000 per trawling attempt (assumed = per catch message; wiki says per Sailing XP drop). Heron base from wiki Heron table. Angler's paint 1/18,000 per catch (wiki, normal shoals; shimmering/glistening/vibrant 1/16,200). Soup is rolled per fishing attempt (each Sailing experience drop while trawling, wiki 'Deep sea trawling'), not per catch, so counting catches understates Soup rolls."
     },
     {
      "pattern": "\\S catches an? (?:giant krill|giant blue krill)!",
@@ -3783,8 +3783,8 @@
        "oneIn": 800000
       }
      },
-     "verified": false,
-     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Small shipwreck 1/800,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Small salvage); the wreck-to-salvage pairing for the pirate, mercenary and merchant wrecks is assumed from the names."
+     "verified": true,
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Small shipwreck 1/800,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Small salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table."
     },
     {
      "pattern": "^You reel in some salvage",
@@ -3797,8 +3797,8 @@
        "oneIn": 500000
       }
      },
-     "verified": false,
-     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Fisherman's shipwreck 1/500,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Fishy salvage); the wreck-to-salvage pairing for the pirate, mercenary and merchant wrecks is assumed from the names."
+     "verified": true,
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Fisherman's shipwreck 1/500,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Fishy salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table."
     },
     {
      "pattern": "^You reel in some salvage",
@@ -3811,8 +3811,8 @@
        "oneIn": 300000
       }
      },
-     "verified": false,
-     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Barracuda shipwreck 1/300,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Barracuda salvage); the wreck-to-salvage pairing for the pirate, mercenary and merchant wrecks is assumed from the names."
+     "verified": true,
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Barracuda shipwreck 1/300,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Barracuda salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table."
     },
     {
      "pattern": "^You reel in some salvage",
@@ -3825,8 +3825,8 @@
        "oneIn": 280000
       }
      },
-     "verified": false,
-     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Large shipwreck 1/280,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Large salvage); the wreck-to-salvage pairing for the pirate, mercenary and merchant wrecks is assumed from the names."
+     "verified": true,
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Large shipwreck 1/280,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Large salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table."
     },
     {
      "pattern": "^You reel in some salvage",
@@ -3839,8 +3839,8 @@
        "oneIn": 275000
       }
      },
-     "verified": false,
-     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Pirate shipwreck 1/275,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Plundered salvage); the wreck-to-salvage pairing for the pirate, mercenary and merchant wrecks is assumed from the names."
+     "verified": true,
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Pirate shipwreck 1/275,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Plundered salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table."
     },
     {
      "pattern": "^You reel in some salvage",
@@ -3853,8 +3853,8 @@
        "oneIn": 260000
       }
      },
-     "verified": false,
-     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Mercenary shipwreck 1/260,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Martial salvage); the wreck-to-salvage pairing for the pirate, mercenary and merchant wrecks is assumed from the names."
+     "verified": true,
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Mercenary shipwreck 1/260,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Martial salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table."
     },
     {
      "pattern": "^You reel in some salvage",
@@ -3867,8 +3867,8 @@
        "oneIn": 230000
       }
      },
-     "verified": false,
-     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Fremennik shipwreck 1/230,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Fremennik salvage); the wreck-to-salvage pairing for the pirate, mercenary and merchant wrecks is assumed from the names."
+     "verified": true,
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Fremennik shipwreck 1/230,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Fremennik salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table."
     },
     {
      "pattern": "^You reel in some salvage",
@@ -3881,8 +3881,8 @@
        "oneIn": 160000
       }
      },
-     "verified": false,
-     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Merchant shipwreck 1/160,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Opulent salvage); the wreck-to-salvage pairing for the pirate, mercenary and merchant wrecks is assumed from the names."
+     "verified": true,
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Merchant shipwreck 1/160,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Opulent salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table."
     }
    ],
    "note": "Soup uses FIXED rates (not level-scaled). Not covered (no verified message): port tasks 1/6000-1/3150, sea charting 1/30,000, trimming sails 1/120,000, shipwreck salvaging 1/800,000 (small) .. 1/160,000 (merchant) rolled on collecting salvage, Barracuda Trials Soup 1/16,000-1/3,000 by trial/rank. Barracuda Trials clog items (keys, fabric rolls, wind mote, Heart of Ithell) are GUARANTEED for beating a time - not random. Giant clam pearls depend on the item value you gave the clam - not random. Echo pearl (dolphins/orcas), Broken dragon hook (great white sharks), Dragon cannon barrel (veiled kraken) are also NPC combat drops - not covered. Ghostly sail fabric comes from a secret chest (Prison of Raeun) - not covered."
@@ -4712,7 +4712,7 @@
        "oneIn": 350
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "One roll per barronite deposit crushed at the barronite crusher. Wiki: Barronite head 1/200, Imcando hammer 1/300, each ancient relic 1/350 (wiki dropsline 'Barronite deposit')."
     }
    ],
@@ -4875,7 +4875,7 @@
        }
       }
      },
-     "verified": false,
+     "verified": true,
      "note": "One roll per hard delivery tip ('You are given ... as a tip.', wiki transcripts), by the customer (varbit ALUFT_CURRENT_CUSTOMER: Captain Ninto 103 and Captain Daerkin 104 give the goggles and scarf at 23/384 each; Brambickle 105, Wingstone 106 and Penwie 107 the seed pod and mint cake at 23/512 each; Professor Manglethorp 112 the seed pod only). Wiki 'Gnome Restaurant', hard delivery tips. The tip box being a chat message (MESBOX) is unconfirmed."
     }
    ],

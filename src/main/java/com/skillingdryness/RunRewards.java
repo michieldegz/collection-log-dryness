@@ -542,11 +542,16 @@ final class RunRewards
 
 	/**
 	 * @param trial 0 Tempor Tantrum, 1 Jubbly Jive, 2 Gwenith Glide
-	 * @param rank  SAILING_BT_IN_TRIAL: 2 Swordfish, 3 Shark, 4 Marlin (unranked runs roll nothing)
+	 * @param rank  SAILING_BT_IN_TRIAL: 1 unranked (as Swordfish), 2 Swordfish, 3 Shark, 4 Marlin
 	 */
 	static Map<String, Double> barracudaTrial(int trial, int rank, int[][] soup, int[] paint)
 	{
 		Map<String, Double> chances = new LinkedHashMap<>();
+		// Unranked (1) rolls like Swordfish (sailing plugin, BarracudaDifficulty)
+		if (rank == 1)
+		{
+			rank = 2;
+		}
 		if (trial < 0 || trial >= soup.length || rank < 2 || rank > 4)
 		{
 			return chances;

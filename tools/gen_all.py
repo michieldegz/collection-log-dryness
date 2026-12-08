@@ -319,7 +319,9 @@ def parse_rarity(r):
         a, b = float(m.group(1)), float(m.group(2))
         if b > 0 and 0 < a <= b:
             return a / b, None
-    if r.lower() in ('always', 'once'):
+    if r.lower() == 'always':
+        return 1.0, None
+    if r.lower() == 'once':
         return None, 'guaranteed'
     return None, 'no exact rate on the wiki (%s)' % (r or 'blank')
 
@@ -462,12 +464,28 @@ def casket_per_open(p, page, item):
 def table_probability(rows):
     """Chance of the item from one wiki table (one "Dropped from"). Several rows of the same table are
     quantity variants of one roll (exclusive), so they add up; rows with several rolls are combined."""
-    if all((r[1] or 1) == 1 for r in rows):
-        return min(1.0, sum(r[0] for r in rows))
+    per_rolls = defaultdict(float)
+    for row in rows:
+        p, rolls = row[0], row[1]
+        group = row[2] if len(row) > 2 else None
+        per_rolls[(rolls or 1, group)] += p
     none = 1.0
-    for p, rolls in rows:
-        none *= (1 - p) ** max(1, rolls or 1)
+    for (rolls, _group), p in per_rolls.items():
+        none *= (1 - min(1.0, p)) ** rolls
     return 1 - none
+
+
+# Rows of one source that come from a separately rolled table (the wiki's "Secondary"/"Supplies" sections),
+# recognised by their quantity: they combine as 1 - (1 - a)(1 - b), not a + b.
+# Araxxor: Araxyte venom sac 1/16 (x1) under Supplies, a separate roll from the 5/115 and 2/115 (x6, x12) under Other.
+# Revenants: Revenant cave teleport 1/23 (x1) under Secondary, separate from 1/19.9 (x1-5) under Other.
+SEPARATE_ROLL_ROWS = {
+    ('Araxyte venom sac', 'Araxxor'): {'1'},
+}
+for _rev in ('Revenant imp', 'Revenant goblin', 'Revenant pyrefiend', 'Revenant hobgoblin', 'Revenant cyclops',
+             'Revenant hellhound', 'Revenant demon', 'Revenant ork', 'Revenant dark beast', 'Revenant knight',
+             'Revenant dragon', 'Revenant maledictus'):
+    SEPARATE_ROLL_ROWS[('Revenant cave teleport', _rev)] = {'1'}
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -563,11 +581,13 @@ for item in all_items:
                                 (trigger[0] == 'pattern' and PATTERN_SOURCES[trigger[1]][1].lower() in covered_by[item])):
             continue
         try:
-            rolls = max(1, int(row.get('Rolls') or 1))
+            rolls = max(1.0, float(row.get('Rolls') or 1))
         except (TypeError, ValueError):
             rolls = 1
         entry = found[trigger][item].setdefault(table['src'], {'table': table, 'rows': [], 'casket': None})
-        entry['rows'].append((p, rolls))
+        _sep = SEPARATE_ROLL_ROWS.get((item, split_source(table['src'])[0]))
+        _qty = str(row.get('Drop Quantity') or '').replace('–', '-').strip()
+        entry['rows'].append((p, rolls, 'separate' if _sep and _qty in _sep else None))
         if extra == 'casket':
             entry['casket'] = split_source(table['src'])[0]
 
@@ -584,7 +604,10 @@ for trigger, per_item in found.items():
             if t['casket']:
                 p = casket_per_open(p, t['casket'], item)
             t['p'] = p
-        if any(t['p'] >= GUARANTEED for t in tables.values()):
+        _d = [t for t in tables.values() if t['table']['kind'] == 'default']
+        _rank = {v: i for i, v in enumerate(PREFERRED_VARIANTS)}
+        _ref = [sorted(_d, key=lambda t: (_rank.get(t['table']['variant'], len(_rank)), t['p']))[0]] if _d else list(tables.values())
+        if all(t['p'] >= GUARANTEED for t in _ref):
             # Always dropped by this source: nothing to be dry on (e.g. Skotizo's ancient shard)
             item_reasons[item].append('guaranteed')
             continue

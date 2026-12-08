@@ -46,9 +46,24 @@ class DrynessPanel extends PluginPanel
 		this.onShown = onShown;
 	}
 
+	/** Shown in the sidebar; read from the client thread, so kept in a volatile field rather than asked of Swing. */
+	private volatile boolean active;
+
+	boolean isActive()
+	{
+		return active;
+	}
+
+	@Override
+	public void onDeactivate()
+	{
+		active = false;
+	}
+
 	@Override
 	public void onActivate()
 	{
+		active = true;
 		if (onShown != null)
 		{
 			onShown.run();

@@ -3,10 +3,8 @@ package com.skillingdryness;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import com.google.inject.Provides;
-import com.skillingdryness.data.RollDefinition;
 import com.skillingdryness.data.SourceDefinition;
 import com.skillingdryness.data.SourceDefinitions;
-import com.skillingdryness.data.TriggerDefinition;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -92,8 +90,9 @@ import net.runelite.client.util.Text;
 @Slf4j
 @PluginDescriptor(
 	name = "Collection Log Dryness",
-	description = "Tracks how dry you are on collection log items: skilling, minigames, Slayer, bosses and clues",
-	tags = {"skilling", "pet", "dry", "dryness", "collection", "log", "drop", "chance", "boss", "clue"}
+	description = "How dry you are on every collection log item: pets, bosses, raids, clues, Slayer and minigames",
+	tags = {"collection", "log", "clog", "dry", "dryness", "luck", "pet", "drop", "rate", "chance", "skilling",
+		"slayer", "boss", "raid", "clue", "barrows"}
 )
 public class SkillingDrynessPlugin extends Plugin
 {
@@ -171,7 +170,11 @@ public class SkillingDrynessPlugin extends Plugin
 	/** A drop must show up within this many ticks of a roll to be attributed to it. */
 	private static final int ROLL_WINDOW = 5;
 	private static final int DEDUPE_WINDOW = 10;
-	private static final String DRY_COMMAND = "!dry";
+	/** Not "!dry": the dry-rate-tracker plugin registers that, and only one plugin can have a command. */
+	static final int[] TFA_PARTY_SLOTS = {VarbitID.TFA_CLIENT_P0, VarbitID.TFA_CLIENT_P1, VarbitID.TFA_CLIENT_P2,
+		VarbitID.TFA_CLIENT_P3, VarbitID.TFA_CLIENT_P4, VarbitID.TFA_CLIENT_P5, VarbitID.TFA_CLIENT_P6,
+		VarbitID.TFA_CLIENT_P7};
+	private static final String DRY_COMMAND = "!dryness";
 	/** Amulets of glory with 0-5 charges, trimmed or not (6 charges is full and doesn't roll). */
 	private static final Set<Integer> CHARGEABLE_GLORIES = new HashSet<>(Arrays.asList(ItemID.AMULET_OF_GLORY,
 		ItemID.AMULET_OF_GLORY_1, ItemID.AMULET_OF_GLORY_2, ItemID.AMULET_OF_GLORY_3, ItemID.AMULET_OF_GLORY_4,
@@ -424,6 +427,7 @@ public class SkillingDrynessPlugin extends Plugin
 		clientToolbar.removeNavigation(navButton);
 		chatCommandManager.unregisterCommand(DRY_COMMAND);
 		overlayManager.remove(logOverlay);
+		iconCache.clear();
 		panel = null;
 		// Tracker state belongs to the client thread: save and tear down there
 		DrynessTracker stopping = tracker;
@@ -495,10 +499,6 @@ public class SkillingDrynessPlugin extends Plugin
 	private Map<Integer, String> namesById = new HashMap<>();
 
 	/**
-	 * The name the plugin uses for an item id: the tracked collection log name when the id is known (so "Trident of
-	 * the seas (full)" is recognised as "Trident of the Seas"), otherwise the game's own name.
-	 */
-	/**
 	 * Leagues, Deadman, tournament, beta, no-save and speedrunning worlds have their own drop rates or don't keep what
 	 * you get, so nothing is counted there.
 	 */
@@ -507,6 +507,10 @@ public class SkillingDrynessPlugin extends Plugin
 		return java.util.Collections.disjoint(client.getWorldType(), UNTRACKED_WORLDS);
 	}
 
+	/**
+	 * The name the plugin uses for an item id: the tracked collection log name when the id is known (so "Trident of
+	 * the seas (full)" is recognised as "Trident of the Seas"), otherwise the game's own name.
+	 */
 	private String itemName(int id)
 	{
 		String known = namesById.get(id);
@@ -856,9 +860,9 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			runTracker.onRegion(currentRegion());
 			boolean inRaid = false;
-			for (int id = VarbitID.TFA_CLIENT_P0; id <= VarbitID.TFA_CLIENT_P7 && !inRaid; id++)
+			for (int id : TFA_PARTY_SLOTS)
 			{
-				inRaid = client.getVarbitValue(id) > 0;
+				inRaid |= client.getVarbitValue(id) > 0;
 			}
 			if (inRaid && !inFractured)
 			{
@@ -1787,6 +1791,10 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			clientThread.invoke(() ->
 			{
+				if (tracker == null)
+				{
+					return;
+				}
 				tracker.progressFor(item).resetStreak();
 				changed();
 			});
@@ -1797,6 +1805,10 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			clientThread.invoke(() ->
 			{
+				if (tracker == null)
+				{
+					return;
+				}
 				List<DrynessTracker.ActivityOption> options = tracker.activitiesFor(item);
 				Map<String, Integer> skillLevels = new HashMap<>();
 				for (DrynessTracker.ActivityOption o : options)
@@ -1827,7 +1839,7 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			clientThread.invoke(() ->
 			{
-				if (tracker.removeEarlierRolls(item, activity))
+				if (tracker != null && tracker.removeEarlierRolls(item, activity))
 				{
 					changed();
 				}
@@ -1839,7 +1851,7 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			clientThread.invoke(() ->
 			{
-				if (tracker.updateOwned(item, owned))
+				if (tracker != null && tracker.updateOwned(item, owned))
 				{
 					changed();
 				}
@@ -1996,7 +2008,7 @@ public class SkillingDrynessPlugin extends Plugin
 		return name == null || tracker.isOwned(name) ? null : name;
 	}
 
-	/** "!dry Dragon pickaxe": answers with the item's dryness. Only the player's own messages are answered. */
+	/** "!dryness Dragon pickaxe": answers with the item's dryness. Only the player's own messages are answered. */
 	private void onDryCommand(ChatMessage chatMessage, String message)
 	{
 		Player local = client.getLocalPlayer();
@@ -2130,11 +2142,12 @@ public class SkillingDrynessPlugin extends Plugin
 	/** Rebuilds the panel model from the tracker (on the client thread) and renders it on the Swing thread. */
 	private void refreshPanel()
 	{
-		if (panel == null || tracker == null)
+		DrynessPanel shown = panel;
+		if (shown == null || tracker == null)
 		{
 			return;
 		}
-		if (!panel.isShowing())
+		if (!shown.isActive())
 		{
 			// Rebuilt when the panel is opened (DrynessPanel.onActivate)
 			panelStale = true;

@@ -62,7 +62,7 @@ public interface SkillingDrynessConfig extends Config
 		keyName = "showUnrolled",
 		name = "Show items without rolls",
 		description = "List items you have not rolled for yet in the side panel",
-		position = 4
+		position = 5
 	)
 	default boolean showUnrolled()
 	{
@@ -74,7 +74,7 @@ public interface SkillingDrynessConfig extends Config
 		name = "Hide items you have",
 		description = "Hide items already in your collection log. Open the collection log pages in-game once so "
 			+ "the plugin can see what you have.",
-		position = 5
+		position = 6
 	)
 	default boolean hideOwned()
 	{
@@ -85,7 +85,7 @@ public interface SkillingDrynessConfig extends Config
 		keyName = "autoExpand",
 		name = "Auto-expand active source",
 		description = "Expand a source in the side panel when you roll for it",
-		position = 6
+		position = 7
 	)
 	default boolean autoExpand()
 	{
@@ -96,7 +96,7 @@ public interface SkillingDrynessConfig extends Config
 		keyName = "infoBoxLimit",
 		name = "Max info boxes",
 		description = "Info boxes show the items your current kill or action rolls for, driest first; at most this many",
-		position = 7
+		position = 8
 	)
 	@Range(min = 1, max = 10)
 	default int infoBoxLimit()
@@ -106,10 +106,10 @@ public interface SkillingDrynessConfig extends Config
 
 	@ConfigItem(
 		keyName = "dryCommand",
-		name = "!dry command",
-		description = "Type !dry <item>, or just !dry for your driest item, in any chat. Others see what you typed; "
+		name = "!dryness command",
+		description = "Type !dryness <item>, or just !dryness for your driest item, in any chat. Others see what you typed; "
 			+ "only you see the answer",
-		position = 8
+		position = 9
 	)
 	default boolean dryCommand()
 	{
@@ -120,7 +120,7 @@ public interface SkillingDrynessConfig extends Config
 		keyName = "checkInCollectionLog",
 		name = "Dryness when you Check a log item",
 		description = "When you Check an item in the collection log, post how dry you are on it",
-		position = 9
+		position = 10
 	)
 	default boolean checkInCollectionLog()
 	{
@@ -133,7 +133,7 @@ public interface SkillingDrynessConfig extends Config
 		description = "When the game shows a kill, lap, chest or clue count that is higher than what is tracked (from "
 			+ "before you installed the plugin, or on mobile), add the difference as earlier rolls. Only for items the "
 			+ "collection log shows you don't have; skilling without a count can't be filled in",
-		position = 10
+		position = 11
 	)
 	default boolean catchUpFromCounts()
 	{
@@ -144,7 +144,7 @@ public interface SkillingDrynessConfig extends Config
 		keyName = "logOverlay",
 		name = "Dryness on collection log slots",
 		description = "Show on each collection log slot you don't have yet how many players would have had it by now",
-		position = 11
+		position = 12
 	)
 	default boolean logOverlay()
 	{
@@ -155,7 +155,7 @@ public interface SkillingDrynessConfig extends Config
 		keyName = "logOverlayRate",
 		name = "Collection log slots: show x rate",
 		description = "Show the x rate (e.g. 2.3x) on collection log slots instead of the %",
-		position = 12
+		position = 13
 	)
 	default boolean logOverlayRate()
 	{
@@ -166,7 +166,7 @@ public interface SkillingDrynessConfig extends Config
 		keyName = "compactMode",
 		name = "Compact panel",
 		description = "One line per item with the % on the right (rolls and x rate in the tooltip), no explanation",
-		position = 13
+		position = 14
 	)
 	default boolean compactMode()
 	{

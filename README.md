@@ -42,8 +42,8 @@ A collapsible tree in the sidebar, like the collection log's tabs:
 - **Compact panel (opt-in):** one line per item with the % on the right; the rolls and x rate are in the tooltip.
 - **Collection log slots (opt-in):** turn on "Dryness on collection log slots" in the settings to see, on every
   slot you don't have yet, how many players would have had it by now (or the x rate).
-- **Chat:** type `!dry <item>` (or `!dry` for your driest item), or Check an item in the collection log, to see how
-  dry you are on it. Only you see the answer.
+- **Chat:** type `!dryness <item>` (or `!dryness` for your driest item), or Check an item in the collection log, to see how
+  dry you are on it. Others see what you typed; only you see the answer.
 
 Info boxes show the items your current kill or action rolls for (driest first, items you own left out, at most 4
 by default). When you get an item, a chat message tells you how dry
@@ -98,7 +98,6 @@ you were.
 - **Some sources aren't tracked:**
   - Guaranteed raid rewards (kits, phalanx, remnants, shrouds), and items you buy with points or currency
     (`tools/UNTRACKED_AUDIT.md` has the item-by-item check).
-  - Items that are bought or guaranteed.
   - `tools/UNTRACKED.md` lists every untracked item and why.
 - **Some rates are approximations:**
   - Group bosses use your personal share. Theatre of Blood and Tombs of Amascut points are estimates.
