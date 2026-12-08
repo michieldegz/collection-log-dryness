@@ -1162,7 +1162,15 @@ public class DrynessTracker
 			else if (tick - p.lastTick <= MENU_XP_WINDOW)
 			{
 				applyRolls(p.trigger, 1, tick, levels, rolled);
-				it.remove();
+				if (Boolean.TRUE.equals(p.trigger.definition.continuous))
+				{
+					// Still the same action: the next XP drop is the next success
+					p.lastTick = tick;
+				}
+				else
+				{
+					it.remove();
+				}
 			}
 		}
 
@@ -1326,10 +1334,12 @@ public class DrynessTracker
 
 	/** The activities with collection log items on free-to-play worlds; nothing else rolls there. */
 	static final Set<String> F2P_ACTIVITIES = new HashSet<>(Arrays.asList("Obor", "Obor's chest", "Bryophyta",
-		"Bryophyta's chest", "Hill Giant", "Moss giant", "Clue Scroll (Beginner)", "Scurrius"));
+		"Bryophyta's chest", "Hill Giant", "Moss giant", "Clue Scroll (Beginner)", "Scurrius",
+		// The Ruins of Camdozaal are free-to-play (wiki: members = No)
+		"Barronite deposit", "Guppy", "Cavefish", "Tetra", "Catfish", "Mind Golem", "Flawed Golem", "Body Golem"));
 	/** Members' items on those tables: they can't drop on a free-to-play world. */
 	static final Set<String> MEMBERS_ITEMS = new HashSet<>(Arrays.asList("Long bone", "Curved bone",
-		"Giant champion scroll", "Dragon spear", "Shield left half", "Scurry"));
+		"Giant champion scroll", "Dragon spear", "Shield left half", "Scurry", "Heron", "Imcando hammer"));
 
 	private boolean membersWorld = true;
 

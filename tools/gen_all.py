@@ -313,7 +313,10 @@ ITEM_ONLY_IN = {
 ON_TASK_ALT = {'Drake': 'Drakes', 'Wyrm': 'Wyrms', 'Hydra': 'Hydras', 'Aquanite': 'Aquanites',
                'Araxyte': 'Araxytes', 'Gryphon': 'Gryphons', 'Basilisk Knight': 'Basilisks',
                # wiki Bryophyta / Mossy key / Giant key: the key chance doubles on a moss or hill giant task
-               'Bryophyta': 'Moss Giants', 'Moss giant': 'Moss Giants', 'Hill Giant': 'Hill Giants'}
+               'Bryophyta': 'Moss Giants', 'Moss giant': 'Moss Giants', 'Hill Giant': 'Hill Giants',
+               # Dragon metal sheet on task (update "New Regional Worlds Launch TODAY!", 3 Jun 2026); Strykewyrms are on
+               # wyrm tasks since 19 Nov 2025
+               'Frost dragon': 'Frost dragons', 'Lava Strykewyrm': 'Wyrms'}
 # On the rare drop table, Alt Rarity is the rate with a ring of wealth (i), not on task
 RARE_DROP_TABLE_ITEMS = {'Dragon spear', 'Shield left half'}
 # Rows that are not a chance at the item itself: (item, wiki source, quantity)

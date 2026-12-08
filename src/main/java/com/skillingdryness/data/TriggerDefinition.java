@@ -111,6 +111,11 @@ public class TriggerDefinition
 	public java.util.List<String> gainsAny;
 	public String xp;
 	public Boolean whenEmptied;
+	/**
+	 * For menu + xp triggers on actions that keep going after one click (Ascension rocks, the engorged bloodwood
+	 * tree, stealing valuables): every XP drop in the skill rolls until the player clicks something else.
+	 */
+	public Boolean continuous;
 	public String rollsPer;
 	public java.util.List<Integer> regions;
 	public java.util.List<Integer> excludeRegions;

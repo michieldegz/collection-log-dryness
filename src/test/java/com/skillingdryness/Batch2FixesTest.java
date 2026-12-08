@@ -387,4 +387,21 @@ public class Batch2FixesTest
 		assertEquals(java.util.Arrays.asList("Hunters' loot sack (expert)", "Hunters' loot sack (master)"),
 			tracker().rolledBy("Quetzin"));
 	}
+
+	@Test
+	public void continuousActionsRollPerXpDrop() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		t.handleMenuClick("Chop", "Engorged bloodwood tree", 10048, 1, levels);
+		t.handleXpDrop("WOODCUTTING", 5, 0, 10874, levels);
+		t.handleXpDrop("WOODCUTTING", 9, 0, 10874, levels);
+		t.handleXpDrop("WOODCUTTING", 13, 0, 10874, levels);
+		assertEquals(3, t.progressFor("Beaver").breakdown.get("Engorged bloodwood tree").rolls);
+		// A regular bloodwood tree is still one roll per click
+		t.handleMenuClick("Chop", "Bloodwood tree", -1, 100, levels);
+		t.handleXpDrop("WOODCUTTING", 104, 0, 10874, levels);
+		t.handleXpDrop("WOODCUTTING", 108, 0, 10874, levels);
+		assertEquals(1, t.progressFor("Beaver").breakdown.get("Bloodwood tree").rolls);
+	}
 }

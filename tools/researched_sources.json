@@ -668,6 +668,24 @@
      },
      "verified": true,
      "note": "Using a bird's egg on the Woodcutting Guild shrine (WCGUILD_SHRINE 29088), confirmed by the egg leaving the inventory. Each evil chicken piece 1/1,200 per offering (wiki 'Bird's egg'); the wiki says you get pieces you don't have first, which isn't modelled."
+    },
+    {
+     "menuOption": "Chop",
+     "menuTarget": "Engorged bloodwood tree",
+     "xp": "WOODCUTTING",
+     "label": "Engorged bloodwood tree",
+     "rolls": {
+      "Beaver": {
+       "base": 319283,
+       "skill": "WOODCUTTING"
+      }
+     },
+     "verified": false,
+     "note": "Chop click on the Engorged bloodwood tree (AFK_BLOODWOOD_TREE, 10048), then every Woodcutting XP drop until the next click is one successful cut. Beaver 1/319,283 per cut (update 22 Jul 2026; wiki Beaver).",
+     "objectIds": [
+      10048
+     ],
+     "continuous": true
     }
    ],
    "note": "Beaver 1/(base - 25*WC level) per log received (wiki). Nature-offering extra logs do not roll. Logs consumed by infernal/felling axe still roll and still print the message (assumed). Ents, bruma roots, Miscellania/Etceteria, Pest Control and Forestry 'Rising Roots' roots give no pet; the '$' anchor excludes the Miscellania/Etceteria messages."
@@ -920,6 +938,29 @@
      },
      "verified": true,
      "note": "Sunstone rocks. Message wording assumed from the other rocks; base 741,600."
+    },
+    {
+     "menuOption": "Mine",
+     "menuTarget": "Ascension rocks",
+     "xp": "MINING",
+     "label": "Ascension rocks",
+     "rolls": {
+      "Rock golem": {
+       "base": 68120,
+       "skill": "MINING"
+      }
+     },
+     "verified": false,
+     "note": "Mine click on Ascension rocks (wiki object ids 63266-63271), then every Mining XP drop until the next click is a success: the rocks sink on a timer, not per success. Rock golem 1 in 68,120 (update 3 Nov 2026; wiki Rock golem).",
+     "objectIds": [
+      63266,
+      63267,
+      63268,
+      63269,
+      63270,
+      63271
+     ],
+     "continuous": true
     }
    ],
    "note": "Rock golem 1/(base - 25*Mining level) per ore. Blast mine, volcanic sulphur and sunstone are covered (unverified). Unhandled (no message found): ash pile, rubium (unknown), ascension rocks (68,120). Not possible from salt, daeyalt, dense essence, infernal shale."
@@ -1839,6 +1880,33 @@
      },
      "verified": true,
      "note": "Sorceress's Garden: Pick-Fruit on a sq'irk tree, confirmed by a sq'irk entering the inventory. Wiki: Rocky base 10,339 per sq'irk picked (all seasons assumed equal)."
+    },
+    {
+     "menuOption": "Search",
+     "menuTarget": "Chest",
+     "objectIds": [
+      52002,
+      52003,
+      52004,
+      52005,
+      52006,
+      52007,
+      52008,
+      52009,
+      52010,
+      52011
+     ],
+     "xp": "THIEVING",
+     "continuous": true,
+     "label": "Stealing valuables",
+     "rolls": {
+      "Rocky": {
+       "base": 206777,
+       "skill": "THIEVING"
+      }
+     },
+     "verified": false,
+     "note": "Search on a wealthy citizen's chest (VARLAMORE_THIEVING_HOUSE_*), then every Thieving XP drop until the next click. Rocky 1/206,777 (wiki Rocky, Stealing valuables). The shining object gives several valuables in one XP drop, counted once."
     }
    ],
    "note": "Rocky 1/(base - 25*Thieving). Stalls: a Steal-from click on the stall object (by object ID) confirmed by the Thieving XP drop, one trigger per stall type (the old unverified 'You steal ...' message triggers were removed so a steal is not counted twice). Sq'irks: Pick-Fruit confirmed by the fruit. Stealing valuables (206,777: 'You find some valuable items.' / 'You grab a bunch of valuables!' from the pet-chance plugin) is not covered. Pyramid Plunder Grand Gold Chests are in the Pyramid Plunder source."
@@ -1850,7 +1918,8 @@
    "items": [
     "Baby chinchompa",
     "Herbi",
-    "Elven signet"
+    "Elven signet",
+    "Mr McGroot"
    ],
    "triggers": [
     {
@@ -1927,6 +1996,26 @@
      },
      "verified": false,
      "note": "Catch click on a crystal impling (Prifddinas), confirmed by the Hunter XP drop. Wiki: Elven signet 1/128 per crystal impling caught."
+    },
+    {
+     "menuOption": "Clear",
+     "menuTarget": "Goat Pit",
+     "objectIds": [
+      62346,
+      62347,
+      62348
+     ],
+     "xp": "HUNTER",
+     "continuous": true,
+     "label": "Goat hunting",
+     "rolls": {
+      "Mr McGroot": {
+       "base": 40000,
+       "skill": "HUNTER"
+      }
+     },
+     "verified": false,
+     "note": "Clear on a Goat Pit (Wyrmscraig), then every Hunter XP drop until the next click is one goat. Mr McGroot 1/(40,000 - 25 x Hunter level), 15x at 200m (update 12 Aug 2026; wiki Wyrmscraig Goat)."
     }
    ],
    "note": "Herbi and Elven signet are in the clog's Miscellaneous section; listed here for convenience. Quetzin, the Guild hunter outfit and Huntsman's kit are rolled per Hunters' loot sack opened (Loot Tracker events, generated in Hunter Guild), not per rumour: Quetzin only drops from expert and master sacks, the outfit and kit from adept and better."
