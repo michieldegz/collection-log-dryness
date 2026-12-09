@@ -304,6 +304,9 @@ ITEM_ONLY_IN = {
     'Ancient shard': ('Catacombs of Kourend', CATACOMBS_REGIONS, {'Skotizo'}),
     # wiki Ecumenical key: "dropped by any monster in the Wilderness God Wars Dungeon"
     'Ecumenical key': ('Wilderness God Wars Dungeon', WILDERNESS_GWD_REGIONS, set()),
+    # wiki Ankou: "Left skull halves are only dropped in the Stronghold of Security" (its Sepulchre of Death
+    # spawns, x 1963-2006, y 4938-4955)
+    'Left skull half': ('Stronghold of Security', [7757, 8013], set()),
     # wiki Teleport anchoring scroll: only the zombie pirates at the Chaos Temple (Wilderness); the Braindeath and
     # Harmony Island ones share the name. Every wiki spawn is at x 3225-3252, y 3598-3626: region 12856.
     'Teleport anchoring scroll': ('Chaos Temple (Wilderness)', [12856], set()),
@@ -1076,6 +1079,9 @@ DIARY_RATES = [
     # (WILDERNESS_DIARY_MEDIUM_COMPLETE)
     ({'Zombie pirate'}, 4467, {'Teleport anchoring scroll': 20000}),
 ]
+# Items that only roll with a diary: wiki Chompy chick, "can only be obtained by players who have completed the elite
+# Western Provinces diary" (WESTERN_DIARY_ELITE_COMPLETE)
+DIARY_ONLY = [({'Chompy bird'}, 4474, ['Chompy chick'])]
 for src in sources.values():
     for t in src['triggers']:
         for npcs, varbit, rates in DIARY_RATES:
@@ -1085,6 +1091,16 @@ for src in sources.values():
                     t['varbitRolls'] = {'varbit': varbit, 'rolls': rolls}
                     t['note'] = (t.get('note', '') + ' With the achievement diary reward: %s.' % ', '.join(
                         '%s 1/%s' % (i, '{:,}'.format(n)) for i, n in rates.items())).strip()
+
+for src in sources.values():
+    for t in src['triggers']:
+        for npcs, varbit, items in DIARY_ONLY:
+            if t.get('npc') in npcs:
+                rolls = {i: dict(t['rolls'][i]) for i in items if i in t['rolls']}
+                if rolls:
+                    t['varbitRolls'] = {'varbit': varbit, 'only': True, 'rolls': rolls}
+                    t['note'] = (t.get('note', '') + ' %s only rolls with the elite Western Provinces diary.'
+                                 % ', '.join(rolls)).strip()
 
 # Rare drop table: with a ring of wealth worn, the wiki's Alt Rarity (the ring removes the mega-rare table's empty slots)
 for src in sources.values():
@@ -1215,7 +1231,7 @@ PIECE_SETS = [
     (["Zealot's boots", "Zealot's helm", "Zealot's robe bottom", "Zealot's robe top"], 128, False, None),
     # wiki Defender: the cyclopes only drop the defender after the last one shown to Kamfreena, 1/50 (in order)
     (['Bronze defender', 'Iron defender', 'Steel defender', 'Black defender', 'Mithril defender',
-      'Adamant defender', 'Rune defender'], 50, False, None),
+      'Adamant defender', 'Rune defender'], 50, False, None, True),
     # wiki Guild hunter outfit: "1/50 ... received in order of headwear, top, legs, boots"
     (['Guild hunter headwear', 'Guild hunter top', 'Guild hunter legs', 'Guild hunter boots'], 50, False, None),
     # wiki Fishing Trawler: "a 1/12 chance ... a piece of the angler's outfit they do not already own"
@@ -1236,9 +1252,11 @@ PIECE_SETS = [
 for src in sources.values():
     for t in src['triggers']:
         sets = []
-        for pieces, one_in, any_unowned, varbit in PIECE_SETS:
+        for pieces, one_in, any_unowned, varbit, *rest in PIECE_SETS:
             if all(i in t.get('rolls', {}) for i in pieces):
                 piece_set = {'items': pieces, 'oneIn': one_in or 0, 'anyUnowned': any_unowned}
+                if rest and rest[0]:
+                    piece_set['afterHighestOwned'] = True
                 if varbit is not None:
                     piece_set['varbit'] = varbit
                 sets.append(piece_set)

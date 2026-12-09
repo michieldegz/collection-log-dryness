@@ -14272,7 +14272,16 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Chompy chick only rolls with the elite Western Provinces diary.",
+     "varbitRolls": {
+      "varbit": 4474,
+      "only": true,
+      "rolls": {
+       "Chompy chick": {
+        "oneIn": 500.0
+       }
+      }
+     }
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -14436,7 +14445,8 @@
         "Rune defender"
        ],
        "oneIn": 50,
-       "anyUnowned": false
+       "anyUnowned": false,
+       "afterHighestOwned": true
       }
      ]
     },
@@ -18940,9 +18950,6 @@
       "Dragon spear": {
        "oneIn": 273066.67
       },
-      "Left skull half": {
-       "oneIn": 33.33
-      },
       "Shield left half": {
        "oneIn": 204800.0
       }
@@ -18991,6 +18998,21 @@
        "anyUnowned": false
       }
      ]
+    },
+    {
+     "npc": "Ankou",
+     "label": "Ankou (Stronghold of Security)",
+     "regions": [
+      7757,
+      8013
+     ],
+     "rolls": {
+      "Left skull half": {
+       "oneIn": 33.33
+      }
+     },
+     "verified": true,
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Ankou#Regular): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Ankou",

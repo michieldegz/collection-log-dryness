@@ -608,12 +608,34 @@ public class Batch2FixesTest
 	}
 
 	@Test
+	public void chompyChickNeedsTheEliteDiaryAndSkullHalvesTheStronghold() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		t.handleNpcKill("Chompy bird", 1, 0, levels);
+		assertEquals(0, t.progressFor("Chompy chick").rolls);
+		levels.varbits.put(4474, 1);
+		t.handleNpcKill("Chompy bird", 2, 0, levels);
+		assertEquals(1, t.progressFor("Chompy chick").rolls);
+		t.handleNpcKill("Ankou", 3, 6556, new TestLevels());
+		assertEquals(0, t.progressFor("Left skull half").rolls);
+		t.handleNpcKill("Ankou", 4, 7757, new TestLevels());
+		assertEquals(1, t.progressFor("Left skull half").rolls);
+	}
+
+	@Test
 	public void defendersComeInOrder() throws Exception
 	{
 		DrynessTracker t = tracker();
 		t.handleNpcKill("Cyclops", 1, 11319, new TestLevels());
 		assertEquals(1, t.progressFor("Bronze defender").rolls);
 		assertEquals(0, t.progressFor("Rune defender").rolls);
+		// Only a rune defender in the log: the rune one again, at 1/50
+		DrynessTracker t2 = tracker();
+		t2.updateOwned("Rune defender", true);
+		t2.handleNpcKill("Cyclops", 1, 11319, new TestLevels());
+		assertEquals(0, t2.progressFor("Bronze defender").rolls);
+		assertEquals(50, oneIn(t2, "Rune defender", "Cyclops (Warriors' Guild Rooftop)"), 1e-6);
 	}
 
 	@Test

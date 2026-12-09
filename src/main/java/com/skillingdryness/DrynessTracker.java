@@ -1548,11 +1548,23 @@ public class DrynessTracker
 				rolls = counted;
 			}
 		}
-		if (d.varbitRolls != null && d.varbitRolls.rolls != null && levels.varbit(d.varbitRolls.varbit) != 0)
+		if (d.varbitRolls != null && d.varbitRolls.rolls != null)
 		{
-			Map<String, RollDefinition> diary = new LinkedHashMap<>(rolls);
-			diary.putAll(d.varbitRolls.rolls);
-			rolls = diary;
+			boolean set = levels.varbit(d.varbitRolls.varbit) != 0;
+			if (set || d.varbitRolls.only)
+			{
+				Map<String, RollDefinition> diary = new LinkedHashMap<>(rolls);
+				if (set)
+				{
+					diary.putAll(d.varbitRolls.rolls);
+				}
+				else
+				{
+					// Can't drop without it (Chompy chick without the elite Western Provinces diary)
+					diary.keySet().removeAll(d.varbitRolls.rolls.keySet());
+				}
+				rolls = diary;
+			}
 		}
 		if (d.ringOfWealthRolls != null && levels.ringOfWealth())
 		{
@@ -1701,7 +1713,20 @@ public class DrynessTracker
 				}
 			}
 			List<String> next;
-			if (missing.isEmpty())
+			if (set.afterHighestOwned)
+			{
+				// wiki Defender: the cyclopes drop the defender after the best one you have, the best one again at the end
+				int highest = -1;
+				for (int i = 0; i < set.items.size(); i++)
+				{
+					if (isOwned(set.items.get(i)))
+					{
+						highest = i;
+					}
+				}
+				next = Collections.singletonList(set.items.get(Math.min(highest + 1, set.items.size() - 1)));
+			}
+			else if (missing.isEmpty())
 			{
 				// Complete: further pieces are duplicates of any of them
 				next = set.items;

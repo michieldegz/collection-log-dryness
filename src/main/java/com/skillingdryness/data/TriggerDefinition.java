@@ -75,6 +75,8 @@ public class TriggerDefinition
 	public static final class VarbitRolls
 	{
 		public int varbit;
+		/** These items roll only while the varbit is set (otherwise not at all) */
+		public boolean only;
 		public java.util.Map<String, RollDefinition> rolls;
 	}
 	/** Below this share of the damage nothing tracked rolls (Yama: 15%) */
@@ -116,6 +118,8 @@ public class TriggerDefinition
 		public boolean anyUnowned;
 		/** Only with this varbit set, e.g. the Moon defeated (when no set of the trigger has its varbit set, all roll). */
 		public Integer varbit;
+		/** The piece after the best one owned, or that one again once it's the last (Warriors' Guild defenders) */
+		public boolean afterHighestOwned;
 	}
 	public java.util.Map<String, java.util.Map<String, RollDefinition>> rollsByVarbit;
 	/**
