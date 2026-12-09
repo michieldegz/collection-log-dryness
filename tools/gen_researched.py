@@ -123,10 +123,10 @@ src("agility","Agility","Skilling",["Giant Squirrel"],ag,
 # ---------------- THIEVING ----------------
 TH="THIEVING"; R="Rocky"
 th=[
- T(r"^You pick (?:the )?(?!(?:watchman|paladin|gnome|hero|elf|vyre|tzhaar-hur)'s)[^']+'s pocket", {R:P(257211,TH)}, True, "Shape from RuneLite LootTrackerPlugin PICKPOCKET_REGEX + test 'You pick the hero's pocket.'. Covers man/woman/farmer/HAM/warrior/villager/rogue/cave goblin/master farmer/guard/fremennik/bandit/knight/pirate/menaphite/wealthy citizen (all 257,211). Failures start 'You fail' so are excluded."),
+ T(r"^You pick (?:the )?(?!(?:watchman|paladin|gnome(?: child| woman)?|hero|elf|vyre|tzhaar-hur)'s)[^']+'s pocket", {R:P(257211,TH)}, True, "Shape from RuneLite LootTrackerPlugin PICKPOCKET_REGEX + test 'You pick the hero's pocket.'. Covers man/woman/farmer/HAM/warrior/villager/rogue/cave goblin/master farmer/guard/fremennik/bandit/knight/pirate/menaphite/wealthy citizen (all 257,211). Failures start 'You fail' so are excluded."),
  T(r"^You pick (?:the )?watchman's pocket", {R:P(134625,TH)}, False, "Target noun inferred from Skilling Pet Chance plugin regex."),
  T(r"^You pick (?:the )?paladin's pocket", {R:P(127056,TH)}, False, "Noun from Skilling Pet Chance plugin regex."),
- T(r"^You pick (?:the )?gnome's pocket", {R:P(108718,TH)}, False, "Noun from Skilling Pet Chance plugin regex."),
+ T(r"^You pick (?:the )?gnome(?: child| woman)?'s pocket", {R:P(108718,TH)}, False, "Noun from Skilling Pet Chance plugin regex."),
  T(r"^You pick (?:the )?(?:hero|elf|vyre)'s pocket", {R:P(99175,TH)}, True, "'hero' verified (RuneLite test); 'vyre' seen in open-osrs thieving plugin; 'elf' inferred."),
  T(r"^You pick (?:the )?tzhaar-hur's pocket", {R:P(176743,TH)}, False, "Inferred."),
  T(r"^You steal (?:a |an |some )?(?:bread|cake|slice of cake|chocolate slice)", {R:P(124066,TH)}, False, "Bakery stall. Item nouns from Skilling Pet Chance plugin; 'You steal ...' prefix verified by rsprox fruit-stall capture."),

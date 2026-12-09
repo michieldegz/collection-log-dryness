@@ -1241,7 +1241,7 @@
    ],
    "triggers": [
     {
-     "pattern": "^You pick (?!(?:the )?(?:watchman|paladin|gnome|hero|elf|vyre|tzhaar-hur)'s)(?:the )?[^']+'s pocket",
+     "pattern": "^You pick (?!(?:the )?(?:watchman|paladin|gnome(?: child| woman)?|hero|elf|vyre|tzhaar-hur)'s)(?:the )?[^']+'s pocket",
      "label": "Man/Woman pickpocket",
      "rolls": {
       "Rocky": {
@@ -1277,7 +1277,7 @@
      "note": "Noun from Skilling Pet Chance plugin regex."
     },
     {
-     "pattern": "^You pick (?:the )?gnome's pocket",
+     "pattern": "^You pick (?:the )?gnome(?: child| woman)?'s pocket",
      "label": "Gnome pickpocket",
      "rolls": {
       "Rocky": {
