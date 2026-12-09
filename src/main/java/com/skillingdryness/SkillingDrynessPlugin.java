@@ -114,30 +114,6 @@ public class SkillingDrynessPlugin extends Plugin
 		"You have opened (?:the )?(.+?) ([\\d,]+) times?", Pattern.CASE_INSENSITIVE);
 	private static final Pattern CLUE_COUNT = Pattern.compile(
 		"You have completed ([\\d,]+) (beginner|easy|medium|hard|elite|master) Treasure Trails?", Pattern.CASE_INSENSITIVE);
-	/** Count lines in a collection log page header, e.g. "Zulrah kills: 123" or "Easy clues completed: 45". */
-	private static final Pattern CLOG_COUNT = Pattern.compile(
-		"^(.+?) (?:kills|kill count|completion count|completions|completed|chests opened|opened|count|rewards claimed|games)"
-			+ "\\s*:\\s*([\\d,]+)$",
-		Pattern.CASE_INSENSITIVE);
-	/** Collection log headers without a usable name, or named differently from the activity. */
-	private static final Pattern CLOG_UNNAMED = Pattern.compile(
-		"^(Rifts searches|Reward permits claimed|Rewards claimed|High-level Gambles)\\s*:\\s*([\\d,]+)$", Pattern.CASE_INSENSITIVE);
-	private static final Map<String, String> CLOG_HEADER_NAMES = new HashMap<>();
-
-	static
-	{
-		CLOG_HEADER_NAMES.put("rifts searches", "Guardians of the Rift");
-		CLOG_HEADER_NAMES.put("reward permits claimed", "Reward pool (Tempoross)");
-		// The Wintertodt page: "Rewards claimed: N"
-		CLOG_HEADER_NAMES.put("rewards claimed", "Reward cart (Wintertodt)");
-		CLOG_HEADER_NAMES.put("high-level gambles", "Barbarian Assault high gamble");
-		CLOG_HEADER_NAMES.put("grotesque guardian", "Grotesque Guardians");
-		CLOG_HEADER_NAMES.put("grand hallowed coffins", "Grand Hallowed Coffin");
-		CLOG_HEADER_NAMES.put("lunar", "Lunar Chest");
-	}
-
-	private static final Pattern CLOG_CLUE = Pattern.compile("^(beginner|easy|medium|hard|elite|master) clues?$",
-		Pattern.CASE_INSENSITIVE);
 
 	private static final Pattern COLLECTION_LOG = Pattern.compile("New item added to your collection log: (.+)");
 	private static final Pattern PET_MESSAGE = Pattern.compile(
@@ -283,6 +259,9 @@ public class SkillingDrynessPlugin extends Plugin
 
 	@Inject
 	private CountCatchUp countCatchUp;
+
+	@Inject
+	private CollectionLogReader logReader;
 
 	private DrynessTracker tracker;
 	/** Expanded source/item ids. Only touched on the Swing thread. */
@@ -891,10 +870,7 @@ public class SkillingDrynessPlugin extends Plugin
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged event)
 	{
-		if (event.getGameState() == GameState.LOADING || event.getGameState() == GameState.HOPPING)
-		{
-			adventureLogOwner = null;
-		}
+		logReader.onGameStateChanged(event.getGameState());
 		if (event.getGameState() == GameState.LOGGED_IN && tracker != null)
 		{
 			tracker.setMembersWorld(client.getWorldType().contains(WorldType.MEMBERS));
@@ -964,7 +940,7 @@ public class SkillingDrynessPlugin extends Plugin
 			}
 			inFractured = inRaid;
 		}
-		readAdventureLogOwner();
+		logReader.onTick();
 		processXpDrops();
 		if (tracksThisWorld())
 		{
@@ -1173,19 +1149,19 @@ public class SkillingDrynessPlugin extends Plugin
 				awakenedBoss = awakened.group(1);
 				awakenedTick = tick;
 			}
-			countsSeen.put(kc.group(1), parseCount(kc.group(2)));
+			countsSeen.put(kc.group(1), CollectionLogReader.parseCount(kc.group(2)));
 		}
 		Matcher chest = CHEST_COUNT.matcher(message);
 		if (chest.find())
 		{
 			// Matched case-insensitively against Loot Tracker event names such as "Brimstone Chest"
-			countsSeen.put(chest.group(1), parseCount(chest.group(2)));
+			countsSeen.put(chest.group(1), CollectionLogReader.parseCount(chest.group(2)));
 		}
 		Matcher clue = CLUE_COUNT.matcher(message);
 		if (clue.find())
 		{
-			long clues = parseCount(clue.group(1));
-			countsSeen.put(clueEvent(clue.group(2)), clues);
+			long clues = CollectionLogReader.parseCount(clue.group(1));
+			countsSeen.put(CollectionLogReader.clueEvent(clue.group(2)), clues);
 			if (clues < 1000)
 			{
 				// The Loot Tracker reads this casket's reward window: an earlier 1,000+ casket's wait is over
@@ -1195,7 +1171,7 @@ public class SkillingDrynessPlugin extends Plugin
 			{
 				// The Loot Tracker reads this message with "[0-9]+", so "1,234" gets no casket event from it
 				// No Loot Tracker event can come: roll now, before this tick's collection log message is resolved
-				String casket = clueEvent(clue.group(2));
+				String casket = CollectionLogReader.clueEvent(clue.group(2));
 				onRolled(tracker.handleLoot(casket, 1, tick, levels, ENTRANA_REGIONS.contains(currentRegion())
 					? SkillingDrynessPlugin::entranaCasketItem : null));
 				rolledFromMessage.add(casket);
@@ -1675,34 +1651,18 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return;
 		}
-		Player me = client.getLocalPlayer();
-		if (me == null || (adventureLogOwner != null && !adventureLogOwner.equals(Text.sanitize(me.getName()))))
+		if (!logReader.showsOwnLog())
 		{
 			// Another player's collection log, opened through their Adventure Log
 			return;
 		}
-		Widget items = client.getWidget(InterfaceID.Collection.ITEMS_CONTENTS);
-		Widget[] children = items == null ? null : items.getChildren();
-		if (children == null)
+		Map<String, Boolean> slots = logReader.readItems(this::itemName, tracker::isTracked);
+		if (slots == null)
 		{
 			return;
 		}
 		int seenBefore = tracker.getLogSeen().size();
 		boolean changed = false;
-		// Some items have several slots under one name (Mysterious page: one per floor): owned once all are
-		Map<String, Boolean> slots = new LinkedHashMap<>();
-		for (Widget child : children)
-		{
-			if (child == null || child.getItemId() <= 0)
-			{
-				continue;
-			}
-			String name = itemName(child.getItemId());
-			if (tracker.isTracked(name))
-			{
-				slots.merge(name, child.getOpacity() == 0, Boolean::logicalAnd);
-			}
-		}
 		for (Map.Entry<String, Boolean> slot : slots.entrySet())
 		{
 			// A drop still waiting for its roll is recorded by that path, not as one seen only in the log
@@ -1717,92 +1677,19 @@ public class SkillingDrynessPlugin extends Plugin
 		readCollectionLogCounts(tracker.getLogSeen().size() > seenBefore);
 	}
 
-	private static final Pattern ADVENTURE_LOG_TITLE = Pattern.compile("The Exploits of (.+)");
-	/** Whose Adventure Log is open (null when none), as in RuneLite's ChatCommandsPlugin. */
-	private String adventureLogOwner;
-	private boolean adventureLogLoaded;
-
 	@Subscribe
 	public void onWidgetLoaded(WidgetLoaded event)
 	{
-		if (event.getGroupId() == InterfaceID.MENU || event.getGroupId() == InterfaceID.MENU_NEW)
-		{
-			adventureLogLoaded = true;
-		}
+		logReader.onWidgetLoaded(event.getGroupId());
 	}
 
-	private void readAdventureLogOwner()
-	{
-		if (!adventureLogLoaded)
-		{
-			return;
-		}
-		adventureLogLoaded = false;
-		for (int componentId : new int[]{InterfaceID.MenuNew.TITLE, InterfaceID.Menu.LJ_LAYER2})
-		{
-			Widget container = client.getWidget(componentId);
-			if (container == null)
-			{
-				continue;
-			}
-			List<Widget> parts = new ArrayList<>();
-			parts.add(container);
-			if (container.getChildren() != null)
-			{
-				parts.addAll(Arrays.asList(container.getChildren()));
-			}
-			for (Widget part : parts)
-			{
-				Matcher m = part == null || part.getText() == null ? null
-					: ADVENTURE_LOG_TITLE.matcher(Text.removeTags(part.getText()));
-				if (m != null && m.find())
-				{
-					adventureLogOwner = Text.sanitize(m.group(1));
-					return;
-				}
-			}
-		}
-	}
-
-	/** Reads the count lines in the header of the open collection log page, e.g. "Zulrah kills: 123". */
+	/** The counts in the open collection log page's header, e.g. "Zulrah kills: 123". */
 	private void readCollectionLogCounts(boolean newlySeen)
 	{
-		Widget header = client.getWidget(InterfaceID.Collection.HEADER_TEXT);
-		if (header == null)
+		for (Map.Entry<String, Long> e : logReader.readHeaderCounts())
 		{
-			return;
-		}
-		List<Widget> lines = new ArrayList<>();
-		Widget[] children = header.getChildren();
-		if (children != null)
-		{
-			lines.addAll(Arrays.asList(children));
-		}
-		for (Widget line : lines)
-		{
-			if (line == null)
-			{
-				continue;
-			}
-			String text = line.getText() == null ? "" : Text.removeTags(line.getText()).trim();
-			Matcher m = CLOG_COUNT.matcher(text);
-			if (!m.matches())
-			{
-				m = CLOG_UNNAMED.matcher(text);
-				if (!m.matches())
-				{
-					continue;
-				}
-			}
-			String name = m.group(1).trim();
-			// Header names that differ from the activity (collection-log-luck plugin's list of headers)
-			name = CLOG_HEADER_NAMES.getOrDefault(name.toLowerCase(Locale.ROOT), name);
-			Matcher clue = CLOG_CLUE.matcher(name);
-			if (clue.matches())
-			{
-				name = clueEvent(clue.group(1));
-			}
-			Long count = parseCount(m.group(2));
+			String name = e.getKey();
+			Long count = e.getValue();
 			// Also when the page's items were just seen: the count may have come in chat while they weren't
 			if (!count.equals(gameCounts.get(name)) || newlySeen)
 			{
@@ -1812,17 +1699,6 @@ public class SkillingDrynessPlugin extends Plugin
 				catchUp(name, count, kills.hasKillsWaiting());
 			}
 		}
-	}
-
-	private static String clueEvent(String tier)
-	{
-		String t = tier.toLowerCase(Locale.ROOT);
-		return "Clue Scroll (" + Character.toUpperCase(t.charAt(0)) + t.substring(1) + ")";
-	}
-
-	private static Long parseCount(String s)
-	{
-		return Long.parseLong(s.replace(",", ""));
 	}
 
 	private static Map<Integer, Integer> counts(ItemContainer container)
@@ -2131,8 +2007,7 @@ public class SkillingDrynessPlugin extends Plugin
 	/** The tracked item on a collection log slot, for the overlay; null for owned items or another player's log. */
 	private String overlayItem(int itemId)
 	{
-		Player me = client.getLocalPlayer();
-		if (tracker == null || me == null || (adventureLogOwner != null && !adventureLogOwner.equals(Text.sanitize(me.getName()))))
+		if (tracker == null || !logReader.showsOwnLog())
 		{
 			return null;
 		}
