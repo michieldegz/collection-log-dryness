@@ -1565,6 +1565,18 @@ public class DrynessTracker
 		return rolls;
 	}
 
+	/** The rolls with the on-task rates, for imports of kills that were mostly on task (Hydra pieces). */
+	private static Map<String, RollDefinition> withOnTask(TriggerDefinition d)
+	{
+		if (d.onTaskRolls == null)
+		{
+			return d.rolls;
+		}
+		Map<String, RollDefinition> rolls = new LinkedHashMap<>(d.rolls);
+		rolls.putAll(d.onTaskRolls);
+		return rolls;
+	}
+
 	/** The rolls of outfit pieces given one at a time: only the pieces that can come next roll. */
 	private Map<String, RollDefinition> pieceSetRolls(List<TriggerDefinition.PieceSet> sets,
 		Map<String, RollDefinition> rolls, Levels levels)
@@ -2136,7 +2148,7 @@ public class DrynessTracker
 				// Outfits given a piece at a time: only the piece that can come next, at the set's chance. With part
 				// of a set owned, when the current piece started rolling isn't known.
 				Map<String, RollDefinition> setRates = d.pieceSets == null ? null
-					: pieceSetRolls(d.pieceSets, d.rolls, past);
+					: pieceSetRolls(d.pieceSets, withOnTask(d), past);
 				Set<String> setItems = new HashSet<>();
 				Set<String> partlyOwnedSets = new HashSet<>();
 				if (d.pieceSets != null)

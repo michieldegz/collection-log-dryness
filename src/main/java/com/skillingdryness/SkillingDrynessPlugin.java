@@ -498,7 +498,9 @@ public class SkillingDrynessPlugin extends Plugin
 		@Override
 		public boolean onSlayerTask(String task)
 		{
-			return task.equalsIgnoreCase(currentSlayerTask());
+			// Several tasks can count ("Araxytes|Spiders")
+			String current = currentSlayerTask();
+			return current != null && java.util.Arrays.stream(task.split("\\|")).anyMatch(current::equalsIgnoreCase);
 		}
 
 		@Override

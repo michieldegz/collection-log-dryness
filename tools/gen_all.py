@@ -284,7 +284,9 @@ RUNELITE_REGIONS = {
 # Items that only drop in one place although the wiki lists them on the NPC's default table (or under a variant name
 # that is not a place, e.g. "Fire giant#Level 104,Level 109" or "Dust devil#Regular"). Their combat rows are gated
 # to these regions; NPCs listed as exempt only exist there (bosses fought in an instance of that place).
-CATACOMBS_REGIONS = [6556, 6557, 6812, 6813]  # RuneLite DiscordGameEventType.DUNGEON_CATACOMBS_OF_KOUREND
+# RuneLite DiscordGameEventType.DUNGEON_CATACOMBS_OF_KOUREND, plus the Giants' Den (5786): wiki Giants' Den, its giants
+# have the Catacombs drop table
+CATACOMBS_REGIONS = [6556, 6557, 6812, 6813, 5786]
 WILDERNESS_GWD_REGIONS = [12190]  # wiki LocLine spawns of every "Wilderness God Wars Dungeon" NPC (x 3008-3071)
 ITEM_ONLY_IN = {
     # wiki Dark totem: "dropped by monsters in the Catacombs of Kourend"
@@ -302,7 +304,8 @@ ITEM_ONLY_IN = {
 # Monsters whose wiki "Alt Rarity" is the rate while on a Slayer task (the page says "while on a ... Slayer task"),
 # with the Slayer task that counts. Elsewhere Alt Rarity means something else (party size, Destroy, Sacrifice).
 ON_TASK_ALT = {'Drake': 'Drakes', 'Wyrm': 'Wyrms', 'Hydra': 'Hydras', 'Aquanite': 'Aquanites',
-               'Araxyte': 'Araxytes', 'Gryphon': 'Gryphons', 'Basilisk Knight': 'Basilisks',
+               # wiki Araxyte: "while on an araxyte or spider Slayer task" (RuneLite Task.SPIDERS lists Araxyte)
+               'Araxyte': 'Araxytes|Spiders', 'Gryphon': 'Gryphons', 'Basilisk Knight': 'Basilisks',
                # wiki Bryophyta / Mossy key / Giant key: the key chance doubles on a moss or hill giant task
                'Bryophyta': 'Moss Giants', 'Moss giant': 'Moss Giants', 'Hill Giant': 'Hill Giants',
                # Dragon metal sheet on task (update "New Regional Worlds Launch TODAY!", 3 Jun 2026); Strykewyrms are on

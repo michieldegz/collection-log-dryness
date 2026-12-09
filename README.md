@@ -126,6 +126,10 @@ settings).
   - Barracuda paint is rolled at every Marlin-rank completion; the target time isn't checked.
   - Ascension rocks, the engorged bloodwood tree, stealing valuables and goat hunting count one roll per XP drop; at
     200m experience there are no XP drops, so they count one roll per click.
+  - Slayer: Mortimer's superior drop modifier and Konar's task locations aren't used; the level 146 Araxyte's
+    doubled boots chance isn't told apart from the level 96 one.
+  - Import and catch-up don't offer location-only drops (ancient shards, dark totems, Wilderness Slayer Cave
+    tables): the Loot Tracker's counts don't say where the kills were.
   - Sailing: bounty-task boosted rates, mixed shoals' own tables and group-boat damage shares aren't used; Soup from
     trawling is counted per catch (the wiki rolls it per attempt); port-task Soup uses a level-50 task's rate.
   - Clue rates are converted from per draw to per casket.
