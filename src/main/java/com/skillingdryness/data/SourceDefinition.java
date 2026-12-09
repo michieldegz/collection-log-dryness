@@ -13,7 +13,6 @@ public class SourceDefinition
 	public String category;
 	public List<String> items = new ArrayList<>();
 	public List<TriggerDefinition> triggers = new ArrayList<>();
-	public String note;
 	/** Optional skill whose icon represents this source, e.g. FIREMAKING for Wintertodt. */
 	public String iconSkill;
 }

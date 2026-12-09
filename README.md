@@ -116,16 +116,14 @@ settings).
   RuneLite's Loot Tracker has already saved in your RuneLite profile.
 - **Rates come from the Old School RuneScape Wiki.** Drop rates and skilling pet base chances are taken from the wiki
   (https://oldschool.runescape.wiki), whose content is licensed under CC BY-NC-SA 3.0. The generated data is in
-  `src/main/resources/com/skillingdryness/sources.json`; `tools/` has the scripts and notes.
+  `src/main/resources/com/skillingdryness/sources.json`.
 
 ## Limitations
 
 - **Tracking starts when you install the plugin.** Earlier kills and laps are filled in from the game's counts
   (see the panel section); use Import… or Add earlier rolls for the rest.
 - **Some sources aren't tracked:**
-  - Guaranteed raid rewards (Tombs of Amascut kits, phalanx, remnants, shrouds), and items you buy with points or currency
-    (`tools/UNTRACKED_AUDIT.md` has the item-by-item check).
-  - `tools/UNTRACKED.md` lists every untracked item and why.
+  - Guaranteed raid rewards (Tombs of Amascut kits, phalanx, remnants, shrouds), and items you buy with points or currency.
 - **Some rates are approximations:**
   - Group bosses use your share of the damage. Zalcano isn't scaled, so in a team its rates are overstated. Theatre
     of Blood and Tombs of Amascut points are estimates. The Nightmare's extra unique roll in masses over 5 players
@@ -156,7 +154,6 @@ settings).
     for another Smol heredit chance.
   - A boss kill whose loot went to someone else (a team-mate with more damage, or another player's hit on an
     ironman) can still be filled in from the kill count if the game raised it.
-  - Each source's `note` field in `sources.json` says how its rate was worked out.
 
 ## Feedback
 
@@ -172,8 +169,8 @@ text. Several chat messages (some fishing spots, agility courses, thieving targe
 ./gradlew run    # starts a RuneLite development client with the plugin loaded
 ```
 
-Use Java 11 to 21; the Gradle version from RuneLite's plugin template doesn't run on Java 25. To regenerate the data
-from the wiki, see `tools/GENERATOR.md`.
+Use Java 11 to 21; the Gradle version from RuneLite's plugin template doesn't run on Java 25. `sources.json` and
+`item_ids.json` are generated from the wiki by a separate generator; don't edit them by hand.
 
 ## License
 

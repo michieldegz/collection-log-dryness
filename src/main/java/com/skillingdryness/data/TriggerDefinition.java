@@ -155,6 +155,4 @@ public class TriggerDefinition
 	public java.util.List<Integer> excludeRegions;
 	public Map<String, RollDefinition> rolls = new LinkedHashMap<>();
 	public Integer rollsGroup;
-	public Boolean verified;
-	public String note;
 }
