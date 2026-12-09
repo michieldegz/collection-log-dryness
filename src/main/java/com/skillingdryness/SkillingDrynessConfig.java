@@ -147,8 +147,9 @@ public interface SkillingDrynessConfig extends Config
 
 	@ConfigItem(
 		keyName = "checkInCollectionLog",
-		name = "Dryness on right-click > Check in the log",
-		description = "When you Check an item in the collection log, post how dry you are on it",
+		name = "Dryness when you Check a log item",
+		description = "In the collection log, right-click an item you have and choose Check: a chat line then says "
+			+ "how dry you are on it (only you see it)",
 		position = 4,
 		section = chatSection
 	)
