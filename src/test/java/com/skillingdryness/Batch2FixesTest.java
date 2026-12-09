@@ -627,6 +627,23 @@ public class Batch2FixesTest
 	}
 
 	@Test
+	public void frozenTearOnlyInTheRuinsAndNoxiousPiecesShareOneChance() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleNpcKill("Blue dragon", 1, 11673, new TestLevels());
+		assertEquals(0, t.progressFor("Frozen tear").rolls);
+		t.handleNpcKill("Blue dragon", 2, 6550, new TestLevels());
+		assertEquals(1, t.progressFor("Frozen tear").rolls);
+		t.handleNpcKill("Araxxor", 3, 14489, new TestLevels());
+		double any = 0;
+		for (String piece : new String[]{"Noxious point", "Noxious blade", "Noxious pommel"})
+		{
+			any += 1 / oneIn(t, piece, "Araxxor");
+		}
+		assertEquals(1 / 200.0, any, 1e-9);
+	}
+
+	@Test
 	public void defendersComeInOrder() throws Exception
 	{
 		DrynessTracker t = tracker();

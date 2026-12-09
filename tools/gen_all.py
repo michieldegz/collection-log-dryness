@@ -304,6 +304,9 @@ ITEM_ONLY_IN = {
     'Ancient shard': ('Catacombs of Kourend', CATACOMBS_REGIONS, {'Skotizo'}),
     # wiki Ecumenical key: "dropped by any monster in the Wilderness God Wars Dungeon"
     'Ecumenical key': ('Wilderness God Wars Dungeon', WILDERNESS_GWD_REGIONS, set()),
+    # wiki Frozen tear: "a drop from creatures within the Ruins of Tapoyauik" (each monster's row: "Only dropped in the
+    # Ruins of Tapoyauik"); regions from the wiki's live spawn coordinates there (the cached ones only have ice giants)
+    'Frozen tear': ('Ruins of Tapoyauik', [6294, 6550, 6806], {'Amoxliatl', 'Frost Nagua', 'Frost Crab'}),
     # wiki Ankou: "Left skull halves are only dropped in the Stronghold of Security" (its Sepulchre of Death
     # spawns, x 1963-2006, y 4907-4955 with the usual padding; the south-west room is in 7756)
     'Left skull half': ('Stronghold of Security', [7756, 7757, 8012, 8013], set()),
@@ -1244,6 +1247,9 @@ PIECE_SETS = [
     # None: each trigger's own rate is the set's chance (it differs per monster, and on task)
     # wiki Alchemical Hydra / Hydra: the ring pieces are "dropped in order" (eye, fang, heart)
     (["Hydra's eye", "Hydra's fang", "Hydra's heart"], None, False, None),
+    # wiki Araxxor: "The rate to receive any halberd piece is 1/200. Players will not receive duplicate pieces until
+    # each full set is obtained."
+    (['Noxious point', 'Noxious blade', 'Noxious pommel'], 200, True, None),
     # wiki Unsired: 62/128 for a bludgeon piece, no duplicates until all three are owned
     (['Bludgeon claw', 'Bludgeon spine', 'Bludgeon axon'], None, True, None),
     # wiki Dark totem: the piece you have fewest of, ties base, middle, top (Skotizo and the Catacombs)

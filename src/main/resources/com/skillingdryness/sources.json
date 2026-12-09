@@ -6385,25 +6385,67 @@
     },
     {
      "npc": "Baby blue dragon",
-     "label": "Baby blue dragon",
+     "label": "Baby blue dragon (Ruins of Tapoyauik)",
+     "regions": [
+      6294,
+      6550,
+      6806
+     ],
      "rolls": {
       "Frozen tear": {
        "oneIn": 100.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Baby blue dragon): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Blue dragon",
-     "label": "Blue dragon",
+     "label": "Blue dragon (Ruins of Tapoyauik)",
+     "regions": [
+      6294,
+      6550,
+      6806
+     ],
      "rolls": {
       "Frozen tear": {
        "oneIn": 100.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Blue dragon): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+    },
+    {
+     "npc": "Brutal blue dragon",
+     "label": "Brutal blue dragon (Ruins of Tapoyauik)",
+     "regions": [
+      6294,
+      6550,
+      6806
+     ],
+     "rolls": {
+      "Frozen tear": {
+       "oneIn": 32.0
+      }
+     },
+     "verified": true,
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Brutal blue dragon): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+    },
+    {
+     "npc": "Cave crawler",
+     "label": "Cave crawler (Ruins of Tapoyauik)",
+     "regions": [
+      6294,
+      6550,
+      6806
+     ],
+     "rolls": {
+      "Frozen tear": {
+       "oneIn": 134.0
+      }
+     },
+     "verified": true,
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Cave crawler): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     },
     {
      "npc": "Frost Crab",
@@ -6435,14 +6477,19 @@
     },
     {
      "npc": "Icefiend",
-     "label": "Icefiend",
+     "label": "Icefiend (Ruins of Tapoyauik)",
+     "regions": [
+      6294,
+      6550,
+      6806
+     ],
      "rolls": {
       "Frozen tear": {
        "oneIn": 150.0
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Icefiend#Level 13): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -6483,20 +6530,31 @@
        "oneIn": 3000.0
       },
       "Noxious blade": {
-       "oneIn": 200.0
+       "oneIn": 600
       },
       "Noxious point": {
-       "oneIn": 200.0
+       "oneIn": 600
       },
       "Noxious pommel": {
-       "oneIn": 200.0
+       "oneIn": 600
       },
       "Spider cave teleport": {
        "oneIn": 14.37
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Noxious point",
+        "Noxious blade",
+        "Noxious pommel"
+       ],
+       "oneIn": 200,
+       "anyUnowned": true
+      }
+     ]
     },
     {
      "npc": "Araxyte",
@@ -7778,6 +7836,17 @@
     {
      "npc": "Brutal black dragon",
      "label": "Brutal black dragon",
+     "rolls": {
+      "Draconic visage": {
+       "oneIn": 10000.0
+      }
+     },
+     "verified": true,
+     "note": "Rates from the OSRS Wiki drop tables."
+    },
+    {
+     "npc": "Brutal blue dragon",
+     "label": "Brutal blue dragon",
      "rolls": {
       "Draconic visage": {
        "oneIn": 10000.0
@@ -16872,20 +16941,6 @@
      "note": "Rates from the OSRS Wiki drop tables."
     },
     {
-     "npc": "Brutal blue dragon",
-     "label": "Brutal blue dragon",
-     "rolls": {
-      "Draconic visage": {
-       "oneIn": 10000.0
-      },
-      "Frozen tear": {
-       "oneIn": 32.0
-      }
-     },
-     "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
-    },
-    {
      "npc": "Cave abomination",
      "label": "Cave abomination",
      "rolls": {
@@ -16902,9 +16957,6 @@
      "rolls": {
       "Bronze boots": {
        "oneIn": 128.0
-      },
-      "Frozen tear": {
-       "oneIn": 134.0
       }
      },
      "verified": true,
