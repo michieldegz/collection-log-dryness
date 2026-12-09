@@ -135,7 +135,10 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | E45 | Following pet | Pick up your skilling pet while skilling | No new drop, no chat line |
 | E46 | Add earlier rolls | After opening a boss's log page, right-click an item, Add earlier rolls | The dialog says how many are already counted; "Done at 200m" is offered for skilling pets |
 | E47 | Logged out | Log out with the panel open | The panel says "Log in to see your progress"; Import… asks you to log in first; log back in and everything is back |
-| E48 | Revenant maledictus | Hit the maledictus but let someone else do most of the damage | Blighted supplies only: no emblem/totem roll counted |
+| E48 | Revenant maledictus | Hit the maledictus but let someone else do most of the damage; then get top damage on one | Blighted supplies only: no emblem/totem roll counted. The top-damage kill is counted once (also check where its loot lands: at the boss or under you) |
+| E49 | Ring of wealth | Kill a monster with the rare drop table while wearing any ring of wealth | Shield left half's tooltip shows about 8.5 times the chance it has without the ring |
+| E50 | Jad / Zuk on task | Do the Fight Caves on a TzTok-Jad Slayer task | TzRek-Jad's roll is 1/100 (the task name the game gives must be "TzTok-Jad") |
+| E51 | Moon key chest | Open the Chest (Moon key) and get Huasca seeds | No Huasca seed roll or drop is counted (they don't fill the log) |
 
 ## Found in testing
 

@@ -84,6 +84,12 @@ public class DrynessTracker
 			return false;
 		}
 
+		/** Whether the player wears a ring of wealth (charged or not). */
+		default boolean ringOfWealth()
+		{
+			return false;
+		}
+
 		/** Whether the player's current Slayer task is this one (e.g. "Drakes"). */
 		default boolean onSlayerTask(String task)
 		{
@@ -525,7 +531,11 @@ public class DrynessTracker
 		Set<String> labels = new HashSet<>();
 		named(name).forEach(t -> labels.add(t.label));
 		long trackedLive = labels.stream().mapToLong(l -> activityCounts.getOrDefault(l, 0L)).max().orElse(0);
-		boolean recent = trackedLive > 0 && trackedLive >= count - slack - trackedLive;
+		// Rolls an earlier catch-up or import added aren't missing
+		long imported = importedCounts.entrySet().stream()
+			.filter(e -> !e.getKey().endsWith(DISMISSED) && labels.stream().anyMatch(l -> e.getKey().endsWith("|" + l)))
+			.mapToLong(Map.Entry::getValue).max().orElse(0);
+		boolean recent = trackedLive > 0 && trackedLive >= count - slack - trackedLive - imported;
 		for (ImportCandidate c : importCandidates(Collections.singletonMap(name, count - slack), null, "game count",
 			levels, recent))
 		{
@@ -1499,6 +1509,12 @@ public class DrynessTracker
 			Map<String, RollDefinition> onTask = new LinkedHashMap<>(rolls);
 			onTask.putAll(d.onTaskRolls);
 			rolls = onTask;
+		}
+		if (d.ringOfWealthRolls != null && levels.ringOfWealth())
+		{
+			Map<String, RollDefinition> ring = new LinkedHashMap<>(rolls);
+			ring.putAll(d.ringOfWealthRolls);
+			rolls = ring;
 		}
 		if (d.skulledFactor != null && levels.skulled())
 		{

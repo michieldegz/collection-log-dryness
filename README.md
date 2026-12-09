@@ -89,6 +89,8 @@ settings).
   (top damage only), scale with your share of the damage, measured from your own and everyone's hits on the boss.
 - **Slayer:** on a Drakes, Wyrms, Hydras, Aquanites, Araxytes, Gryphons or Basilisks task, those monsters' on-task
   rates are used (read from the current task, like RuneLite's Slayer plugin).
+- **Ring of wealth:** worn, the Shield left half and Dragon spear (rare drop table) use the wiki's ring rates. A
+  TzTok-Jad or TzKal-Zuk Slayer task makes their pets more likely (1/100 and 1/75).
 - **Awakened Desert Treasure II bosses:** the unique table is 3 times as likely, when the kill count message names the
   awakened fight.
 - **Outfits given one piece at a time** (Pyromancer, Zealot's robes, Guild hunter, Angler): only the piece that can come

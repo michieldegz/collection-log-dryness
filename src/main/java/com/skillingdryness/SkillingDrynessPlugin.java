@@ -63,6 +63,7 @@ import net.runelite.api.events.ScriptPreFired;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.ScriptID;
 import net.runelite.api.events.StatChanged;
+import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.gameval.DBTableID;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.NpcID;
@@ -499,6 +500,15 @@ public class SkillingDrynessPlugin extends Plugin
 			return icon == SkullIcon.SKULL || icon == SkullIcon.FORINTHRY_SURGE
 				|| (icon >= SkullIcon.LOOT_KEYS_ONE && icon <= SkullIcon.LOOT_KEYS_FIVE)
 				|| (icon >= SkullIcon.FORINTHRY_SURGE_KEYS_ONE && icon <= SkullIcon.FORINTHRY_SURGE_KEYS_FIVE);
+		}
+
+		@Override
+		public boolean ringOfWealth()
+		{
+			// wiki Ring of wealth: any ring of wealth, charged or not, removes the mega-rare table's empty slots
+			net.runelite.api.ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+			net.runelite.api.Item ring = worn == null ? null : worn.getItem(EquipmentInventorySlot.RING.getSlotIdx());
+			return ring != null && ring.getId() > 0 && itemName(ring.getId()).startsWith("Ring of wealth");
 		}
 
 		@Override
@@ -2230,8 +2240,24 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			runTracker.onRewardRolled(model);
 		}
-		obtainedFromLoot(event.getItems(), tick);
+		Set<String> notLogged = LOOT_NOT_IN_LOG.getOrDefault(event.getName(), Collections.emptySet());
+		List<net.runelite.client.game.ItemStack> logged = new ArrayList<>();
+		for (net.runelite.client.game.ItemStack stack : event.getItems())
+		{
+			if (!notLogged.contains(itemName(stack.getId())))
+			{
+				logged.add(stack);
+			}
+		}
+		obtainedFromLoot(logged, tick);
 	}
+
+	/**
+	 * Items from these events that don't fill their collection log slot (wiki Chest (moon key): "Sunfire splinters or
+	 * huasca seeds obtained from the moon chest will not contribute towards the collection log").
+	 */
+	private static final Map<String, Set<String>> LOOT_NOT_IN_LOG = Collections.singletonMap("Chest (Moon key)",
+		new HashSet<>(Arrays.asList("Huasca seed", "Sunfire splinters")));
 
 	/** Drops from kills and Loot Tracker events are read from their actual loot. */
 	private void obtainedFromLoot(java.util.Collection<net.runelite.client.game.ItemStack> items, int tick)

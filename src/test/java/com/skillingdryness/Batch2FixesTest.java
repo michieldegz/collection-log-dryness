@@ -21,11 +21,18 @@ public class Batch2FixesTest
 		String task;
 		String awakened;
 		boolean skulled;
+		boolean ring;
 
 		@Override
 		public boolean skulled()
 		{
 			return skulled;
+		}
+
+		@Override
+		public boolean ringOfWealth()
+		{
+			return ring;
 		}
 
 		@Override
@@ -477,6 +484,48 @@ public class Batch2FixesTest
 		assertTrue(t.hasActivity("Doom of Mokhaiotl"));
 		assertTrue(line(importOf(t, "Fortis Colosseum", 50), "Echo crystal") != null);
 		assertTrue(line(importOf(t, "Doom of Mokhaiotl", 80), "Avernic treads") != null);
+	}
+
+	@Test
+	public void ringOfWealthUsesTheRareDropTableRingRate() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		t.handleNpcKill("Abyssal demon", 1, 0, levels);
+		double base = oneIn(t, "Shield left half", "Abyssal demon");
+		DrynessTracker t2 = tracker();
+		levels.ring = true;
+		t2.handleNpcKill("Abyssal demon", 1, 0, levels);
+		// The ring removes 113 of the mega-rare table's 128 slots: about 8.5 times as likely
+		assertEquals(base * 15 / 128, oneIn(t2, "Shield left half", "Abyssal demon"), base * 0.02);
+	}
+
+	@Test
+	public void jadAndZukPetsOnTask() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.task = "TzTok-Jad";
+		t.handleMessage("Your TzTok-Jad kill count is: 5.", 1, levels);
+		assertEquals(100, oneIn(t, "TzRek-Jad", "Fight Caves"), 1e-6);
+		levels.task = "TzKal-Zuk";
+		t.handleMessage("Your TzKal-Zuk kill count is: 5.", 50, levels);
+		assertEquals(75, oneIn(t, "Jal-Nib-Rek", "Inferno"), 1e-6);
+		levels.task = null;
+		t.handleMessage("Your TzKal-Zuk kill count is: 6.", 100, levels);
+		assertEquals(2 / (1 / 75.0 + 1 / 100.0), oneIn(t, "Jal-Nib-Rek", "Inferno"), 1e-6);
+	}
+
+	@Test
+	public void moonKeyChestDoesNotRollTheHuascaSeed() throws Exception
+	{
+		DrynessTracker t = tracker();
+		for (int i = 0; i < 5; i++)
+		{
+			t.handleLoot("Chest (Moon key)", 1, i * 10, new TestLevels());
+		}
+		assertEquals(5, t.progressFor("Helmet of the moon").rolls);
+		assertEquals(0, t.progressFor("Huasca seed").rolls);
 	}
 
 	@Test

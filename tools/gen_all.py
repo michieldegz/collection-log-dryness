@@ -170,12 +170,12 @@ PATTERN_SOURCES = {
     'TzTok-Jad': (
         r'^Your TzTok-Jad kill count is', 'Fight Caves', True,
         "Pet roll per Fight Caves completion; the cape and tokkul are not dropped, so there is no NPC loot event. "
-        "RuneLite test: 'Your TzTok-Jad kill count is: 2.'. Base rate 1/200; 1/100 on a TzHaar/Jad Slayer task "
-        "(not modelled). Fire cape gambles are not counted."),
+        "RuneLite test: 'Your TzTok-Jad kill count is: 2.'. Base rate 1/200; 1/100 on a TzTok-Jad Slayer task. "
+        "Fire cape gambles are not counted."),
     'TzKal-Zuk': (
         r'^Your TzKal-Zuk kill count is', 'Inferno', True,
         "Pet roll per Inferno completion. RuneLite test: 'Your TzKal-Zuk kill count is: 2.'. Base rate 1/100; "
-        "1/75 on a TzHaar/Zuk Slayer task (not modelled). Infernal cape gambles are not counted."),
+        "1/75 on a TzKal-Zuk Slayer task. Infernal cape gambles are not counted."),
     'Grotesque Guardians': (
         r'^Your Grotesque Guardians kill count is', 'Grotesque Guardians', True,
         "The loot NPC is Dusk, not 'Grotesque Guardians', so the kill-count message is used. "
@@ -991,6 +991,42 @@ for src in sources.values():
             t['slayerTask'] = task
             t['onTaskRolls'] = on_task
             t['note'] = (t.get('note', '') + ' On a %s Slayer task the wiki\'s on-task rates are used.' % task).strip()
+
+# Rare drop table: with a ring of wealth worn, the wiki's Alt Rarity (the ring removes the mega-rare table's empty slots)
+for src in sources.values():
+    for t in src['triggers']:
+        if not t.get('npc'):
+            continue
+        ring = {}
+        for item in sorted(RARE_DROP_TABLE_ITEMS & set(t['rolls'])):
+            roll = t['rolls'][item]
+            for row in cache.get(item, []):
+                if split_source(row.get('Dropped from') or '')[0] != t['npc'] or not row.get('Alt Rarity'):
+                    continue
+                p, _ = parse_rarity(row.get('Rarity'))
+                alt, _ = parse_rarity(row.get('Alt Rarity'))
+                if p and alt and roll.get('oneIn') and abs(1 / p - roll['oneIn']) < 0.01 * roll['oneIn']:
+                    ring[item] = {'oneIn': round(1 / alt, 2)}
+                    break
+        if ring:
+            t['ringOfWealthRolls'] = ring
+
+# wiki Chest (moon key): its huasca seeds and sunfire splinters don't fill the collection log slot, so not rolls
+for src in sources.values():
+    for t in src['triggers']:
+        if t.get('loot') == 'Chest (Moon key)':
+            for item in ('Huasca seed', 'Sunfire splinters'):
+                t['rolls'].pop(item, None)
+    src['triggers'] = [t for t in src['triggers'] if t['rolls'] or t.get('loot') != 'Chest (Moon key)']
+
+# wiki TzRek-Jad / Jal-nib-rek: the pet is twice as likely on a TzTok-Jad task, 1/75 on a TzKal-Zuk task
+for src in sources.values():
+    for t in src['triggers']:
+        for label, task, pet, one_in in (('Fight Caves', 'TzTok-Jad', 'TzRek-Jad', 100),
+                                         ('Inferno', 'TzKal-Zuk', 'Jal-Nib-Rek', 75)):
+            if t.get('label') == label and t.get('pattern') and pet in t['rolls']:
+                t['slayerTask'] = task
+                t['onTaskRolls'] = {pet: {'oneIn': one_in}}
 
 # Desert Treasure II: the unique table is 3/136 instead of 1/136 in the awakened fight (wiki Vardorvis and the others)
 AWAKENED_ITEMS = {
