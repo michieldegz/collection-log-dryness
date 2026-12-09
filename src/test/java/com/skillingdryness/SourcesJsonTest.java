@@ -64,8 +64,10 @@ public class SourcesJsonTest
 				{
 					Skill.valueOf(trigger.xp);
 				}
-				assertNotNull(source.id + ": trigger without label " + trigger.pattern, trigger.label);
-				assertFalse(source.id + ": empty label", trigger.label.trim().isEmpty());
+				// Without a label the NPC, event, menu target, skill or pattern names the trigger
+				String label = DrynessTracker.labelOf(trigger);
+				assertNotNull(source.id + ": trigger without label " + trigger.pattern, label);
+				assertFalse(source.id + ": empty label", label.trim().isEmpty());
 				Pattern p = Pattern.compile(trigger.pattern != null ? trigger.pattern : "", Pattern.CASE_INSENSITIVE);
 				if (trigger.rollsGroup != null)
 				{
