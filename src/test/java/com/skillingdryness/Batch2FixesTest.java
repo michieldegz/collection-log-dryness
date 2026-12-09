@@ -501,6 +501,17 @@ public class Batch2FixesTest
 	}
 
 	@Test
+	public void ringOfWealthAtMonstersThatRollTwice() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.ring = true;
+		t.handleNpcKill("Zulrah", 1, 0, levels);
+		// wiki: 1/780.78 per roll with the ring, two rolls per kill
+		assertEquals(1 / (1 - Math.pow(1 - 1 / 780.78, 2)), oneIn(t, "Shield left half", "Zulrah"), 1);
+	}
+
+	@Test
 	public void jadAndZukPetsOnTask() throws Exception
 	{
 		DrynessTracker t = tracker();

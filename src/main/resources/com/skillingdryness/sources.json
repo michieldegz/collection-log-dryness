@@ -18490,7 +18490,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 2773.67
+      },
+      "Shield left half": {
+       "oneIn": 2080.33
+      }
+     }
     },
     {
      "npc": "Abyssal Sire",
@@ -18657,7 +18665,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 2111.61
+      },
+      "Shield left half": {
+       "oneIn": 1583.77
+      }
+     }
     },
     {
      "npc": "Alexis",
@@ -18715,7 +18731,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 4712.75
+      },
+      "Shield left half": {
+       "oneIn": 3534.63
+      }
+     }
     },
     {
      "npc": "Ancient Custodian",
@@ -18735,7 +18759,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 975.64
+      },
+      "Shield left half": {
+       "oneIn": 731.81
+      }
+     }
     },
     {
      "npc": "Ancient Wyvern",
@@ -19239,7 +19271,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 704.5
+      },
+      "Shield left half": {
+       "oneIn": 528.46
+      }
+     }
     },
     {
      "npc": "Berry",
@@ -19542,7 +19582,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 14192.0
+      },
+      "Shield left half": {
+       "oneIn": 10644.08
+      }
+     }
     },
     {
      "npc": "Bloodthirsty Hydra",
@@ -19556,7 +19604,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 4622.67
+      },
+      "Shield left half": {
+       "oneIn": 3467.11
+      }
+     }
     },
     {
      "npc": "Bloodveld",
@@ -20036,7 +20092,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 2773.67
+      },
+      "Shield left half": {
+       "oneIn": 2080.33
+      }
+     }
     },
     {
      "npc": "Cave bug",
@@ -20298,7 +20362,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 13867.0
+      },
+      "Shield left half": {
+       "oneIn": 10400.33
+      }
+     }
     },
     {
      "npc": "Chilled jelly",
@@ -20334,7 +20406,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 1733.67
+      },
+      "Shield left half": {
+       "oneIn": 1300.33
+      }
+     }
     },
     {
      "npc": "City guard",
@@ -20362,7 +20442,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 6933.67
+      },
+      "Shield left half": {
+       "oneIn": 5200.33
+      }
+     }
     },
     {
      "npc": "Cockatrice",
@@ -20398,7 +20486,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 13867.0
+      },
+      "Shield left half": {
+       "oneIn": 10400.33
+      }
+     }
     },
     {
      "npc": "Commander Zilyana",
@@ -20426,7 +20522,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. In groups the loot goes to the player who dealt the most damage."
+     "note": "Rates from the OSRS Wiki drop tables. In groups the loot goes to the player who dealt the most damage.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 1387.12
+      },
+      "Shield left half": {
+       "oneIn": 1040.45
+      }
+     }
     },
     {
      "npc": "Crab",
@@ -20501,7 +20605,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 6933.67
+      },
+      "Shield left half": {
+       "oneIn": 5200.33
+      }
+     }
     },
     {
      "npc": "Cyclops",
@@ -20924,7 +21036,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 5213.15
+      },
+      "Shield left half": {
+       "oneIn": 3909.9
+      }
+     }
     },
     {
      "npc": "Deviant spectre",
@@ -20995,7 +21115,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 13867.0
+      },
+      "Shield left half": {
+       "oneIn": 10400.33
+      }
+     }
     },
     {
      "npc": "Donny the lad",
@@ -21643,7 +21771,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 4622.56
+      },
+      "Shield left half": {
+       "oneIn": 3467.0
+      }
+     }
     },
     {
      "npc": "Flaming pyrelord",
@@ -22134,7 +22270,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 2311.44
+      },
+      "Shield left half": {
+       "oneIn": 1733.67
+      }
+     }
     },
     {
      "npc": "Giant skeleton",
@@ -22389,7 +22533,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 675.21
+      },
+      "Shield left half": {
+       "oneIn": 506.49
+      }
+     }
     },
     {
      "npc": "Greater demon",
@@ -22506,7 +22658,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 5200.25
+      },
+      "Shield left half": {
+       "oneIn": 3900.25
+      }
+     }
     },
     {
      "npc": "Gryphon",
@@ -22565,7 +22725,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 10075.33
+      },
+      "Shield left half": {
+       "oneIn": 7556.58
+      }
+     }
     },
     {
      "npc": "Gunthor the brave",
@@ -23134,7 +23302,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 4622.56
+      },
+      "Shield left half": {
+       "oneIn": 3467.0
+      }
+     }
     },
     {
      "npc": "Insatiable Bloodveld",
@@ -23148,7 +23324,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 3467.0
+      },
+      "Shield left half": {
+       "oneIn": 2600.33
+      }
+     }
     },
     {
      "npc": "Insatiable mutated Bloodveld",
@@ -23162,7 +23346,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 547.98
+      },
+      "Shield left half": {
+       "oneIn": 411.07
+      }
+     }
     },
     {
      "npc": "Iorwerth Archer",
@@ -23696,7 +23888,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 2239.22
+      },
+      "Shield left half": {
+       "oneIn": 1679.5
+      }
+     }
     },
     {
      "npc": "Knight of Saradomin",
@@ -24037,7 +24237,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 5213.15
+      },
+      "Shield left half": {
+       "oneIn": 3909.9
+      }
+     }
     },
     {
      "npc": "Lizardman",
@@ -24236,7 +24444,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 2773.67
+      },
+      "Shield left half": {
+       "oneIn": 2080.33
+      }
+     }
     },
     {
      "npc": "Market Guard",
@@ -24411,7 +24627,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 2773.67
+      },
+      "Shield left half": {
+       "oneIn": 2080.33
+      }
+     }
     },
     {
      "npc": "Moonlight Cockatrice",
@@ -24681,7 +24905,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 2311.44
+      },
+      "Shield left half": {
+       "oneIn": 1733.67
+      }
+     }
     },
     {
      "npc": "Mutated Tortoise",
@@ -24701,7 +24933,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 2311.44
+      },
+      "Shield left half": {
+       "oneIn": 1733.67
+      }
+     }
     },
     {
      "npc": "Muttadile",
@@ -24787,7 +25027,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 984.15
+      },
+      "Shield left half": {
+       "oneIn": 738.19
+      }
+     }
     },
     {
      "npc": "Night beast",
@@ -24807,7 +25055,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 527.18
+      },
+      "Shield left half": {
+       "oneIn": 395.47
+      }
+     }
     },
     {
      "npc": "Nikita",
@@ -24865,7 +25121,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 395.47
+      },
+      "Shield left half": {
+       "oneIn": 296.68
+      }
+     }
     },
     {
      "npc": "Obor",
@@ -25094,7 +25358,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 982.77
+      },
+      "Shield left half": {
+       "oneIn": 737.14
+      }
+     }
     },
     {
      "npc": "Pirate",
@@ -25266,7 +25538,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 433.67
+      },
+      "Shield left half": {
+       "oneIn": 325.33
+      }
+     }
     },
     {
      "npc": "Rock",
@@ -25496,7 +25776,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 6933.67
+      },
+      "Shield left half": {
+       "oneIn": 5200.33
+      }
+     }
     },
     {
      "npc": "Screaming twisted banshee",
@@ -25510,7 +25798,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 6933.67
+      },
+      "Shield left half": {
+       "oneIn": 5200.33
+      }
+     }
     },
     {
      "npc": "Scurrius",
@@ -25638,7 +25934,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 8233.67
+      },
+      "Shield left half": {
+       "oneIn": 6175.33
+      }
+     }
     },
     {
      "npc": "Shadow warrior",
@@ -25680,7 +25984,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 20800.25
+      },
+      "Shield left half": {
+       "oneIn": 15600.25
+      }
+     }
     },
     {
      "npc": "Sir Carl",
@@ -26103,7 +26415,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 5213.15
+      },
+      "Shield left half": {
+       "oneIn": 3909.9
+      }
+     }
     },
     {
      "npc": "Smoke devil",
@@ -26265,7 +26585,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 2773.67
+      },
+      "Shield left half": {
+       "oneIn": 2080.33
+      }
+     }
     },
     {
      "npc": "Spined kraken",
@@ -26571,7 +26899,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 6933.59
+      },
+      "Shield left half": {
+       "oneIn": 5200.25
+      }
+     }
     },
     {
      "npc": "Suqah",
@@ -27177,7 +27513,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 3467.0
+      },
+      "Shield left half": {
+       "oneIn": 2600.33
+      }
+     }
     },
     {
      "npc": "Vitreous Jelly",
@@ -27191,7 +27535,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 3467.0
+      },
+      "Shield left half": {
+       "oneIn": 2600.33
+      }
+     }
     },
     {
      "npc": "Vitreous Warped Jelly",
@@ -27205,7 +27557,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 3467.0
+      },
+      "Shield left half": {
+       "oneIn": 2600.33
+      }
+     }
     },
     {
      "npc": "Vorkath",
@@ -27219,7 +27579,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 627.39
+      },
+      "Shield left half": {
+       "oneIn": 470.6
+      }
+     }
     },
     {
      "npc": "Vyrewatch",
@@ -27765,7 +28133,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 520.78
+      },
+      "Shield left half": {
+       "oneIn": 390.64
+      }
+     }
     },
     {
      "npc": "Zygomite",

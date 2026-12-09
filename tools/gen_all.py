@@ -969,6 +969,18 @@ for spec in NPC_REWARD_TRIGGERS:
         'rolls': {i: {'oneIn': n} for i, n in spec['rolls'].items()}, 'verified': False,
         'note': 'Rates from the OSRS Wiki. ' + spec['note']})
 
+def row_rolls(row):
+    try:
+        return max(1.0, float(row.get('Rolls') or 1))
+    except (TypeError, ValueError):
+        return 1.0
+
+
+def per_kill(p, n):
+    """1 in this per kill, for a chance p per roll and n rolls"""
+    return 1 / (1 - (1 - p) ** n)
+
+
 # On-task rates: the wiki row behind each rate, matched by monster and rate
 for src in sources.values():
     for t in src['triggers']:
@@ -984,8 +996,9 @@ for src in sources.values():
                     continue
                 p, _ = parse_rarity(row.get('Rarity'))
                 alt, _ = parse_rarity(row.get('Alt Rarity'))
-                if p and alt and abs(1 / p - roll['oneIn']) < 0.01 * roll['oneIn']:
-                    on_task[item] = {'oneIn': round(1 / alt, 2)}
+                n = row_rolls(row)
+                if p and alt and abs(per_kill(p, n) - roll['oneIn']) < 0.01 * roll['oneIn']:
+                    on_task[item] = {'oneIn': round(per_kill(alt, n), 2)}
                     break
         if on_task:
             t['slayerTask'] = task
@@ -1005,8 +1018,10 @@ for src in sources.values():
                     continue
                 p, _ = parse_rarity(row.get('Rarity'))
                 alt, _ = parse_rarity(row.get('Alt Rarity'))
-                if p and alt and roll.get('oneIn') and abs(1 / p - roll['oneIn']) < 0.01 * roll['oneIn']:
-                    ring[item] = {'oneIn': round(1 / alt, 2)}
+                n = row_rolls(row)
+                # Monsters that roll the table several times (Zulrah: 2): the chance per kill, like the base rate
+                if p and alt and roll.get('oneIn') and abs(per_kill(p, n) - roll['oneIn']) < 0.01 * roll['oneIn']:
+                    ring[item] = {'oneIn': round(per_kill(alt, n), 2)}
                     break
         if ring:
             t['ringOfWealthRolls'] = ring
