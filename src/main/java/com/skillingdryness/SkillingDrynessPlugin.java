@@ -165,15 +165,15 @@ public class SkillingDrynessPlugin extends Plugin
 
 	/**
 	 * wiki Reward casket (Mod Ash, 25 Jun 2020): on Entrana caskets exclude tier-specific uniques and most equippable
-	 * items. The log items left are the shared, non-equippable ones: god pages, teleport scrolls, firelighters, the
-	 * master scroll book, the dragonstone charge scroll and purple sweets.
+	 * items. The log items left are the shared ones on the casket pages' Entrana tables: god pages, blessings,
+	 * teleport scrolls, firelighters, the master scroll book, the dragonstone charge scroll and purple sweets.
 	 */
 	static boolean entranaCasketItem(String item)
 	{
 		String i = item.toLowerCase(Locale.ROOT);
-		return GOD_PAGE.matcher(item).matches() || i.endsWith(" teleport") || i.contains("firelighter")
-			|| i.startsWith("master scroll book") || i.equals("charge dragonstone jewellery scroll")
-			|| i.equals("purple sweets");
+		return GOD_PAGE.matcher(item).matches() || i.endsWith(" blessing") || i.endsWith(" teleport")
+			|| i.contains("firelighter") || i.startsWith("master scroll book")
+			|| i.equals("charge dragonstone jewellery scroll") || i.equals("purple sweets");
 	}
 
 	/** The message of every reward from the Wintertodt cart, the Tempoross pool and the Rewards Guardian. */

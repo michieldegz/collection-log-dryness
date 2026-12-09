@@ -227,4 +227,15 @@ public class RealDataSourcesTest extends TestSupport
 		t.handleNpcKill("Gorak", 145, 1, 0, new TestLevels(), null);
 		assertEquals(4096, oneIn(t, "Shield left half", "Gorak"), 1e-6);
 	}
+
+	@Test
+	public void entranaCasketsRollOnlyTheItemsOnTheirEntranaTables()
+	{
+		// wiki Reward casket (easy), Rewards on Entrana: god pages, blessings, teleport scrolls...; no uniques or gear
+		assertTrue(SkillingDrynessPlugin.entranaCasketItem("Holy blessing"));
+		assertTrue(SkillingDrynessPlugin.entranaCasketItem("Saradomin page 1"));
+		assertTrue(SkillingDrynessPlugin.entranaCasketItem("Purple sweets"));
+		assertTrue(!SkillingDrynessPlugin.entranaCasketItem("Ranger boots"));
+		assertTrue(!SkillingDrynessPlugin.entranaCasketItem("Black pickaxe"));
+	}
 }

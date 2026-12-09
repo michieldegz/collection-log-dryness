@@ -149,6 +149,8 @@ settings).
   - Frozen tears from ice warriors, ice giants, ice spiders and chilled jellies in the Ruins of Tapoyauik aren't
     counted: the wiki gives no rate for them.
   - Clue rates are converted from per draw to per casket.
+  - Clue caskets opened on Entrana roll the rewards they can give at the normal rates; there those rewards are about
+    twice as common (wiki Reward casket (easy) and (medium), Entrana tables).
   - Beginner clue uniques need 10 hours of play time on the account (wiki Reward casket (beginner)); caskets
     opened before that are still counted.
   - The Hallowed Sepulchre lockpick uses the floor from the floor-completion messages (floor 5 when the plugin
