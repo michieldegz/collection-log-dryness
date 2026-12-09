@@ -139,6 +139,9 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | E49 | Ring of wealth | Kill a monster with the rare drop table while wearing any ring of wealth | Shield left half's tooltip shows about 8.5 times (rare drop table monsters) to 17 times (gem table only) the chance it has without the ring |
 | E50 | Jad / Zuk on task | Do the Fight Caves on a TzTok-Jad Slayer task | TzRek-Jad's roll is 1/100 (the task name the game gives must be "TzTok-Jad") |
 | E51 | Moon key chest | Open the Chest (Moon key) and get Huasca seeds | No Huasca seed roll or drop is counted (they don't fill the log) |
+| E52 | Pet while trawling | Get a Heron (or the duplicate-pet message) while trawling | Heron is credited, not Soup |
+| E53 | Group boat catches | On a boat with other players, watch their catch lines | Another player's "X catches a golden haddock!" adds no roll (unverified wording) |
+| E54 | Grand Hallowed Coffin | Open it | Only the Grand coffin's roll is counted (no extra Coffin lockpick/page roll) |
 
 ## Found in testing
 
