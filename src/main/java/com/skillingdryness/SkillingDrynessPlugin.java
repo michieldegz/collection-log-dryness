@@ -707,6 +707,8 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 	}
 
+	/** The account whose raid state RunTracker holds. */
+	private String lastAccount;
 	private String lastSlayerTask;
 	private int lastSlayerTarget = -1;
 	private int lastSlayerTaskTick = -100;
@@ -762,6 +764,10 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			ID_ALIASES.put(glory, ItemID.TRAIL_AMULET_OF_GLORY_6);
 		}
+		// item_ids.json used these ids for the pets before the log's own ids: still the same item
+		ID_ALIASES.put(25749, 22473);
+		ID_ALIASES.put(22382, 20851);
+		ID_ALIASES.put(27387, 27352);
 	}
 
 	/** Item id -> tracked item name, from item_ids.json (the reverse of itemIds). */
@@ -1077,7 +1083,13 @@ public class SkillingDrynessPlugin extends Plugin
 			infoBoxes.clear();
 			clearSessionState();
 			tracker.clearSession();
-			runTracker.clearAccount();
+			String account = configManager.getRSProfileKey();
+			if (account != null && !account.equals(lastAccount))
+			{
+				// Another account (a logout and login to the same one keeps its raid in progress)
+				runTracker.clearAccount();
+				lastAccount = account;
+			}
 			loadProgress();
 			unseenHinted = -1;
 			// Logged out (no profile), or levels and varbits not loaded yet: catch up on the first logged-in tick
@@ -1262,6 +1274,12 @@ public class SkillingDrynessPlugin extends Plugin
 				tobParty += client.getVarbitValue(id) > 0 ? 1 : 0;
 			}
 			runTracker.onTobParty(tobParty);
+			int tfaParty = 0;
+			for (int id : TFA_PARTY_SLOTS)
+			{
+				tfaParty += client.getVarbitValue(id) > 0 ? 1 : 0;
+			}
+			runTracker.onTfaParty(tfaParty);
 			if (inRaid && !inFractured)
 			{
 				runTracker.onFracturedStart();
@@ -1436,6 +1454,12 @@ public class SkillingDrynessPlugin extends Plugin
 			return;
 		}
 		ChatMessageType type = event.getType();
+		if (type == ChatMessageType.FRIENDSCHATNOTIFICATION)
+		{
+			// The CoX completion line with its duration comes as this type (RuneLite RaidsPlugin)
+			runTracker.onChat(Text.removeTags(event.getMessage()));
+			return;
+		}
 		if (type != ChatMessageType.GAMEMESSAGE && type != ChatMessageType.SPAM && type != ChatMessageType.MESBOX)
 		{
 			return;
@@ -2132,7 +2156,7 @@ public class SkillingDrynessPlugin extends Plugin
 			rewardMessages = 0;
 		}
 		String model = RUN_EVENTS.get(event.getName());
-		if (model != null && runTracker.alreadyRolled(model))
+		if (model != null && (runTracker.alreadyRolled(model) || runTracker.isEntryRun(model)))
 		{
 			// The same raid's reward claimed again (the chest outside the bank): its drops count, not a new roll
 			obtainedFromLoot(event.getItems(), tick);

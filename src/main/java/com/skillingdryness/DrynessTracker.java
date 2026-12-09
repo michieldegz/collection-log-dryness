@@ -32,6 +32,18 @@ public class DrynessTracker
 		"phoenix", "tiny tempor", "smolcano", "abyssal protector", "lil' creator", "quetzin", "herbi", "soup",
 		"mr mcgroot", "chompy chick"));
 
+	/** Game names of a tracked item that no rule derives (the casket glory, the hammer as the crusher gives it). */
+	private static final Map<String, String> NAME_ALIASES = new HashMap<>();
+
+	static
+	{
+		for (String t : new String[]{"t1", "t2", "t3", "t4", "t5", "t6"})
+		{
+			NAME_ALIASES.put("amulet of glory (" + t + ")", "Amulet of glory (t)");
+		}
+		NAME_ALIASES.put("imcando hammer (broken)", "Imcando hammer");
+	}
+
 	/** Skilling pets roll 15x more often with 200m experience in the skill. */
 	private static final double MAX_XP_MULTIPLIER = 15;
 
@@ -834,6 +846,11 @@ public class DrynessTracker
 		if (exact != null)
 		{
 			return exact;
+		}
+		String alias = NAME_ALIASES.get(key(itemName));
+		if (alias != null && trackedItems.containsKey(key(alias)))
+		{
+			return trackedItems.get(key(alias));
 		}
 		// The wiki disambiguates some names, e.g. "Crawling hand (item)" is "Crawling hand" in the game
 		List<String> byBase = baseNames.get(key(itemName));

@@ -171,10 +171,19 @@ class RunTracker
 	void clearAccount()
 	{
 		toaModeCounts.clear();
-		// The other account's reclaim chests are its own raids
+		// The other account's raids and reclaim chests are its own
 		tobRewardRolled = false;
 		toaRewardRolled = false;
+		tfaRewardRolled = false;
 		tobTeamSeen = 0;
+		tfaTeamSeen = 0;
+		tfaDamage[0] = 0;
+		tfaDamage[1] = 0;
+		tobHard = false;
+		tobEntry = false;
+		tobDeaths = 0;
+		resetToa();
+		toaLastMode = null;
 	}
 
 	private long toaCompletions()
@@ -194,13 +203,8 @@ class RunTracker
 		sepulchreFloor = 0;
 		fightDamage.clear();
 		fightEnded.clear();
-		tfaDamage[0] = 0;
-		tfaDamage[1] = 0;
-		tobHard = false;
-		tobEntry = false;
-		tobDeaths = 0;
+		// Raid state (ToB, ToA, TFA) is kept over a logout or hop: a rejoined raid or a reclaim is the same raid
 		coxDurationSec = -1;
-		resetToa();
 		fortisWaveStarted = 0;
 		fortisWaveCompleted = 0;
 		doomLevel = 0;
@@ -244,11 +248,14 @@ class RunTracker
 			// The wiki's bad-luck protection counts "the player's total raid completion count": all modes
 			String mode = toaCount.group(1) == null ? "" : toaCount.group(1).toLowerCase(java.util.Locale.ROOT);
 			toaModeCounts.put(mode, Long.parseLong(toaCount.group(2).replace(",", "")));
+			// This raid's mode: Entry Mode has no uniques
+			toaLastMode = mode;
 		}
 		if (message.startsWith("You enter the Tombs of Amascut"))
 		{
 			resetToa();
 			toaRewardRolled = false;
+			toaLastMode = null;
 		}
 		else if (message.startsWith("Challenge complete"))
 		{
@@ -330,11 +337,8 @@ class RunTracker
 			// Every run starts at floor 1 from the lobby
 			sepulchreFloor = 1;
 		}
-		if (TOA_REGIONS.contains(lastRegion) && !TOA_REGIONS.contains(region))
-		{
-			// Left the raid (finished, died out or teleported): a later raid starts from scratch
-			resetToa();
-		}
+		// Leaving the raid keeps its points: the reward can still be claimed at the Rewards Niche (wiki: until the next
+		// raid starts, which resets them)
 		if (TOA_REGIONS.contains(region) && !TOA_REGIONS.contains(lastRegion) && lastRegion != -1)
 		{
 			// Into a new raid: a reward from now on is a new one (a Rewards Niche reclaim before it is the old raid)
@@ -444,6 +448,7 @@ class RunTracker
 	{
 		tfaDamage[0] = 0;
 		tfaDamage[1] = 0;
+		tfaRewardRolled = false;
 	}
 
 	/** A hitsplat the player dealt to an NPC: in the Tombs of Amascut damage earns room points. */
@@ -512,7 +517,8 @@ class RunTracker
 	/** A reward of this run was rolled already: a second one (a reclaim) is the same run. */
 	boolean alreadyRolled(String model)
 	{
-		return (TOB.equals(model) && tobRewardRolled) || (TOA.equals(model) && toaRewardRolled);
+		return (TOB.equals(model) && tobRewardRolled) || (TOA.equals(model) && toaRewardRolled)
+			|| (TFA.equals(model) && tfaRewardRolled);
 	}
 
 	/** The ToB party size while in the raid (TOB_CLIENT_P* varbits), kept for a reward claimed outside it. */
@@ -526,6 +532,28 @@ class RunTracker
 
 	private boolean tobRewardRolled;
 	private boolean toaRewardRolled;
+	private boolean tfaRewardRolled;
+	private int tfaTeamSeen;
+	/** The mode of the last ToA kill count message ("", "entry", "expert"); null before one this raid. */
+	private String toaLastMode;
+
+	/**
+	 * Entry Mode raids give no uniques, and the outside counts leave them out: their reward is not a roll (nor an
+	 * activity for imports to subtract).
+	 */
+	boolean isEntryRun(String model)
+	{
+		return (TOB.equals(model) && tobEntry) || (TOA.equals(model) && "entry".equals(toaLastMode));
+	}
+
+	/** The TFA party size while in the raid, kept for a reward claimed from the Loot Wheelbarrow outside it. */
+	void onTfaParty(int size)
+	{
+		if (size > 0)
+		{
+			tfaTeamSeen = size;
+		}
+	}
 	private int tobTeamSeen;
 
 	void onRewardRolled(String model)
@@ -542,7 +570,6 @@ class RunTracker
 				coxDurationSec = -1;
 				break;
 			case TOA:
-				resetToa();
 				toaRewardRolled = true;
 				break;
 			case FORTIS:
@@ -553,8 +580,8 @@ class RunTracker
 				doomLevel = 0;
 				break;
 			case TFA:
-				tfaDamage[0] = 0;
-				tfaDamage[1] = 0;
+				// Loot left in the room is held in the Loot Wheelbarrow: the same raid
+				tfaRewardRolled = true;
 				break;
 			default:
 				break;
@@ -668,7 +695,7 @@ class RunTracker
 						team++;
 					}
 				}
-				team = Math.max(1, team);
+				team = Math.max(1, team > 0 ? team : tfaTeamSeen);
 				// Solo: all points are yours; in a team your share of the damage (no varbit shows the points)
 				double share = team == 1 || tfaDamage[1] <= 0 ? (team == 1 ? 1 : 1.0 / team)
 					: (double) tfaDamage[0] / tfaDamage[1];

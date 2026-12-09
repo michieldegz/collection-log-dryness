@@ -442,4 +442,13 @@ public class Batch2FixesTest
 		// Skulled, the emblem is rarer
 		assertEquals(emblem * 3.3, oneIn(t2, "Ancient emblem", "Revenant knight"), emblem * 0.01);
 	}
+
+	@Test
+	public void gameNamesOfTrackedItemsResolve() throws Exception
+	{
+		DrynessTracker t = tracker();
+		// The collection log message and pop-up name the casket glory by its charges
+		assertEquals("Amulet of glory (t)", t.canonicalName("Amulet of glory (t4)"));
+		assertEquals("Imcando hammer", t.canonicalName("Imcando hammer (broken)"));
+	}
 }
