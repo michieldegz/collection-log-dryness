@@ -112,6 +112,9 @@ public class SkillingDrynessPlugin extends Plugin
 	private static final String GAME_COUNTS_KEY = "gameCounts";
 	/** Raid state per account (a reward waiting in a reclaim chest survives a restart or an account switch). */
 	private static final String RUN_STATE_KEY = "runState";
+	/** The account whose raid state the run tracker holds, and that state as last saved */
+	private String runStateProfile;
+	private String savedRunState;
 	private static final String IMPORTED_COUNTS_KEY = "importedCounts";
 	private static final String EXPANDED_KEY = "expanded";
 	/** Groups and sources the player collapsed by hand; auto-expand leaves those closed. */
@@ -552,6 +555,8 @@ public class SkillingDrynessPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
+		// Raid state is read again from the saved copy: what happened while disabled wasn't seen
+		runStateProfile = null;
 		tracker = new DrynessTracker(loadDefinitions());
 		tracker.addPets(loadPets());
 		// On the client thread, queued after a quick shutDown's final save of the previous instance
@@ -909,9 +914,15 @@ public class SkillingDrynessPlugin extends Plugin
 		tracker.setImportedCounts(readJson(IMPORTED_COUNTS_KEY, COUNTS_TYPE));
 		Map<String, Long> counts = readJson(GAME_COUNTS_KEY, COUNTS_TYPE);
 		gameCounts = counts == null ? new HashMap<>() : counts;
-		// This account's raid state, whatever account the plugin had before (a switch, a restart, a disable)
-		runTracker.clearAccount();
-		runTracker.restore(readJson(RUN_STATE_KEY, RunTracker.SavedState.class));
+		if (loadedProfile != null && !loadedProfile.equals(runStateProfile))
+		{
+			// This account's raid state, whatever account the plugin had before (a switch, a restart, a disable).
+			// Not on a relog to the same account: a raid can be rejoined, and its state is newer than the saved one.
+			runTracker.clearAccount();
+			runTracker.restore(readJson(RUN_STATE_KEY, RunTracker.SavedState.class));
+			runStateProfile = loadedProfile;
+			savedRunState = gson.toJson(runTracker.savedState());
+		}
 		Map<String, Long> toaCounts = new HashMap<>();
 		for (String key : new String[]{"tombs of amascut", "tombs of amascut entry mode", "tombs of amascut expert mode"})
 		{
@@ -939,6 +950,16 @@ public class SkillingDrynessPlugin extends Plugin
 
 	private void saveProgress(DrynessTracker tracker)
 	{
+		if (tracker != null && tracker == loadedTracker && loadedProfile != null && loadedProfile.equals(runStateProfile))
+		{
+			// Raid state changes without other changes (a raid starting): saved whenever it differs
+			String runState = gson.toJson(runTracker.savedState());
+			if (!runState.equals(savedRunState))
+			{
+				saveJson(RUN_STATE_KEY, () -> runState);
+				savedRunState = runState;
+			}
+		}
 		boolean countsChanged = tracker != null && tracker.takeCountsChanged();
 		if ((!dirty && !countsChanged) || tracker == null || loadedProfile == null || tracker != loadedTracker)
 		{
@@ -973,7 +994,6 @@ public class SkillingDrynessPlugin extends Plugin
 		saveJson(ACTIVITY_COUNTS_KEY, () -> gson.toJson(tracker.getActivityCounts(), COUNTS_TYPE));
 		saveJson(IMPORTED_COUNTS_KEY, () -> gson.toJson(tracker.getImportedCounts(), COUNTS_TYPE));
 		saveJson(GAME_COUNTS_KEY, () -> gson.toJson(gameCounts, COUNTS_TYPE));
-		saveJson(RUN_STATE_KEY, () -> gson.toJson(runTracker.savedState()));
 		dirty = false;
 	}
 
@@ -1952,7 +1972,9 @@ public class SkillingDrynessPlugin extends Plugin
 		// RuneLite can deliver the loot before the death event: that kill is already counted
 		boolean alreadyLooted = looted != null && tick - looted <= LOOT_BEFORE_DEATH_WINDOW;
 		long[] damage = damageOn.remove(npc.getIndex());
-		if (mine && !alreadyLooted && tracker.countsDeathWithoutLoot(npc.getName()) && !someoneElsesKill(damage))
+		// The Revenant maledictus's top damager always gets loot (an emblem or totem): without loot it wasn't theirs
+		if (mine && !alreadyLooted && tracker.countsDeathWithoutLoot(npc.getName()) && !someoneElsesKill(damage)
+			&& !"Revenant maledictus".equals(npc.getName()))
 		{
 			pendingDeaths.put(npc.getIndex(), new PendingDeath(npc.getName(), tick, currentRegion()));
 		}
