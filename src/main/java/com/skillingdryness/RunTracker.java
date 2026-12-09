@@ -167,6 +167,59 @@ class RunTracker
 		}
 	}
 
+	/** The raid state that outlives a client restart or an account switch (a reward waiting in a reclaim chest). */
+	static final class SavedState
+	{
+		boolean tobRewardRolled;
+		boolean toaRewardRolled;
+		boolean tfaRewardRolled;
+		int tobTeamSeen;
+		int tfaTeamSeen;
+		boolean tobHard;
+		boolean tobEntry;
+		int tobDeaths;
+		double toaTotalPoints = 5000;
+		double toaRoomPoints;
+		String toaLastMode;
+	}
+
+	SavedState savedState()
+	{
+		SavedState st = new SavedState();
+		st.tobRewardRolled = tobRewardRolled;
+		st.toaRewardRolled = toaRewardRolled;
+		st.tfaRewardRolled = tfaRewardRolled;
+		st.tobTeamSeen = tobTeamSeen;
+		st.tfaTeamSeen = tfaTeamSeen;
+		st.tobHard = tobHard;
+		st.tobEntry = tobEntry;
+		st.tobDeaths = tobDeaths;
+		st.toaTotalPoints = toaTotalPoints;
+		st.toaRoomPoints = toaRoomPoints;
+		st.toaLastMode = toaLastMode;
+		return st;
+	}
+
+	/** An account's saved raid state, after {@link #clearAccount()}; null keeps the cleared state. */
+	void restore(SavedState st)
+	{
+		if (st == null)
+		{
+			return;
+		}
+		tobRewardRolled = st.tobRewardRolled;
+		toaRewardRolled = st.toaRewardRolled;
+		tfaRewardRolled = st.tfaRewardRolled;
+		tobTeamSeen = Math.max(0, st.tobTeamSeen);
+		tfaTeamSeen = Math.max(0, st.tfaTeamSeen);
+		tobHard = st.tobHard;
+		tobEntry = st.tobEntry;
+		tobDeaths = Math.max(0, st.tobDeaths);
+		toaTotalPoints = Double.isFinite(st.toaTotalPoints) ? st.toaTotalPoints : 5000;
+		toaRoomPoints = Double.isFinite(st.toaRoomPoints) ? st.toaRoomPoints : 0;
+		toaLastMode = st.toaLastMode;
+	}
+
 	/** Another account: its completions come from its own counts. */
 	void clearAccount()
 	{

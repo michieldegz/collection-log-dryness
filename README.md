@@ -100,7 +100,8 @@ settings).
   need membership).
 
 - **Two clients:** each RuneLite keeps its own copy of the saved progress. Close the other client before logging the
-  same account in elsewhere, or the older copy is saved over the newer one.
+  same account in elsewhere: otherwise the older copy's counts are saved over the newer ones, and a later catch-up can
+  add those kills a second time.
 
 ## Data and privacy
 

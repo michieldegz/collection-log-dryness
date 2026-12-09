@@ -109,6 +109,8 @@ public class SkillingDrynessPlugin extends Plugin
 	private static final String LOG_SEEN_KEY = "logSeen";
 	private static final String ACTIVITY_COUNTS_KEY = "activityCounts";
 	private static final String GAME_COUNTS_KEY = "gameCounts";
+	/** Raid state per account (a reward waiting in a reclaim chest survives a restart or an account switch). */
+	private static final String RUN_STATE_KEY = "runState";
 	private static final String IMPORTED_COUNTS_KEY = "importedCounts";
 	private static final String EXPANDED_KEY = "expanded";
 	/** Groups and sources the player collapsed by hand; auto-expand leaves those closed. */
@@ -712,8 +714,6 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 	}
 
-	/** The account whose raid state RunTracker holds. */
-	private String lastAccount;
 	private String lastSlayerTask;
 	private int lastSlayerTarget = -1;
 	private int lastSlayerTaskTick = -100;
@@ -908,6 +908,26 @@ public class SkillingDrynessPlugin extends Plugin
 		tracker.setImportedCounts(readJson(IMPORTED_COUNTS_KEY, COUNTS_TYPE));
 		Map<String, Long> counts = readJson(GAME_COUNTS_KEY, COUNTS_TYPE);
 		gameCounts = counts == null ? new HashMap<>() : counts;
+		// This account's raid state, whatever account the plugin had before (a switch, a restart, a disable)
+		runTracker.clearAccount();
+		runTracker.restore(readJson(RUN_STATE_KEY, RunTracker.SavedState.class));
+		Map<String, Long> toaCounts = new HashMap<>();
+		for (String key : new String[]{"tombs of amascut", "tombs of amascut entry mode", "tombs of amascut expert mode"})
+		{
+			String v = configManager.getRSProfileConfiguration(CORE_KILLCOUNT_GROUP, key);
+			try
+			{
+				if (v != null)
+				{
+					toaCounts.put(key, Long.parseLong(v.trim()));
+				}
+			}
+			catch (NumberFormatException e)
+			{
+				log.debug("Unreadable kill count {}={}", key, v);
+			}
+		}
+		runTracker.seedToaCounts(toaCounts);
 		dirty = false;
 	}
 
@@ -952,6 +972,7 @@ public class SkillingDrynessPlugin extends Plugin
 		saveJson(ACTIVITY_COUNTS_KEY, () -> gson.toJson(tracker.getActivityCounts(), COUNTS_TYPE));
 		saveJson(IMPORTED_COUNTS_KEY, () -> gson.toJson(tracker.getImportedCounts(), COUNTS_TYPE));
 		saveJson(GAME_COUNTS_KEY, () -> gson.toJson(gameCounts, COUNTS_TYPE));
+		saveJson(RUN_STATE_KEY, () -> gson.toJson(runTracker.savedState()));
 		dirty = false;
 	}
 
@@ -1088,13 +1109,7 @@ public class SkillingDrynessPlugin extends Plugin
 			infoBoxes.clear();
 			clearSessionState();
 			tracker.clearSession();
-			String account = configManager.getRSProfileKey();
-			if (account != null && !account.equals(lastAccount))
-			{
-				// Another account (a logout and login to the same one keeps its raid in progress)
-				runTracker.clearAccount();
-				lastAccount = account;
-			}
+
 			loadProgress();
 			unseenHinted = -1;
 			// Logged out (no profile), or levels and varbits not loaded yet: catch up on the first logged-in tick
@@ -1243,7 +1258,7 @@ public class SkillingDrynessPlugin extends Plugin
 			&& !EXPANDED_KEY.equals(event.getKey())
 			&& !COLLAPSED_KEY.equals(event.getKey())
 			&& !ACTIVITY_COUNTS_KEY.equals(event.getKey()) && !GAME_COUNTS_KEY.equals(event.getKey())
-			&& !IMPORTED_COUNTS_KEY.equals(event.getKey()))
+			&& !IMPORTED_COUNTS_KEY.equals(event.getKey()) && !RUN_STATE_KEY.equals(event.getKey()))
 		{
 			clientThread.invoke(() ->
 			{
