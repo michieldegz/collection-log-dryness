@@ -2184,6 +2184,11 @@ public class DrynessTracker
 						unsure = partlyOwnedSets.contains(item)
 							|| (d.onTaskRolls != null && d.onTaskRolls.containsKey(item));
 					}
+					else if (d.onTaskRolls != null && d.onTaskRolls.containsKey(item) && d.importOffTask)
+					{
+						// Some of these kills may have been on task (more likely), which isn't known
+						unsure = true;
+					}
 					else if (d.onTaskRolls != null && d.onTaskRolls.containsKey(item))
 					{
 						// Most of these kills are done on task, but past tasks aren't known

@@ -126,6 +126,14 @@ class DrynessPanel extends PluginPanel
 		this.hidesOwned = hidesOwned;
 		this.anyHidden = anyHidden;
 	}
+
+	/** No account loaded (login screen): progress is per account, so none is shown */
+	private boolean loggedOut;
+
+	void setLoggedOut(boolean loggedOut)
+	{
+		this.loggedOut = loggedOut;
+	}
 	private JLabel intro;
 	private static final int COMPACT_ICON_W = 20;
 	private static final int COMPACT_ICON_H = 18;
@@ -180,6 +188,15 @@ class DrynessPanel extends PluginPanel
 	{
 		list.removeAll();
 		nextRowCache = new HashMap<>();
+		if (loggedOut)
+		{
+			list.add(wrapped("Log in to see your progress: it is saved per account.", Color.LIGHT_GRAY, null,
+				CONTENT_WIDTH));
+			rowCache = nextRowCache;
+			list.revalidate();
+			list.repaint();
+			return;
+		}
 		for (PanelModel.GroupNode group : groups)
 		{
 			list.add(groupBox(group, expanded));
@@ -273,12 +290,12 @@ class DrynessPanel extends PluginPanel
 	private String rowKey(PanelModel.ItemNode item, boolean open)
 	{
 		StringBuilder k = new StringBuilder(item.getId()).append('|').append(item.getName()).append('|')
-			.append(item.isOwned()).append(item.isKills()).append(open).append(compact);
+			.append(item.isOwned()).append(item.isKills()).append(open).append(compact).append(hidesOwned);
 		ItemProgress p = item.getProgress();
 		if (p != null)
 		{
 			k.append('|').append(p.rolls).append(',').append(p.expected).append(',').append(p.logNone).append(',')
-				.append(p.obtained).append(',').append(p.history.size());
+				.append(p.obtained).append(',').append(p.lifetimeRolls).append(',').append(p.history);
 		}
 		if (open)
 		{

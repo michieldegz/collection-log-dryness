@@ -15025,6 +15025,7 @@
        "oneIn": 6506.75
       }
      },
+     "importOffTask": true,
      "skulledFactor": {
       "Amulet of avarice": 0.55,
       "Craw's bow (u)": 0.55,
@@ -15100,6 +15101,7 @@
        "oneIn": 5866.74
       }
      },
+     "importOffTask": true,
      "skulledFactor": {
       "Amulet of avarice": 0.55,
       "Craw's bow (u)": 0.55,
@@ -15175,6 +15177,7 @@
        "oneIn": 6506.75
       }
      },
+     "importOffTask": true,
      "skulledFactor": {
       "Amulet of avarice": 0.55,
       "Craw's bow (u)": 0.55,
@@ -15250,6 +15253,7 @@
        "oneIn": 5333.4
       }
      },
+     "importOffTask": true,
      "skulledFactor": {
       "Amulet of avarice": 0.55,
       "Craw's bow (u)": 0.55,
@@ -15325,6 +15329,7 @@
        "oneIn": 19546.91
       }
      },
+     "importOffTask": true,
      "skulledFactor": {
       "Amulet of avarice": 0.55,
       "Craw's bow (u)": 0.55,
@@ -15400,6 +15405,7 @@
        "oneIn": 6506.75
       }
      },
+     "importOffTask": true,
      "skulledFactor": {
       "Amulet of avarice": 0.55,
       "Craw's bow (u)": 0.55,
@@ -15475,6 +15481,7 @@
        "oneIn": 8373.44
       }
      },
+     "importOffTask": true,
      "skulledFactor": {
       "Amulet of avarice": 0.55,
       "Craw's bow (u)": 0.55,
@@ -15550,6 +15557,7 @@
        "oneIn": 29333.7
       }
      },
+     "importOffTask": true,
      "skulledFactor": {
       "Amulet of avarice": 0.55,
       "Craw's bow (u)": 0.55,
@@ -15625,6 +15633,7 @@
        "oneIn": 5333.4
       }
      },
+     "importOffTask": true,
      "skulledFactor": {
       "Amulet of avarice": 0.55,
       "Craw's bow (u)": 0.55,
@@ -15647,13 +15656,13 @@
        "oneIn": 6667.0
       },
       "Ancient crystal": {
-       "oneIn": 1333.59
+       "oneIn": 1333.585
       },
       "Ancient effigy": {
        "oneIn": 4000.25
       },
       "Ancient emblem": {
-       "oneIn": 2.0
+       "oneIn": 1.997
       },
       "Ancient medallion": {
        "oneIn": 4000.25
@@ -15665,16 +15674,16 @@
        "oneIn": 2000.25
       },
       "Ancient totem": {
-       "oneIn": 2.0
+       "oneIn": 1.998
       },
       "Bracelet of ethereum (uncharged)": {
-       "oneIn": 3.59
+       "oneIn": 3.5854
       },
       "Craw's bow (u)": {
        "oneIn": 13333.75
       },
       "Revenant cave teleport": {
-       "oneIn": 5.72
+       "oneIn": 5.722
       },
       "Thammaron's sceptre (u)": {
        "oneIn": 13333.75
@@ -15700,18 +15709,19 @@
        "oneIn": 2666.75
       }
      },
+     "importOffTask": true,
      "skulledFactor": {
       "Amulet of avarice": 0.55,
       "Craw's bow (u)": 0.55,
       "Thammaron's sceptre (u)": 0.55,
       "Viggora's chainmace (u)": 0.55,
-      "Ancient totem": 0.55,
-      "Ancient crystal": 0.55,
-      "Ancient statuette": 0.55,
+      "Ancient totem": 0.9992,
+      "Ancient crystal": 0.5501,
+      "Ancient statuette": 0.5501,
       "Ancient medallion": 0.55,
       "Ancient effigy": 0.55,
       "Ancient relic": 0.55,
-      "Ancient emblem": 3.3
+      "Ancient emblem": 1.001
      }
     },
     {
@@ -15775,6 +15785,7 @@
        "oneIn": 5866.74
       }
      },
+     "importOffTask": true,
      "skulledFactor": {
       "Amulet of avarice": 0.55,
       "Craw's bow (u)": 0.55,
@@ -15850,6 +15861,7 @@
        "oneIn": 8373.44
       }
      },
+     "importOffTask": true,
      "skulledFactor": {
       "Amulet of avarice": 0.55,
       "Craw's bow (u)": 0.55,

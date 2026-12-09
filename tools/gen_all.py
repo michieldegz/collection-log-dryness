@@ -1033,21 +1033,29 @@ if 'revenants' in sources:
     for t in sources['revenants']['triggers']:
         if not str(t.get('npc', '')).startswith('Revenant'):
             continue
+        uniques = [i for i in REVENANT_UNIQUES if i in t['rolls']]
+        factor = {i: 0.55 for i in uniques + [a for a in REVENANT_ARTEFACTS if a in t['rolls']]}
+        if 'Ancient emblem' in t['rolls']:
+            factor['Ancient emblem'] = 3.3
         if t['npc'] == 'Revenant maledictus':
-            for item, roll in t['rolls'].items():
-                p1 = 1 / roll['oneIn']
+            def combined(item, one_in):
+                p1 = 1 / one_in
                 miss = (1 - p1) ** 2
                 if item in ('Ancient emblem', 'Ancient totem'):
                     # wiki: the top damager also "will obtain either an ancient totem or ancient emblem drop"; the
                     # split isn't given, so even (an estimate)
                     miss *= 0.5
-                roll['oneIn'] = round(1 / (1 - miss), 2)
-        uniques = [i for i in REVENANT_UNIQUES if i in t['rolls']]
+                return 1 / (1 - miss)
+            for item, roll in t['rolls'].items():
+                base = roll['oneIn']
+                roll['oneIn'] = round(combined(item, base), 4)
+                if item in factor:
+                    # The skull only changes the two table rolls, not the guaranteed emblem or totem
+                    factor[item] = round(combined(item, base * factor[item]) / combined(item, base), 4)
         t['slayerTask'] = 'Revenants'
         t['onTaskRolls'] = {i: {'oneIn': round(t['rolls'][i]['oneIn'] * 0.2, 2)} for i in uniques}
-        factor = {i: 0.55 for i in uniques + [a for a in REVENANT_ARTEFACTS if a in t['rolls']]}
-        if 'Ancient emblem' in t['rolls']:
-            factor['Ancient emblem'] = 3.3
+        # Most revenant kills are done off task: imported kills use the base rates
+        t['importOffTask'] = True
         t['skulledFactor'] = factor
         t['note'] = (t.get('note', '') + ' On a revenants Slayer task the uniques are 5 times as likely; skulled, the '
                      'uniques and artefacts are 1/0.55 as likely and the emblem 3.3 times rarer (high-risk world skulls '

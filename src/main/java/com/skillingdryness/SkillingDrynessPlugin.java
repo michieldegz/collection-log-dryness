@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.inject.Inject;
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
@@ -1779,6 +1780,20 @@ public class SkillingDrynessPlugin extends Plugin
 			araxxorKillCountedTick = client.getTickCount();
 			return Collections.emptySet();
 		}
+		if ("Revenant maledictus".equals(npc))
+		{
+			// wiki: the top damager always gets an ancient emblem or totem with its two table rolls; everyone else
+			// who hit it only gets blighted supplies
+			for (net.runelite.client.game.ItemStack stack : items)
+			{
+				String name = itemName(stack.getId());
+				if ("Ancient emblem".equals(name) || "Ancient totem".equals(name))
+				{
+					return null;
+				}
+			}
+			return Collections.emptySet();
+		}
 		if (!ROYAL_TITANS.contains(npc))
 		{
 			return null;
@@ -2437,6 +2452,8 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		int seenBefore = tracker.getLogSeen().size();
 		boolean changed = false;
+		// Some items have several slots under one name (Mysterious page: one per floor): owned once all are
+		Map<String, Boolean> slots = new LinkedHashMap<>();
 		for (Widget child : children)
 		{
 			if (child == null || child.getItemId() <= 0)
@@ -2446,9 +2463,13 @@ public class SkillingDrynessPlugin extends Plugin
 			String name = itemName(child.getItemId());
 			if (tracker.isTracked(name))
 			{
-				// A drop still waiting for its roll is recorded by that path, not as one seen only in the log
-				changed |= tracker.updateOwned(name, child.getOpacity() == 0, !awaitingRoll(name));
+				slots.merge(name, child.getOpacity() == 0, Boolean::logicalAnd);
 			}
+		}
+		for (Map.Entry<String, Boolean> slot : slots.entrySet())
+		{
+			// A drop still waiting for its roll is recorded by that path, not as one seen only in the log
+			changed |= tracker.updateOwned(slot.getKey(), slot.getValue(), !awaitingRoll(slot.getKey()));
 		}
 		if (changed)
 		{
@@ -2692,7 +2713,7 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			clientThread.invoke(() ->
 			{
-				if (tracker == null)
+				if (tracker == null || loadedProfile == null)
 				{
 					return;
 				}
@@ -2706,7 +2727,7 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			clientThread.invoke(() ->
 			{
-				if (tracker == null)
+				if (tracker == null || loadedProfile == null)
 				{
 					return;
 				}
@@ -2729,7 +2750,7 @@ public class SkillingDrynessPlugin extends Plugin
 				SwingUtilities.invokeLater(() -> Dialogs.askEarlierRolls(panel, item, options, activity, skillLevels, counted,
 					entered -> clientThread.invoke(() ->
 					{
-						if (tracker == null || !java.util.Objects.equals(profile, loadedProfile))
+						if (tracker == null || loadedProfile == null || !java.util.Objects.equals(profile, loadedProfile))
 						{
 							// The account changed while the dialog was open
 							return;
@@ -2746,7 +2767,7 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			clientThread.invoke(() ->
 			{
-				if (tracker != null && tracker.removeEarlierRolls(item, activity))
+				if (tracker != null && loadedProfile != null && tracker.removeEarlierRolls(item, activity))
 				{
 					changed();
 				}
@@ -2759,7 +2780,7 @@ public class SkillingDrynessPlugin extends Plugin
 			clientThread.invoke(() ->
 			{
 				// Marked by hand in the panel: not a collection log read
-				if (tracker != null && tracker.updateOwned(item, owned, false))
+				if (tracker != null && loadedProfile != null && tracker.updateOwned(item, owned, false))
 				{
 					changed();
 				}
@@ -2772,6 +2793,12 @@ public class SkillingDrynessPlugin extends Plugin
 			if (importOpen)
 			{
 				// A second click while the first import is being prepared or shown
+				return;
+			}
+			if (loadedProfile == null)
+			{
+				// Counts are imported into an account's progress
+				JOptionPane.showMessageDialog(panel, "Log in first: progress is saved per account.");
 				return;
 			}
 			importOpen = true;
@@ -2809,7 +2836,7 @@ public class SkillingDrynessPlugin extends Plugin
 					{
 						Dialogs.confirmImport(panel, candidates, skipped, chosen -> clientThread.invoke(() ->
 						{
-							if (tracker == null || !java.util.Objects.equals(profile, loadedProfile))
+							if (tracker == null || loadedProfile == null || !java.util.Objects.equals(profile, loadedProfile))
 							{
 								// The account changed while the dialog was open
 								return;
@@ -3110,7 +3137,12 @@ public class SkillingDrynessPlugin extends Plugin
 			// For the empty panel's message: items with rolls that are hidden because they're owned
 			boolean anyHidden = hides && snapshot.entrySet().stream()
 				.anyMatch(e -> e.getValue().rolls > 0 && owned.contains(e.getKey()));
-			SwingUtilities.invokeLater(() -> shown.setHidesOwned(hides, anyHidden));
+			boolean loggedOut = loadedProfile == null;
+			SwingUtilities.invokeLater(() ->
+			{
+				shown.setHidesOwned(hides, anyHidden);
+				shown.setLoggedOut(loggedOut);
+			});
 			rerender();
 		});
 	}

@@ -134,6 +134,8 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | E44 | Shared kills | As an ironman, let another player hit a monster you kill; as a main, let someone out-damage you on one with no loot for you | No roll for that kill |
 | E45 | Following pet | Pick up your skilling pet while skilling | No new drop, no chat line |
 | E46 | Add earlier rolls | After opening a boss's log page, right-click an item, Add earlier rolls | The dialog says how many are already counted; "Done at 200m" is offered for skilling pets |
+| E47 | Logged out | Log out with the panel open | The panel says "Log in to see your progress"; Import… asks you to log in first; log back in and everything is back |
+| E48 | Revenant maledictus | Hit the maledictus but let someone else do most of the damage | Blighted supplies only: no emblem/totem roll counted |
 
 ## Found in testing
 

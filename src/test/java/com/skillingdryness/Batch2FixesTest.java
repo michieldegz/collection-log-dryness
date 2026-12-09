@@ -444,6 +444,31 @@ public class Batch2FixesTest
 	}
 
 	@Test
+	public void skulledMaledictusKeepsTheGuaranteedEmblemOrTotem() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.skulled = true;
+		t.handleNpcKill("Revenant maledictus", 1, 0, levels);
+		// The skull only changes the two table rolls: the emblem or totem stays about one in two
+		assertEquals(2.0, oneIn(t, "Ancient emblem", "Revenant maledictus"), 0.05);
+		assertEquals(2.0, oneIn(t, "Ancient totem", "Revenant maledictus"), 0.05);
+	}
+
+	@Test
+	public void revenantImportUsesTheOffTaskRate() throws Exception
+	{
+		DrynessTracker t = tracker();
+		java.util.Map<String, Long> counts = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+		counts.put("Revenant dragon", 1000L);
+		DrynessTracker.ImportCandidate craw = t.importCandidates(counts, null, "test", new TestLevels()).stream()
+			.filter(c -> c.item.equals("Craw's bow (u)")).findFirst().orElseThrow(AssertionError::new);
+		DrynessTracker t2 = tracker();
+		t2.handleNpcKill("Revenant dragon", 1, 0, new TestLevels());
+		assertEquals(oneIn(t2, "Craw's bow (u)", "Revenant dragon"), 1 / craw.p, 1);
+	}
+
+	@Test
 	public void gameNamesOfTrackedItemsResolve() throws Exception
 	{
 		DrynessTracker t = tracker();
