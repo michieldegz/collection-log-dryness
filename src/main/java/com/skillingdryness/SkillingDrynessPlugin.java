@@ -12,7 +12,6 @@ import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
-import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -104,30 +103,8 @@ import net.runelite.client.util.Text;
 )
 public class SkillingDrynessPlugin extends Plugin
 {
-	private static final String PROGRESS_KEY = "progress";
-	private static final String OWNED_KEY = "owned";
-	private static final String ITEM_KEY_PREFIX = "item_";
-	/** Items whose collection log slot was read, owned or not. */
-	private static final String LOG_SEEN_KEY = "logSeen";
-	private static final String ACTIVITY_COUNTS_KEY = "activityCounts";
-	private static final String GAME_COUNTS_KEY = "gameCounts";
-	/** Raid state per account (a reward waiting in a reclaim chest survives a restart or an account switch). */
-	private static final String RUN_STATE_KEY = "runState";
-	/** The account whose raid state the run tracker holds, and that state as last saved */
-	private String runStateProfile;
-	private String savedRunState;
-	private static final String IMPORTED_COUNTS_KEY = "importedCounts";
-	private static final String EXPANDED_KEY = "expanded";
-	/** Groups and sources the player collapsed by hand; auto-expand leaves those closed. */
-	private static final String COLLAPSED_KEY = "collapsed";
-	private static final Type COUNTS_TYPE = new TypeToken<HashMap<String, Long>>()
-	{
-	}.getType();
-	private static final Type STRING_SET_TYPE = new TypeToken<HashSet<String>>()
-	{
-	}.getType();
 	private static final String LOOT_TRACKER_GROUP = "loottracker";
-	private static final String CORE_KILLCOUNT_GROUP = "killcount";
+	private static final String CORE_KILLCOUNT_GROUP = ProgressStore.CORE_KILLCOUNT_GROUP;
 
 	/** "Your Zulrah kill count is: 124." and the other count messages. */
 	private static final Pattern KILL_COUNT = Pattern.compile(
@@ -180,12 +157,6 @@ public class SkillingDrynessPlugin extends Plugin
 	 * pet roll is another kill's (e.g. Supreme's, at the Dagannoth Kings).
 	 */
 	private static final int PET_ROLL_BEFORE_MESSAGE = 1;
-	private static final Type OWNED_TYPE = new TypeToken<HashSet<String>>()
-	{
-	}.getType();
-	private static final Type PROGRESS_TYPE = new TypeToken<LinkedHashMap<String, ItemProgress>>()
-	{
-	}.getType();
 
 	private static final Pattern COLLECTION_LOG = Pattern.compile("New item added to your collection log: (.+)");
 	private static final Pattern PET_MESSAGE = Pattern.compile(
@@ -379,14 +350,15 @@ public class SkillingDrynessPlugin extends Plugin
 	@Inject
 	private ClientThread clientThread;
 
+	@Inject
+	private ProgressStore store;
+
 	private DrynessTracker tracker;
 	/** Expanded source/item ids. Only touched on the Swing thread. */
 	private Set<String> expanded = new HashSet<>();
 	/** Ids the player collapsed by hand. Only touched on the Swing thread. */
 	private Set<String> userCollapsed = new HashSet<>();
 	private volatile List<PanelModel.GroupNode> lastModel = new ArrayList<>();
-	/** The RuneScape profile whose progress is loaded, so it can be saved there when the profile changes. */
-	private String loadedProfile;
 	/** Set when the panel needs rebuilding; rebuilt at most once per tick. */
 	private boolean panelDirty;
 	/** Tick of a pet chat message, resolved at the end of the tick once that tick's rolls are known. */
@@ -416,15 +388,6 @@ public class SkillingDrynessPlugin extends Plugin
 	private final Map<String, Integer> clogSeenTick = new HashMap<>();
 	/** Glories that turned into 6-charge glories this tick (the fountain's message can come after the change). */
 	private int gloriesChargedThisTick;
-	/** Some saved data couldn't be read this session. */
-	private boolean loadFailed;
-	/** Saved keys that couldn't be read this session: left as they are. */
-	private final Set<String> failedKeys = new HashSet<>();
-	private final Set<String> staleItemKeys = new HashSet<>();
-	/** Saved item name -> its key, from the last load. */
-	private final Map<String, String> savedItemKeys = new HashMap<>();
-	/** The tracker the saved progress was loaded into: a newer one that hasn't loaded yet must not save. */
-	private DrynessTracker loadedTracker;
 	/** Catch up from saved counts on the next logged-in tick. */
 	private boolean catchUpPending;
 	/** The panel changed while it was closed. */
@@ -460,8 +423,6 @@ public class SkillingDrynessPlugin extends Plugin
 	private boolean dirty;
 	/** A drop came this tick: save at the end of it. */
 	private boolean saveSoon;
-	/** Write every item on the next save (after moving from the old single "progress" key). */
-	private boolean saveAllItems;
 	private int ticksSinceSave;
 	private int ticksSincePanel;
 
@@ -576,7 +537,7 @@ public class SkillingDrynessPlugin extends Plugin
 	protected void startUp()
 	{
 		// Raid state is read again from the saved copy: what happened while disabled wasn't seen
-		runStateProfile = null;
+		store.forgetRunState();
 		tracker = new DrynessTracker(loadDefinitions());
 		tracker.addPets(loadPets());
 		// On the client thread, queued after a quick shutDown's final save of the previous instance
@@ -607,8 +568,8 @@ public class SkillingDrynessPlugin extends Plugin
 			}
 		});
 
-		expanded = loadIdSet(EXPANDED_KEY);
-		userCollapsed = loadIdSet(COLLAPSED_KEY);
+		expanded = store.loadExpanded();
+		userCollapsed = store.loadCollapsed();
 		itemIds = loadItemIds();
 		panel = new DrynessPanel(panelActions, this::applyIcon);
 		panel.setOnShown(() -> clientThread.invoke(() ->
@@ -652,10 +613,7 @@ public class SkillingDrynessPlugin extends Plugin
 				flushPendingDeaths();
 			}
 			saveProgress(stopping);
-			if (loadedTracker == stopping)
-			{
-				loadedTracker = null;
-			}
+			store.forget(stopping);
 			if (tracker != stopping)
 			{
 				// Started again before this ran: the new instance's state is not ours to clear
@@ -910,56 +868,7 @@ public class SkillingDrynessPlugin extends Plugin
 
 	private void loadProgress()
 	{
-		loadFailed = false;
-		failedKeys.clear();
-		loadedProfile = configManager.getRSProfileKey();
-		saveAllItems = false;
-		// Changes noted for the previous account's items aren't this account's; renames made while loading are
-		tracker.takeTouched();
-		staleItemKeys.clear();
-		savedItemKeys.clear();
-		for (String moved : tracker.setProgress(loadItemProgress()))
-		{
-			// Renamed in the data: saved again under the new name, the old key goes (only once its data moved)
-			String key = savedItemKeys.get(moved);
-			if (key != null)
-			{
-				staleItemKeys.add(key);
-			}
-		}
-		loadedTracker = tracker;
-		tracker.setOwned(readJson(OWNED_KEY, OWNED_TYPE));
-		tracker.setLogSeen(readJson(LOG_SEEN_KEY, OWNED_TYPE));
-		tracker.setActivityCounts(readJson(ACTIVITY_COUNTS_KEY, COUNTS_TYPE));
-		tracker.setImportedCounts(readJson(IMPORTED_COUNTS_KEY, COUNTS_TYPE));
-		Map<String, Long> counts = readJson(GAME_COUNTS_KEY, COUNTS_TYPE);
-		gameCounts = counts == null ? new HashMap<>() : counts;
-		if (loadedProfile != null && !loadedProfile.equals(runStateProfile))
-		{
-			// This account's raid state, whatever account the plugin had before (a switch, a restart, a disable).
-			// Not on a relog to the same account: a raid can be rejoined, and its state is newer than the saved one.
-			runTracker.clearAccount();
-			runTracker.restore(readJson(RUN_STATE_KEY, RunTracker.SavedState.class));
-			runStateProfile = loadedProfile;
-			savedRunState = gson.toJson(runTracker.savedState());
-		}
-		Map<String, Long> toaCounts = new HashMap<>();
-		for (String key : new String[]{"tombs of amascut", "tombs of amascut entry mode", "tombs of amascut expert mode"})
-		{
-			String v = configManager.getRSProfileConfiguration(CORE_KILLCOUNT_GROUP, key);
-			try
-			{
-				if (v != null)
-				{
-					toaCounts.put(key, Long.parseLong(v.trim()));
-				}
-			}
-			catch (NumberFormatException e)
-			{
-				log.debug("Unreadable kill count {}={}", key, v);
-			}
-		}
-		runTracker.seedToaCounts(toaCounts);
+		gameCounts = store.load(tracker, runTracker);
 		dirty = false;
 	}
 
@@ -970,169 +879,15 @@ public class SkillingDrynessPlugin extends Plugin
 
 	private void saveProgress(DrynessTracker tracker)
 	{
-		if (tracker != null && tracker == loadedTracker && loadedProfile != null && loadedProfile.equals(runStateProfile))
+		if (store.save(tracker, runTracker, gameCounts, dirty))
 		{
-			// Raid state changes without other changes (a raid starting): saved whenever it differs
-			String runState = gson.toJson(runTracker.savedState());
-			if (!runState.equals(savedRunState))
-			{
-				saveJson(RUN_STATE_KEY, () -> runState);
-				savedRunState = runState;
-			}
-		}
-		boolean countsChanged = tracker != null && tracker.takeCountsChanged();
-		if ((!dirty && !countsChanged) || tracker == null || loadedProfile == null || tracker != loadedTracker)
-		{
-			return;
-		}
-		// Save to the profile the progress was loaded from, even if the client has switched profiles already.
-		// One key per item (like the Loot Tracker's records): small values, only changed ones are written, and two
-		// clients on one account only overwrite the items both of them changed.
-		// Only the items that changed: serialising every item is slow with long histories
-		Set<String> touched = tracker.takeTouched();
-		for (Map.Entry<String, ItemProgress> e : tracker.getProgress().entrySet())
-		{
-			if (saveAllItems || touched.contains(e.getKey()))
-			{
-				saveJson(itemKey(e.getKey()), () -> gson.toJson(e.getValue()));
-			}
-		}
-		saveAllItems = false;
-		for (String stale : staleItemKeys)
-		{
-			configManager.unsetConfiguration(SkillingDrynessConfig.GROUP, loadedProfile, stale);
-		}
-		staleItemKeys.clear();
-		if (configManager.getConfiguration(SkillingDrynessConfig.GROUP, loadedProfile, PROGRESS_KEY) != null
-			&& !failedKeys.contains(PROGRESS_KEY))
-		{
-			// Moved to per-item keys
-			configManager.unsetConfiguration(SkillingDrynessConfig.GROUP, loadedProfile, PROGRESS_KEY);
-		}
-		saveJson(OWNED_KEY, () -> gson.toJson(tracker.getOwned(), OWNED_TYPE));
-		saveJson(LOG_SEEN_KEY, () -> gson.toJson(tracker.getLogSeen(), OWNED_TYPE));
-		saveJson(ACTIVITY_COUNTS_KEY, () -> gson.toJson(tracker.getActivityCounts(), COUNTS_TYPE));
-		saveJson(IMPORTED_COUNTS_KEY, () -> gson.toJson(tracker.getImportedCounts(), COUNTS_TYPE));
-		saveJson(GAME_COUNTS_KEY, () -> gson.toJson(gameCounts, COUNTS_TYPE));
-		dirty = false;
-	}
-
-	/** Saves one key; a key that couldn't be read is left alone (it is kept for a fix), and one failure doesn't stop the rest. */
-	private void saveJson(String key, java.util.function.Supplier<String> json)
-	{
-		if (failedKeys.contains(key))
-		{
-			return;
-		}
-		try
-		{
-			save(key, json.get());
-		}
-		catch (RuntimeException e)
-		{
-			log.warn("Unable to save {}", key, e);
-		}
-	}
-
-	private static String itemKey(String item)
-	{
-		// Dots separate the parts of a config key
-		return ITEM_KEY_PREFIX + item.replace(".", "%2E");
-	}
-
-	/** Progress per item; saves from before per-item keys have one "progress" map. */
-	private Map<String, ItemProgress> loadItemProgress()
-	{
-		Map<String, ItemProgress> progress = new LinkedHashMap<>();
-		Map<String, ItemProgress> legacy = readJson(PROGRESS_KEY, PROGRESS_TYPE);
-		if (legacy != null)
-		{
-			progress.putAll(legacy);
-			saveAllItems = true;
-		}
-		if (loadedProfile != null)
-		{
-			for (String key : configManager.getRSProfileConfigurationKeys(SkillingDrynessConfig.GROUP, loadedProfile,
-				ITEM_KEY_PREFIX))
-			{
-				// The keys come back with the prefix, as the Loot Tracker reads its "drops_" records
-				if (!key.startsWith(ITEM_KEY_PREFIX) || key.endsWith("_backup"))
-				{
-					continue;
-				}
-				ItemProgress p = readJson(key, ItemProgress.class);
-				if (p != null)
-				{
-					// Per-item keys are newer than the old map
-					String name = key.substring(ITEM_KEY_PREFIX.length()).replace("%2E", ".");
-					progress.put(name, p);
-					savedItemKeys.put(name, key);
-				}
-			}
-		}
-		return progress;
-	}
-
-	private void save(String key, String json)
-	{
-		configManager.setConfiguration(SkillingDrynessConfig.GROUP, loadedProfile, key, json);
-	}
-
-
-	private <T> T readJson(String key, Type type)
-	{
-		String json = configManager.getRSProfileConfiguration(SkillingDrynessConfig.GROUP, key);
-		if (json == null)
-		{
-			return null;
-		}
-		try
-		{
-			return gson.fromJson(json, type);
-		}
-		catch (RuntimeException e)
-		{
-			// The next save would overwrite it: keep the unreadable data under a backup key so it isn't lost (the
-			// first unreadable copy; later ones would only be the empty data saved since)
-			String backup = key + "_backup";
-			log.warn("Unable to read saved {}, kept as {}", key, backup, e);
-			if (configManager.getRSProfileConfiguration(SkillingDrynessConfig.GROUP, backup) == null)
-			{
-				configManager.setRSProfileConfiguration(SkillingDrynessConfig.GROUP, backup, json);
-			}
-			if (key.startsWith(ITEM_KEY_PREFIX))
-			{
-				// One item: it starts again from the backup's point; the shared counts still stop catch-up from
-				// adding its history twice, so it can be saved again
-				return null;
-			}
-			// Not overwritten by later saves, so the next session doesn't load it as empty and count everything again
-			failedKeys.add(key);
-			loadFailed = true;
-			return null;
-		}
-	}
-
-	private Set<String> loadIdSet(String key)
-	{
-		String json = configManager.getConfiguration(SkillingDrynessConfig.GROUP, key);
-		try
-		{
-			Set<String> set = json == null ? null : gson.fromJson(json, STRING_SET_TYPE);
-			return set == null ? new HashSet<>() : set;
-		}
-		catch (RuntimeException e)
-		{
-			return new HashSet<>();
+			dirty = false;
 		}
 	}
 
 	private void saveExpanded()
 	{
-		configManager.setConfiguration(SkillingDrynessConfig.GROUP, EXPANDED_KEY,
-			gson.toJson(expanded, STRING_SET_TYPE));
-		configManager.setConfiguration(SkillingDrynessConfig.GROUP, COLLAPSED_KEY,
-			gson.toJson(userCollapsed, STRING_SET_TYPE));
+		store.saveExpanded(expanded, userCollapsed);
 	}
 
 	@Subscribe
@@ -1165,7 +920,7 @@ public class SkillingDrynessPlugin extends Plugin
 	 */
 	private void catchUpFromSavedCounts()
 	{
-		if (loadFailed)
+		if (store.isLoadFailed())
 		{
 			// Without the saved counts, catching up would count everything again
 			chatMessageManager.queue(QueuedMessage.builder()
@@ -1295,13 +1050,7 @@ public class SkillingDrynessPlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		if (SkillingDrynessConfig.GROUP.equals(event.getGroup()) && !PROGRESS_KEY.equals(event.getKey())
-			&& (event.getKey() == null || (!event.getKey().endsWith("_backup") && !event.getKey().startsWith(ITEM_KEY_PREFIX)))
-			&& !OWNED_KEY.equals(event.getKey()) && !LOG_SEEN_KEY.equals(event.getKey())
-			&& !EXPANDED_KEY.equals(event.getKey())
-			&& !COLLAPSED_KEY.equals(event.getKey())
-			&& !ACTIVITY_COUNTS_KEY.equals(event.getKey()) && !GAME_COUNTS_KEY.equals(event.getKey())
-			&& !IMPORTED_COUNTS_KEY.equals(event.getKey()) && !RUN_STATE_KEY.equals(event.getKey()))
+		if (SkillingDrynessConfig.GROUP.equals(event.getGroup()) && !ProgressStore.isProgressKey(event.getKey()))
 		{
 			clientThread.invoke(() ->
 			{
@@ -2820,7 +2569,7 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			clientThread.invoke(() ->
 			{
-				if (tracker == null || loadedProfile == null)
+				if (tracker == null || store.getLoadedProfile() == null)
 				{
 					return;
 				}
@@ -2834,7 +2583,7 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			clientThread.invoke(() ->
 			{
-				if (tracker == null || loadedProfile == null)
+				if (tracker == null || store.getLoadedProfile() == null)
 				{
 					return;
 				}
@@ -2853,11 +2602,11 @@ public class SkillingDrynessPlugin extends Plugin
 				{
 					itemProgress.breakdown.forEach((label, a) -> counted.put(label, a.rolls));
 				}
-				String profile = loadedProfile;
+				String profile = store.getLoadedProfile();
 				SwingUtilities.invokeLater(() -> Dialogs.askEarlierRolls(panel, item, options, activity, skillLevels, counted,
 					entered -> clientThread.invoke(() ->
 					{
-						if (tracker == null || loadedProfile == null || !java.util.Objects.equals(profile, loadedProfile))
+						if (tracker == null || store.getLoadedProfile() == null || !java.util.Objects.equals(profile, store.getLoadedProfile()))
 						{
 							// The account changed while the dialog was open
 							return;
@@ -2874,7 +2623,7 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			clientThread.invoke(() ->
 			{
-				if (tracker != null && loadedProfile != null && tracker.removeEarlierRolls(item, activity))
+				if (tracker != null && store.getLoadedProfile() != null && tracker.removeEarlierRolls(item, activity))
 				{
 					changed();
 				}
@@ -2887,7 +2636,7 @@ public class SkillingDrynessPlugin extends Plugin
 			clientThread.invoke(() ->
 			{
 				// Marked by hand in the panel: not a collection log read
-				if (tracker != null && loadedProfile != null && tracker.updateOwned(item, owned, false))
+				if (tracker != null && store.getLoadedProfile() != null && tracker.updateOwned(item, owned, false))
 				{
 					changed();
 				}
@@ -2902,7 +2651,7 @@ public class SkillingDrynessPlugin extends Plugin
 				// A second click while the first import is being prepared or shown
 				return;
 			}
-			if (loadedProfile == null)
+			if (store.getLoadedProfile() == null)
 			{
 				// Counts are imported into an account's progress
 				JOptionPane.showMessageDialog(panel, "Log in first: progress is saved per account.");
@@ -2936,14 +2685,14 @@ public class SkillingDrynessPlugin extends Plugin
 				DrynessTracker.combineRaidModes(gameCounts).forEach((name, n) -> counts.merge(name, n, Math::max));
 				List<DrynessTracker.ImportCandidate> candidates =
 					tracker.importCandidates(counts, received, "Loot Tracker / game counts", levels);
-				String profile = loadedProfile;
+				String profile = store.getLoadedProfile();
 				SwingUtilities.invokeLater(() ->
 				{
 					try
 					{
 						Dialogs.confirmImport(panel, candidates, skipped, chosen -> clientThread.invoke(() ->
 						{
-							if (tracker == null || loadedProfile == null || !java.util.Objects.equals(profile, loadedProfile))
+							if (tracker == null || store.getLoadedProfile() == null || !java.util.Objects.equals(profile, store.getLoadedProfile()))
 							{
 								// The account changed while the dialog was open
 								return;
@@ -3244,7 +2993,7 @@ public class SkillingDrynessPlugin extends Plugin
 			// For the empty panel's message: items with rolls that are hidden because they're owned
 			boolean anyHidden = hides && snapshot.entrySet().stream()
 				.anyMatch(e -> e.getValue().rolls > 0 && owned.contains(e.getKey()));
-			boolean loggedOut = loadedProfile == null;
+			boolean loggedOut = store.getLoadedProfile() == null;
 			SwingUtilities.invokeLater(() ->
 			{
 				shown.setHidesOwned(hides, anyHidden);
