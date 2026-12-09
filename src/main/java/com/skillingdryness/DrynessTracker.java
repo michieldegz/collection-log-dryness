@@ -520,9 +520,12 @@ public class DrynessTracker
 		{
 			return added;
 		}
-		// Activities already tracked live: what's missing is recent (e.g. mobile play since the last session)
-		boolean recent = activityCounts.keySet().stream().anyMatch(l -> named(name).stream()
-			.anyMatch(t -> t.label.equals(l)));
+		// Activities already tracked live: what's missing is recent (e.g. mobile play since the last session). Not
+		// when only a few were tracked (the first lap after installing): the rest are mostly older.
+		Set<String> labels = new HashSet<>();
+		named(name).forEach(t -> labels.add(t.label));
+		long trackedLive = labels.stream().mapToLong(l -> activityCounts.getOrDefault(l, 0L)).max().orElse(0);
+		boolean recent = trackedLive > 0 && trackedLive >= count - slack - trackedLive;
 		for (ImportCandidate c : importCandidates(Collections.singletonMap(name, count - slack), null, "game count",
 			levels, recent))
 		{
@@ -2118,7 +2121,10 @@ public class DrynessTracker
 				return recent && levels.hasMaxExperience(skill);
 			}
 		};
-		for (Map.Entry<String, Long> count : counts.entrySet())
+		// Several names can lead to one activity (Barrows, Barrows chest, barrows chests): the highest count first
+		List<Map.Entry<String, Long>> byCount = new ArrayList<>(counts.entrySet());
+		byCount.sort((x, y) -> Long.compare(y.getValue(), x.getValue()));
+		for (Map.Entry<String, Long> count : byCount)
 		{
 			// One count imports an item once, under its first activity (Obor's key: the kill, not also the chest)
 			Set<String> offeredForCount = new HashSet<>();
