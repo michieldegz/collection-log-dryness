@@ -51,8 +51,11 @@ class KillMatcher
 	/** What the matcher's decisions do. */
 	interface Listener
 	{
-		/** Count a kill of the NPC. {@code lootOnly}: when not null, only these items roll (see {@link #lootOnly}). */
-		void kill(String npc, int tick, int region, Set<String> lootOnly);
+		/**
+		 * Count a kill of the NPC at its combat level. {@code lootOnly}: when not null, only these items roll (see
+		 * {@link #lootOnly}).
+		 */
+		void kill(String npc, int combatLevel, int tick, int region, Set<String> lootOnly);
 
 		/** Record the tracked items of a kill's loot (copies from the other report of the kill are skipped). */
 		void loot(Collection<ItemStack> items, int tick, int source);
@@ -86,13 +89,15 @@ class KillMatcher
 	private static final class ServerLoot
 	{
 		final String name;
+		final int combatLevel;
 		final Collection<ItemStack> items;
 		final int tick;
 		final int region;
 
-		ServerLoot(String name, Collection<ItemStack> items, int tick, int region)
+		ServerLoot(String name, int combatLevel, Collection<ItemStack> items, int tick, int region)
 		{
 			this.name = name;
+			this.combatLevel = combatLevel;
 			this.items = items;
 			this.tick = tick;
 			this.region = region;
@@ -103,12 +108,14 @@ class KillMatcher
 	private static final class PendingDeath
 	{
 		final String name;
+		final int combatLevel;
 		final int tick;
 		final int region;
 
-		PendingDeath(String name, int tick, int region)
+		PendingDeath(String name, int combatLevel, int tick, int region)
 		{
 			this.name = name;
+			this.combatLevel = combatLevel;
 			this.tick = tick;
 			this.region = region;
 		}
@@ -229,7 +236,7 @@ class KillMatcher
 	 *
 	 * @param ironman the player is an ironman (no credit once anyone else hit the NPC)
 	 */
-	void onNpcDeath(int index, String name, int tick, int region, boolean ironman)
+	void onNpcDeath(int index, String name, int combatLevel, int tick, int region, boolean ironman)
 	{
 		Integer fought = engaged.get(index);
 		// Only NPCs the player attacked or hit recently: an NPC attacking the player that someone else kills is not theirs
@@ -244,7 +251,7 @@ class KillMatcher
 		if (mine && !alreadyLooted && listener.countsDeathWithoutLoot(name) && !someoneElsesKill(damage, ironman)
 			&& !"Revenant maledictus".equals(name))
 		{
-			pendingDeaths.put(index, new PendingDeath(name, tick, region));
+			pendingDeaths.put(index, new PendingDeath(name, combatLevel, tick, region));
 		}
 	}
 
@@ -262,7 +269,7 @@ class KillMatcher
 	}
 
 	/** An NPC's ground loot (RuneLite's NpcLootReceived). */
-	void onGroundLoot(int index, String name, Collection<ItemStack> items, int tick, int region)
+	void onGroundLoot(int index, String name, int combatLevel, Collection<ItemStack> items, int tick, int region)
 	{
 		if ("Araxxor".equals(name) && !onlyTertiaries(items))
 		{
@@ -283,7 +290,7 @@ class KillMatcher
 			listener.loot(items, tick, GROUND_LOOT);
 			return;
 		}
-		listener.kill(name, tick, region, lootOnly(name, items, tick));
+		listener.kill(name, combatLevel, tick, region, lootOnly(name, items, tick));
 		noteKillCounted(name, tick);
 		listener.fightOver(name, tick);
 		listener.loot(items, tick, GROUND_LOOT);
@@ -293,7 +300,7 @@ class KillMatcher
 	 * The game's own loot report for a kill (RuneLite's Loot Tracker reads only this one). Kills already counted are
 	 * matched by name; the rest are counted once no other report followed.
 	 */
-	void onServerLoot(String name, Collection<ItemStack> items, int tick, int region)
+	void onServerLoot(String name, int combatLevel, Collection<ItemStack> items, int tick, int region)
 	{
 		if (tick - pickpocketTick <= 1)
 		{
@@ -313,13 +320,13 @@ class KillMatcher
 		if ("Araxxor".equals(name) && araxxorDestroyTick >= 0 && onlyTertiaries(items))
 		{
 			// Destroyed with a clue: a kill without its table (Nid is rolled by the Destroy)
-			listener.kill(name, tick, region, Collections.emptySet());
+			listener.kill(name, combatLevel, tick, region, Collections.emptySet());
 			araxxorKillCountedTick = tick;
 			listener.loot(items, tick, SERVER_LOOT);
 			serverOnlyKills.add(new KillNote(name, tick));
 			return;
 		}
-		pendingServerLoot.add(new ServerLoot(name, items, tick, region));
+		pendingServerLoot.add(new ServerLoot(name, combatLevel, items, tick, region));
 	}
 
 	/** Once per tick: deaths and game reports that waited long enough are counted, old notes expire. */
@@ -333,7 +340,7 @@ class KillMatcher
 			{
 				it.remove();
 				countedWithoutLoot.put(e.getKey(), tick);
-				listener.kill(death.name, tick, death.region, null);
+				listener.kill(death.name, death.combatLevel, tick, death.region, null);
 				noteKillCounted(death.name, tick);
 			}
 		}
@@ -344,7 +351,7 @@ class KillMatcher
 			{
 				// No ground loot and no death followed: the loot went straight to the inventory
 				it.remove();
-				listener.kill(loot.name, tick, loot.region, lootOnly(loot.name, loot.items, tick));
+				listener.kill(loot.name, loot.combatLevel, tick, loot.region, lootOnly(loot.name, loot.items, tick));
 				listener.fightOver(loot.name, tick);
 				listener.loot(loot.items, tick, SERVER_LOOT);
 				serverOnlyKills.add(new KillNote(loot.name, tick));
@@ -375,14 +382,14 @@ class KillMatcher
 	{
 		for (PendingDeath death : pendingDeaths.values())
 		{
-			listener.kill(death.name, tick, death.region, null);
+			listener.kill(death.name, death.combatLevel, tick, death.region, null);
 			// A waiting game report of the same kill isn't another kill
 			noteKillCounted(death.name, tick);
 		}
 		pendingDeaths.clear();
 		for (ServerLoot loot : pendingServerLoot)
 		{
-			listener.kill(loot.name, tick, loot.region, lootOnly(loot.name, loot.items, tick));
+			listener.kill(loot.name, loot.combatLevel, tick, loot.region, lootOnly(loot.name, loot.items, tick));
 			listener.loot(loot.items, tick, SERVER_LOOT);
 		}
 		pendingServerLoot.clear();

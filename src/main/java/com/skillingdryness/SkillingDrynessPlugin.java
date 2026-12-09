@@ -294,9 +294,9 @@ public class SkillingDrynessPlugin extends Plugin
 	private final KillMatcher kills = new KillMatcher(new KillMatcher.Listener()
 	{
 		@Override
-		public void kill(String npc, int tick, int region, Set<String> lootOnly)
+		public void kill(String npc, int combatLevel, int tick, int region, Set<String> lootOnly)
 		{
-			onRolled(tracker.handleNpcKill(npc, tick, region, levels, lootOnly));
+			onRolled(tracker.handleNpcKill(npc, combatLevel, tick, region, levels, lootOnly));
 		}
 
 		@Override
@@ -1178,7 +1178,8 @@ public class SkillingDrynessPlugin extends Plugin
 			return;
 		}
 		NPC npc = event.getNpc();
-		kills.onGroundLoot(npc.getIndex(), npc.getName(), event.getItems(), client.getTickCount(), currentRegion());
+		kills.onGroundLoot(npc.getIndex(), npc.getName(), npc.getCombatLevel(), event.getItems(), client.getTickCount(),
+			currentRegion());
 	}
 
 	/**
@@ -1192,8 +1193,8 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return;
 		}
-		kills.onServerLoot(Text.removeTags(event.getComposition().getName()), event.getItems(), client.getTickCount(),
-			currentRegion());
+		kills.onServerLoot(Text.removeTags(event.getComposition().getName()), event.getComposition().getCombatLevel(),
+			event.getItems(), client.getTickCount(), currentRegion());
 	}
 
 	@Subscribe
@@ -1300,7 +1301,8 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		NPC npc = (NPC) event.getActor();
 		int iron = client.getVarbitValue(VarbitID.IRONMAN);
-		kills.onNpcDeath(npc.getIndex(), npc.getName(), client.getTickCount(), currentRegion(), iron >= 1 && iron <= 3);
+		kills.onNpcDeath(npc.getIndex(), npc.getName(), npc.getCombatLevel(), client.getTickCount(), currentRegion(),
+			iron >= 1 && iron <= 3);
 	}
 
 	/** Kills still waiting for loot are counted now (logout, shutdown), then drops waiting for their roll. */

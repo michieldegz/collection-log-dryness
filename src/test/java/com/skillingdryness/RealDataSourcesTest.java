@@ -66,7 +66,7 @@ public class RealDataSourcesTest extends TestSupport
 	public void royalTitansPagesOnlyRollsJustThePet() throws Exception
 	{
 		DrynessTracker t = tracker();
-		t.handleNpcKill("Branda the Fire Queen", 1, 0, new TestLevels(), java.util.Collections.singleton("Bran"));
+		t.handleNpcKill("Branda the Fire Queen", -1, 1, 0, new TestLevels(), java.util.Collections.singleton("Bran"));
 		assertEquals(1, t.progressFor("Bran").rolls);
 		assertEquals(0, t.progressFor("Fire element staff crown").rolls);
 	}
@@ -148,5 +148,30 @@ public class RealDataSourcesTest extends TestSupport
 		}
 		assertEquals(5, t.progressFor("Helmet of the moon").rolls);
 		assertEquals(0, t.progressFor("Huasca seed").rolls);
+	}
+
+	@Test
+	public void onlyTheLevel221TzHaarKetRollsObsidianArmour() throws Exception
+	{
+		// wiki Obsidian armour: "only the level 221 TzHaar-Ket ... drop them"; both versions share the name
+		DrynessTracker t = tracker();
+		t.handleNpcKill("TzHaar-Ket", 149, 1, 9808, new TestLevels(), null);
+		assertEquals(0, t.progressFor("Obsidian helmet").rolls);
+		assertEquals("both levels drop the obsidian maul", 1, t.progressFor("Tzhaar-ket-om").rolls);
+		t.handleNpcKill("TzHaar-Ket", 221, 2, 9808, new TestLevels(), null);
+		assertEquals(1, t.progressFor("Obsidian helmet").rolls);
+		assertEquals(2000, oneIn(t, "Obsidian helmet", "TzHaar-Ket (level 221)"), 1e-6);
+		assertEquals(2, t.progressFor("Tzhaar-ket-om").rolls);
+	}
+
+	@Test
+	public void onlyTheLevel110TerrorDogRollsTheBones()
+	{
+		// wiki Terror dog: long and curved bones are only on the level 110 drop table
+		DrynessTracker t = trackerUnchecked();
+		t.handleNpcKill("Terror dog", 100, 1, 0, new TestLevels(), null);
+		assertEquals(0, t.progressFor("Long bone").rolls);
+		t.handleNpcKill("Terror dog", 110, 2, 0, new TestLevels(), null);
+		assertEquals(1, t.progressFor("Long bone").rolls);
 	}
 }

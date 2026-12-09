@@ -134,7 +134,10 @@ settings).
   - Slayer: Mortimer's superior drop modifier and Konar's task locations aren't used; the level 146 Araxyte's
     doubled boots chance isn't told apart from the level 96 one.
   - Import and catch-up don't offer location-only drops (ancient shards, dark totems, Wilderness Slayer Cave
-    tables): the Loot Tracker's counts don't say where the kills were.
+    tables) or drops of one level of a monster (obsidian armour from the level 221 TzHaar-Ket): the Loot Tracker's
+    counts don't say where the kills were or which level.
+  - Catch-up from kill counts also counts kills from before an item was added to a source (e.g. pristine spider
+    silk, added to Sarachnis on 25 February 2026).
   - Sailing: bounty-task boosted rates, mixed shoals' own tables and group-boat damage shares aren't used; Soup from
     trawling is counted per catch (the wiki rolls it per attempt); port-task Soup uses a level-50 task's rate.
   - Clue rates are converted from per draw to per casket.

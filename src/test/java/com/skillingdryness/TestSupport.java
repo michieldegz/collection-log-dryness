@@ -78,6 +78,18 @@ abstract class TestSupport
 		}
 	}
 
+	static DrynessTracker trackerUnchecked()
+	{
+		try
+		{
+			return tracker();
+		}
+		catch (Exception e)
+		{
+			throw new IllegalStateException(e);
+		}
+	}
+
 	static double oneIn(DrynessTracker t, String item, String label)
 	{
 		return t.progressFor(item).breakdown.get(label).averageOneIn();

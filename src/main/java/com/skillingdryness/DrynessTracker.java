@@ -1043,11 +1043,14 @@ public class DrynessTracker
 	 */
 	public List<SourceDefinition> handleNpcKill(String npcName, int tick, int region, Levels levels)
 	{
-		return handleNpcKill(npcName, tick, region, levels, null);
+		return handleNpcKill(npcName, -1, tick, region, levels, null);
 	}
 
-	/** @param onlyItems when not null, only these items roll (e.g. a Royal Titans kill that only gave pages) */
-	public List<SourceDefinition> handleNpcKill(String npcName, int tick, int region, Levels levels,
+	/**
+	 * @param combatLevel the NPC's combat level, for tables of one level only; -1 if unknown (every table rolls)
+	 * @param onlyItems when not null, only these items roll (e.g. a Royal Titans kill that only gave pages)
+	 */
+	public List<SourceDefinition> handleNpcKill(String npcName, int combatLevel, int tick, int region, Levels levels,
 		Set<String> onlyItems)
 	{
 		List<SourceDefinition> rolled = new ArrayList<>();
@@ -1056,7 +1059,16 @@ public class DrynessTracker
 			return rolled;
 		}
 		startEvent();
-		List<CompiledTrigger> candidates = npcTriggers.getOrDefault(key(npcName), Collections.emptyList());
+		List<CompiledTrigger> candidates = new ArrayList<>();
+		for (CompiledTrigger trigger : npcTriggers.getOrDefault(key(npcName), Collections.emptyList()))
+		{
+			List<Integer> only = trigger.definition.combatLevels;
+			// Another version of the NPC under the same name (wiki TzHaar-Ket: only level 221 drops obsidian armour)
+			if (only == null || combatLevel < 0 || only.contains(combatLevel))
+			{
+				candidates.add(trigger);
+			}
+		}
 		// A location-specific drop table replaces the default rate for its items while inside its regions
 		Set<String> regional = new HashSet<>();
 		for (CompiledTrigger trigger : candidates)

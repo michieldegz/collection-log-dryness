@@ -968,9 +968,10 @@
 {"npc":"Tormented Demon","label":"Tormented Demon","rolls":{"Burning claw":{"oneIn":501.0},"Guthixian temple teleport":{"oneIn":12.0},"Tormented synapse":{"oneIn":500.0}}}
 ]},
 {"id":"tzhaar","name":"TzHaar","items":["Obsidian cape","Toktz-ket-xil","Tzhaar-ket-om","Toktz-xil-ak","Toktz-xil-ek","Toktz-mej-tal","Toktz-xil-ul","Obsidian helmet","Obsidian platebody","Obsidian platelegs"],"category":"Other","triggers":[
-{"npc":"TzHaar-Ket","label":"TzHaar-Ket","rolls":{"Obsidian cape":{"oneIn":512.0},"Obsidian helmet":{"oneIn":2000.0},"Obsidian platebody":{"oneIn":2000.0},"Obsidian platelegs":{"oneIn":2000.0},"Toktz-ket-xil":{"oneIn":512.0},"Tzhaar-ket-om":{"oneIn":512.0}}},
+{"npc":"TzHaar-Ket","label":"TzHaar-Ket","rolls":{"Obsidian cape":{"oneIn":512.0},"Toktz-ket-xil":{"oneIn":512.0},"Tzhaar-ket-om":{"oneIn":512.0}}},
 {"npc":"TzHaar-Mej","label":"TzHaar-Mej","rolls":{"Obsidian cape":{"oneIn":4096.0},"Toktz-mej-tal":{"oneIn":4096.0}}},
-{"npc":"TzHaar-Xil","label":"TzHaar-Xil","rolls":{"Obsidian cape":{"oneIn":341.33},"Toktz-xil-ak":{"oneIn":682.67},"Toktz-xil-ek":{"oneIn":682.67},"Toktz-xil-ul":{"oneIn":512.0}}}
+{"npc":"TzHaar-Xil","label":"TzHaar-Xil","rolls":{"Obsidian cape":{"oneIn":341.33},"Toktz-xil-ak":{"oneIn":682.67},"Toktz-xil-ek":{"oneIn":682.67},"Toktz-xil-ul":{"oneIn":512.0}}},
+{"npc":"TzHaar-Ket","label":"TzHaar-Ket (level 221)","combatLevels":[221],"rolls":{"Obsidian helmet":{"oneIn":2000.0},"Obsidian platebody":{"oneIn":2000.0},"Obsidian platelegs":{"oneIn":2000.0}}}
 ]},
 {"id":"miscellaneous","name":"Miscellaneous","items":["Herbi","Chompy chick","Dragon warhammer","Big swordfish","Big shark","Big bass","Giant blue krill","Golden haddock","Orangefin","Huge halibut","Purplefin","Swift marlin","Long bone","Curved bone","Ecumenical key","Pharaoh's sceptre (uncharged)","Dark totem base","Dark totem middle","Dark totem top","Chewed bones","Dragon full helm","Shield left half","Dragon metal slice","Dragon metal lump","Dragon limbs","Dragon spear","Shaman mask","Evil chicken head","Evil chicken wings","Evil chicken legs","Evil chicken feet","Right skull half","Left skull half","Top of sceptre","Bottom of sceptre","Mossy key","Giant key","Hespori seed","Fresh crab claw","Fresh crab shell","Xeric's talisman (inert)","Mask of Ranul","Elven signet","Enhanced crystal teleport seed","Dragonstone full helm","Dragonstone platebody","Dragonstone platelegs","Dragonstone gauntlets","Dragonstone boots","Uncut onyx","Orange egg sac","Blue egg sac","Broken zombie axe","Broken zombie helmet","Helmet of the moon","Jeweller's chisel"],"category":"Other","triggers":[
 {"loot":"Chest (Moon key)","label":"Chest (Moon key)","rolls":{"Helmet of the moon":{"oneIn":500.1},"Uncut onyx":{"oneIn":5000.0}}},
@@ -1320,7 +1321,6 @@
 {"npc":"Skeletal Mystic","label":"Skeletal Mystic","rolls":{"Curved bone":{"oneIn":5012.5},"Long bone":{"oneIn":400.0}}},
 {"npc":"Skeletal Wyvern","label":"Skeletal Wyvern","rolls":{"Dragon spear":{"oneIn":15374.31},"Shield left half":{"oneIn":11530.73}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":1783.85},"Shield left half":{"oneIn":1337.89}}},
 {"npc":"Skeletal miner","label":"Skeletal miner","rolls":{"Dragon spear":{"oneIn":349525.33},"Shield left half":{"oneIn":262144.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":20800.0},"Shield left half":{"oneIn":15600.0}}},
-{"npc":"Skeleton","label":"Skeleton","rolls":{"Dragon spear":{"oneIn":349525.33},"Shield left half":{"oneIn":262144.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":20800.0},"Shield left half":{"oneIn":15600.0}}},
 {"npc":"Skeleton","label":"Skeleton (Shayzien Crypts)","regions":[5786,5787,5788,5789,5790,6042,6043,6044,6045,6046],"rolls":{"Dragon spear":{"oneIn":40563.87},"Shield left half":{"oneIn":30422.9}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":4445.24},"Shield left half":{"oneIn":3333.93}}},
 {"npc":"Skeleton","label":"Skeleton (Catacombs of Kourend)","regions":[6556,6557,6812,6813],"rolls":{"Dark totem base":{"oneIn":471.0},"Dark totem middle":{"oneIn":471.0},"Dark totem top":{"oneIn":471.0}},"pieceSets":[{"items":["Dark totem base","Dark totem middle","Dark totem top"],"oneIn":0,"anyUnowned":false}]},
 {"npc":"Skeleton","label":"Skeleton (Lucien's camp)","regions":[11579,11835],"rolls":{"Dragon spear":{"oneIn":40563.87},"Shield left half":{"oneIn":30422.9}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":4445.24},"Shield left half":{"oneIn":3333.93}}},
@@ -1359,7 +1359,7 @@
 {"npc":"Svetlana","label":"Svetlana","rolls":{"Dragon spear":{"oneIn":2796202.67},"Shield left half":{"oneIn":2097152.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":166400.0},"Shield left half":{"oneIn":124800.0}}},
 {"npc":"Swamp Crab","label":"Swamp Crab","rolls":{"Dragon spear":{"oneIn":699050.67},"Shield left half":{"oneIn":524288.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":41600.0},"Shield left half":{"oneIn":31200.0}}},
 {"npc":"Temple Spider","label":"Temple Spider","rolls":{"Dragon spear":{"oneIn":546133.33},"Shield left half":{"oneIn":409600.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":32500.0},"Shield left half":{"oneIn":24375.0}}},
-{"npc":"Terror dog","label":"Terror dog","rolls":{"Curved bone":{"oneIn":5012.5},"Dragon spear":{"oneIn":139810.13},"Long bone":{"oneIn":400.0},"Shield left half":{"oneIn":104857.6}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":8320.0},"Shield left half":{"oneIn":6240.0}}},
+{"npc":"Terror dog","label":"Terror dog","rolls":{"Dragon spear":{"oneIn":139810.13},"Shield left half":{"oneIn":104857.6}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":8320.0},"Shield left half":{"oneIn":6240.0}}},
 {"npc":"Thermonuclear smoke devil","label":"Thermonuclear smoke devil","rolls":{"Dragon spear":{"oneIn":292181.33},"Shield left half":{"oneIn":219136.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":17387.5},"Shield left half":{"oneIn":13040.62}}},
 {"npc":"Thrower Troll","label":"Thrower Troll","rolls":{"Curved bone":{"oneIn":5012.5},"Dragon spear":{"oneIn":139810.13},"Long bone":{"oneIn":400.0},"Shield left half":{"oneIn":104857.6}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":8320.0},"Shield left half":{"oneIn":6240.0}}},
 {"npc":"Tiger shark","label":"Tiger shark","rolls":{"Dragon spear":{"oneIn":546133.33},"Shield left half":{"oneIn":409600.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":32500.0},"Shield left half":{"oneIn":24375.0}}},
@@ -1401,7 +1401,6 @@
 {"npc":"Yadviga","label":"Yadviga","rolls":{"Dragon spear":{"oneIn":2796202.67},"Shield left half":{"oneIn":2097152.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":166400.0},"Shield left half":{"oneIn":124800.0}}},
 {"npc":"Yuri","label":"Yuri","rolls":{"Dragon spear":{"oneIn":2796202.67},"Shield left half":{"oneIn":2097152.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":166400.0},"Shield left half":{"oneIn":124800.0}}},
 {"npc":"Zoja","label":"Zoja","rolls":{"Dragon spear":{"oneIn":2796202.67},"Shield left half":{"oneIn":2097152.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":166400.0},"Shield left half":{"oneIn":124800.0}}},
-{"npc":"Zombie","label":"Zombie","rolls":{"Dragon spear":{"oneIn":699050.67},"Shield left half":{"oneIn":524288.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":41600.0},"Shield left half":{"oneIn":31200.0}}},
 {"npc":"Zombie","label":"Zombie (Shayzien Crypts)","regions":[5786,5787,5788,5789,6042,6043,6044,6045],"rolls":{"Dragon spear":{"oneIn":40563.87},"Shield left half":{"oneIn":30422.9}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":4445.24},"Shield left half":{"oneIn":3333.93}}},
 {"npc":"Zombie","label":"Zombie (Stronghold of Security)","regions":[7503,7504,7759,7760],"rolls":{"Dragon spear":{"oneIn":273066.67},"Shield left half":{"oneIn":204800.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":16250.0},"Shield left half":{"oneIn":12187.5}}},
 {"npc":"Zombie","label":"Zombie (Sepulchre of Death)","regions":[8012],"rolls":{"Curved bone":{"oneIn":5012.5},"Dragon spear":{"oneIn":99864.38},"Long bone":{"oneIn":400.0},"Shield left half":{"oneIn":74898.29}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":5942.86},"Shield left half":{"oneIn":4457.14}}},
@@ -1415,7 +1414,10 @@
 {"pattern":"^Total spirits laid to rest: [\\d,]+","consumes":"Chewed bones","label":"Chewed bones","rolls":{"Dragon full helm":{"oneIn":256.0}}},
 {"menuOption":"Open","menuTarget":"Mystery box","consumes":"Mystery box","label":"Mystery box","rolls":{"Dragon spear":{"oneIn":5405.03},"Shield left half":{"oneIn":4053.77}}},
 {"npc":"Hill Giant","label":"Hill Giant (Wilderness)","regions":[12192,12193,12348,13112,13113],"rolls":{"Giant key":{"oneIn":64}}},
-{"npc":"Moss giant","label":"Moss giant (Wilderness)","regions":[12347,12603],"rolls":{"Mossy key":{"oneIn":100}},"slayerTask":"Moss Giants","onTaskRolls":{"Mossy key":{"oneIn":75}}}
+{"npc":"Moss giant","label":"Moss giant (Wilderness)","regions":[12347,12603],"rolls":{"Mossy key":{"oneIn":100}},"slayerTask":"Moss Giants","onTaskRolls":{"Mossy key":{"oneIn":75}}},
+{"npc":"Skeleton","label":"Skeleton (level 21, 22, 25, 45)","combatLevels":[21,22,25,45],"rolls":{"Dragon spear":{"oneIn":349525.33},"Shield left half":{"oneIn":262144.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":20800.0},"Shield left half":{"oneIn":15600.0}}},
+{"npc":"Terror dog","label":"Terror dog (level 110)","combatLevels":[110],"rolls":{"Curved bone":{"oneIn":5012.5},"Long bone":{"oneIn":400.0}}},
+{"npc":"Zombie","label":"Zombie (level 24)","combatLevels":[24],"rolls":{"Dragon spear":{"oneIn":699050.67},"Shield left half":{"oneIn":524288.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":41600.0},"Shield left half":{"oneIn":31200.0}}}
 ]},
 {"id":"random_events","name":"Random Events","items":["Stale baguette"],"category":"Other","triggers":[
 {"menuOption":"Open","menuTarget":"Mystery box","consumes":"Mystery box","label":"Mystery box","rolls":{"Stale baguette":{"oneIn":256.0}}},

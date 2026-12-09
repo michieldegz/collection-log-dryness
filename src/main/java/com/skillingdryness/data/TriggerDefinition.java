@@ -152,6 +152,11 @@ public class TriggerDefinition
 	public Boolean continuous;
 	public String rollsPer;
 	public java.util.List<Integer> regions;
+	/**
+	 * Only kills of an NPC with one of these combat levels roll (e.g. only the level 221 TzHaar-Ket drops obsidian
+	 * armour); null for every level.
+	 */
+	public java.util.List<Integer> combatLevels;
 	public java.util.List<Integer> excludeRegions;
 	public Map<String, RollDefinition> rolls = new LinkedHashMap<>();
 	public Integer rollsGroup;

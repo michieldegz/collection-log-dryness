@@ -34,7 +34,7 @@ public class KillMatcherTest
 	private final KillMatcher matcher = new KillMatcher(new KillMatcher.Listener()
 	{
 		@Override
-		public void kill(String npc, int tick, int region, Set<String> only)
+		public void kill(String npc, int combatLevel, int tick, int region, Set<String> only)
 		{
 			kills.add(npc + "@" + tick);
 			lootOnly.add(only);
@@ -92,9 +92,9 @@ public class KillMatcherTest
 	public void groundLootAndGameReportAreOneKill()
 	{
 		matcher.onHit(5, 20, true, false, 99);
-		matcher.onNpcDeath(5, "Zulrah", 100, REGION, false);
-		matcher.onGroundLoot(5, "Zulrah", items(1), 102, REGION);
-		matcher.onServerLoot("Zulrah", items(1), 103, REGION);
+		matcher.onNpcDeath(5, "Zulrah", 1, 100, REGION, false);
+		matcher.onGroundLoot(5, "Zulrah", 1, items(1), 102, REGION);
+		matcher.onServerLoot("Zulrah", 1, items(1), 103, REGION);
 		ticks(100, 130);
 		assertEquals(Collections.singletonList("Zulrah@102"), kills);
 		assertEquals(Arrays.asList("1@102/" + KillMatcher.GROUND_LOOT, "1@103/" + KillMatcher.SERVER_LOOT), loot);
@@ -104,13 +104,13 @@ public class KillMatcherTest
 	public void gameReportAloneCountsAfterTheWait()
 	{
 		// Loot straight to the inventory: no ground loot and no death event follow
-		matcher.onServerLoot("Araxxor", items(1), 100, REGION);
+		matcher.onServerLoot("Araxxor", 1, items(1), 100, REGION);
 		ticks(100, 114);
 		assertEquals(Collections.emptyList(), kills);
 		matcher.onTick(115);
 		assertEquals(Collections.singletonList("Araxxor@115"), kills);
 		// Its ground loot coming late is the same kill
-		matcher.onGroundLoot(9, "Araxxor", items(1), 118, REGION);
+		matcher.onGroundLoot(9, "Araxxor", 1, items(1), 118, REGION);
 		assertEquals(1, kills.size());
 	}
 
@@ -118,12 +118,12 @@ public class KillMatcherTest
 	public void deathWithoutLootCountsOnceEvenIfLootComesLate()
 	{
 		matcher.onHit(5, 10, true, false, 100);
-		matcher.onNpcDeath(5, "Jelly", 101, REGION, false);
+		matcher.onNpcDeath(5, "Jelly", 1, 101, REGION, false);
 		ticks(101, 108);
 		assertEquals(Collections.emptyList(), kills);
 		matcher.onTick(109);
 		assertEquals(Collections.singletonList("Jelly@109"), kills);
-		matcher.onGroundLoot(5, "Jelly", items(1), 112, REGION);
+		matcher.onGroundLoot(5, "Jelly", 1, items(1), 112, REGION);
 		assertEquals(1, kills.size());
 		assertEquals(Collections.singletonList("1@112/" + KillMatcher.GROUND_LOOT), loot);
 	}
@@ -131,7 +131,7 @@ public class KillMatcherTest
 	@Test
 	public void deathOfAnNpcThePlayerDidntFightIsNotTheirs()
 	{
-		matcher.onNpcDeath(5, "Jelly", 101, REGION, false);
+		matcher.onNpcDeath(5, "Jelly", 1, 101, REGION, false);
 		ticks(101, 120);
 		assertEquals(Collections.emptyList(), kills);
 	}
@@ -141,7 +141,7 @@ public class KillMatcherTest
 	{
 		matcher.onHit(5, 10, true, false, 100);
 		matcher.onHit(5, 30, false, true, 100);
-		matcher.onNpcDeath(5, "Jelly", 101, REGION, false);
+		matcher.onNpcDeath(5, "Jelly", 1, 101, REGION, false);
 		ticks(101, 120);
 		assertEquals(Collections.emptyList(), kills);
 	}
@@ -151,7 +151,7 @@ public class KillMatcherTest
 	{
 		matcher.onHit(5, 30, true, false, 100);
 		matcher.onHit(5, 1, false, true, 100);
-		matcher.onNpcDeath(5, "Jelly", 101, REGION, true);
+		matcher.onNpcDeath(5, "Jelly", 1, 101, REGION, true);
 		ticks(101, 120);
 		assertEquals(Collections.emptyList(), kills);
 	}
@@ -160,7 +160,7 @@ public class KillMatcherTest
 	public void pickpocketLootIsNotAKill()
 	{
 		matcher.onPickpocket(100);
-		matcher.onServerLoot("Man", items(1), 101, REGION);
+		matcher.onServerLoot("Man", 1, items(1), 101, REGION);
 		ticks(101, 130);
 		assertEquals(Collections.emptyList(), kills);
 	}
@@ -180,7 +180,7 @@ public class KillMatcherTest
 	public void araxxorDestroyedWithAClueIsAKillWithoutItsTable()
 	{
 		matcher.onAraxxorDestroy(100);
-		matcher.onServerLoot("Araxxor", items(2), 101, REGION);
+		matcher.onServerLoot("Araxxor", 1, items(2), 101, REGION);
 		assertEquals(Collections.singletonList("Araxxor@101"), kills);
 		assertEquals(Collections.emptySet(), lootOnly.get(0));
 		matcher.onNpcDespawned(7, true, true, 102);
@@ -192,18 +192,18 @@ public class KillMatcherTest
 	@Test
 	public void royalTitansTakePagesOnlyRollsThePet()
 	{
-		matcher.onGroundLoot(5, "Branda the Fire Queen", items(3, 2), 100, REGION);
+		matcher.onGroundLoot(5, "Branda the Fire Queen", 1, items(3, 2), 100, REGION);
 		assertEquals(Collections.singleton("Bran"), lootOnly.get(0));
-		matcher.onGroundLoot(6, "Eldric the Ice King", items(1), 100, REGION);
+		matcher.onGroundLoot(6, "Eldric the Ice King", 1, items(1), 100, REGION);
 		assertNull(lootOnly.get(1));
 	}
 
 	@Test
 	public void revenantMaledictusWithoutAnEmblemOrTotemWasntTheTopDamager()
 	{
-		matcher.onGroundLoot(5, "Revenant maledictus", items(1), 100, REGION);
+		matcher.onGroundLoot(5, "Revenant maledictus", 1, items(1), 100, REGION);
 		assertEquals(Collections.emptySet(), lootOnly.get(0));
-		matcher.onGroundLoot(6, "Revenant maledictus", items(4, 1), 200, REGION);
+		matcher.onGroundLoot(6, "Revenant maledictus", 1, items(4, 1), 200, REGION);
 		assertNull(lootOnly.get(1));
 	}
 
@@ -211,8 +211,8 @@ public class KillMatcherTest
 	public void flushCountsKillsStillWaiting()
 	{
 		matcher.onHit(5, 10, true, false, 100);
-		matcher.onNpcDeath(5, "Jelly", 101, REGION, false);
-		matcher.onServerLoot("Vorkath", items(1), 101, REGION);
+		matcher.onNpcDeath(5, "Jelly", 1, 101, REGION, false);
+		matcher.onServerLoot("Vorkath", 1, items(1), 101, REGION);
 		matcher.flush(102);
 		assertEquals(Arrays.asList("Jelly@102", "Vorkath@102"), kills);
 		ticks(102, 130);
