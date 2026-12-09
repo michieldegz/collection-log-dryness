@@ -1,4 +1,4 @@
-# Collection Log Dryness ![Plugin Installs](https://img.shields.io/endpoint?url=https://i.pluginhub.info/shields/installs/plugin/collection-log-dryness)
+# Collection Log Dryness
 
 Tracks how dry you are on collection log items: skilling pets, big fish, skilling minigames, Slayer and other
 monster drops, superiors, simple bosses and clue scroll rewards.
@@ -18,8 +18,8 @@ you're gathering (`1 / (base − 25 × level)`, 15× at 200m experience), and ev
 item. So the totals are exact, not based on a single average rate.
 
 <p>
-  <img src="docs/panel.png" width="225" alt="The panel: bosses expanded, each item with its rolls, average rate and the share of players who would have it">
-  <img src="docs/getting-started.png" width="225" alt="The Getting started steps at the top of the panel">
+  <img src="https://raw.githubusercontent.com/michieldegz/collection-log-dryness/main/docs/panel.png" width="225" alt="The panel: bosses expanded, each item with its rolls, average rate and the share of players who would have it">
+  <img src="https://raw.githubusercontent.com/michieldegz/collection-log-dryness/main/docs/getting-started.png" width="225" alt="The Getting started steps at the top of the panel">
 </p>
 
 ## The panel
