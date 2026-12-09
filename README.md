@@ -147,7 +147,9 @@ settings).
     opened before that are still counted.
   - The Hallowed Sepulchre lockpick uses the floor from the floor-completion messages (floor 5 when the plugin
     started mid-run).
-  - Elite Mimic kills are counted at the master Mimic's rates (the two can't be told apart).
+  - Elite Mimic kills are counted at the master Mimic's rates (the two can't be told apart), and at the rates for a
+    kill on the first attempt (a kill on a later attempt has slightly lower chances, e.g. Ring of 3rd Age 1/40
+    instead of 1/38).
   - The Hallowed Sepulchre's Mysterious pages count as one item: shown as in your log once you have all five, and
     every coffin rolls for a page, also on floors whose page you have.
   - Wintertodt supply crates from before the rework count one roll each (they have several).
