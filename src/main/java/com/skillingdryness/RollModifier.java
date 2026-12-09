@@ -69,6 +69,36 @@ enum RollModifier
 			}
 		},
 
+	/** Rates that change once the player owns an item (the Unsired after the Abyssal orphan). */
+	OWNED_ROLLS
+		{
+			@Override
+			boolean appliesTo(TriggerDefinition d)
+			{
+				return d.ownedRolls != null && d.ownedRolls.item != null && d.ownedRolls.rolls != null;
+			}
+
+			@Override
+			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
+				DrynessTracker.Levels levels, Predicate<String> owned)
+			{
+				if (!owned.test(d.ownedRolls.item))
+				{
+					return rolls;
+				}
+				Map<String, RollDefinition> changed = new LinkedHashMap<>(rolls);
+				for (Map.Entry<String, RollDefinition> e : d.ownedRolls.rolls.entrySet())
+				{
+					// Only items this roll still has (a step before may have removed some)
+					if (changed.containsKey(e.getKey()))
+					{
+						changed.put(e.getKey(), e.getValue());
+					}
+				}
+				return changed;
+			}
+		},
+
 	/** A rate chosen by how many of the listed varbits are set (e.g. Atlatl darts by Hunter Rumour tier). */
 	VARBIT_COUNT
 		{
@@ -226,6 +256,33 @@ enum RollModifier
 					scaled.put(e.getKey(), oneIn(1 / p));
 				}
 				return scaled;
+			}
+		},
+
+	/** Items guaranteed from a kill count on, until owned (the Rite of vile transference at 100 Yama kills). */
+	KILL_COUNT_GUARANTEE
+		{
+			@Override
+			boolean appliesTo(TriggerDefinition d)
+			{
+				return d.guaranteedAtKillCount != null;
+			}
+
+			@Override
+			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
+				DrynessTracker.Levels levels, Predicate<String> owned)
+			{
+				Map<String, RollDefinition> changed = new LinkedHashMap<>(rolls);
+				for (Map.Entry<String, TriggerDefinition.KillCountGuarantee> e : d.guaranteedAtKillCount.entrySet())
+				{
+					TriggerDefinition.KillCountGuarantee g = e.getValue();
+					if (changed.containsKey(e.getKey()) && g.npc != null && !owned.test(e.getKey())
+						&& levels.killCount(g.npc) >= g.killCount)
+					{
+						changed.put(e.getKey(), oneIn(1));
+					}
+				}
+				return changed;
 			}
 		},
 

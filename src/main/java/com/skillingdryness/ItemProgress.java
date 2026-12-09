@@ -32,6 +32,39 @@ public class ItemProgress
 	List<Long> history = new ArrayList<>();
 	/** Activity label -> rolls since the last drop. Null in progress saved by version 1. */
 	Map<String, ActivityProgress> breakdown = new LinkedHashMap<>();
+	/**
+	 * Successes of a hidden roll needed for one drop (Desert Treasure II vestiges: 3), from the data; 0 or 1 for an
+	 * ordinary item. Not saved.
+	 */
+	transient int hitsPerDrop;
+
+	void setHitsPerDrop(int hits)
+	{
+		hitsPerDrop = hits;
+		breakdown().values().forEach(a -> a.hitsPerDrop = hits);
+	}
+
+	/**
+	 * Chance of at least one drop: with one success per drop, 1 minus the chance of none; with n, the chance of n
+	 * successes of the hidden roll, whose expected count is n times the drops expected (Poisson: the hidden roll's
+	 * chance is small).
+	 */
+	static double chanceOfDrop(double expected, double logNone, int hits)
+	{
+		if (hits <= 1)
+		{
+			return -Math.expm1(logNone);
+		}
+		double lambda = expected * hits;
+		double term = 1;
+		double fewer = 1;
+		for (int k = 1; k < hits; k++)
+		{
+			term *= lambda / k;
+			fewer += term;
+		}
+		return Math.max(0, Math.min(1, 1 - Math.exp(-lambda) * fewer));
+	}
 
 	void addRolls(String activity, long count, double p)
 	{
@@ -44,7 +77,9 @@ public class ItemProgress
 		logNone += count * Math.log1p(-p);
 		if (activity != null)
 		{
-			breakdown().computeIfAbsent(activity, k -> new ActivityProgress()).add(count, p);
+			ActivityProgress a = breakdown().computeIfAbsent(activity, k -> new ActivityProgress());
+			a.hitsPerDrop = hitsPerDrop;
+			a.add(count, p);
 		}
 	}
 
@@ -121,7 +156,7 @@ public class ItemProgress
 	/** Chance that a player with exactly these rolls would have received at least one drop by now. */
 	double chanceToHaveByNow()
 	{
-		return -Math.expm1(logNone);
+		return chanceOfDrop(expected, logNone, hitsPerDrop);
 	}
 
 	/** Average chance per roll, as N in "1 in N"; 0 when there are no rolls. */
@@ -194,6 +229,7 @@ public class ItemProgress
 			rest.rolls = rolls - rollsSum;
 			rest.expected = Math.max(0, expected - expectedSum);
 			rest.logNone = Math.min(0, logNone - logNoneSum);
+			rest.hitsPerDrop = hitsPerDrop;
 			result.put(NO_BREAKDOWN, rest);
 		}
 		return result;
@@ -210,6 +246,7 @@ public class ItemProgress
 		c.history = new ArrayList<>(history);
 		c.breakdown = new LinkedHashMap<>();
 		breakdown().forEach((k, v) -> c.breakdown.put(k, v.copy()));
+		c.setHitsPerDrop(hitsPerDrop);
 		return c;
 	}
 }

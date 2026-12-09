@@ -1453,6 +1453,14 @@ public class SkillingDrynessPlugin extends Plugin
 			obtainedFromLoot(event.getItems(), tick);
 			return;
 		}
+		if (RunTracker.TFA.equals(model) && RunRewards.onlyCabbage(event.getItems().stream()
+			.map(stack -> itemName(stack.getId())).collect(java.util.stream.Collectors.toList())))
+		{
+			// A cabbage-only reward is no roll at all; the run is over all the same
+			runTracker.onRewardRolled(model);
+			obtainedFromLoot(event.getItems(), tick);
+			return;
+		}
 		boolean entrana = event.getName().startsWith("Clue Scroll (") && ENTRANA_REGIONS.contains(currentRegion());
 		onRolled(tracker.handleLoot(event.getName(), amount, tick, levels,
 			entrana ? SkillingDrynessPlugin::entranaCasketItem : null));

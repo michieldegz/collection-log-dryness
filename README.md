@@ -158,6 +158,8 @@ settings).
   - Desert Treasure II bosses: the tablets "become more common at an unknown rate" with kill count (the flat rate is
     used), and in awakened fights the orb and tablet chances are 1.5-3.4% too high (they're rolled only when the
     unique table misses).
+  - Desert Treasure II vestiges come on the third success of a hidden roll; successes from before you installed the
+    plugin (the gold rings) aren't known, so the count starts from none.
   - The Nightmare's Jar of Dreams uses the MVP's 5% higher chance for everyone; the Slepey tablet is guaranteed on the
     25th Phosani's kill, which isn't used; Moons of Peril armour sacrificed at Eyatlalli (about 1/50) isn't counted.
   - Tithe Farm rolls the Tangleroot once per harvest: the wiki gives the Tithe Farm chance but not the action.

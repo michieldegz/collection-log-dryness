@@ -160,4 +160,26 @@ public class TriggerDefinition
 	public java.util.List<Integer> excludeRegions;
 	public Map<String, RollDefinition> rolls = new LinkedHashMap<>();
 	public Integer rollsGroup;
+	/**
+	 * Rates once the player owns an item (wiki Unsired: "If the player has obtained the abyssal orphan, a roll out of
+	 * 123 is performed"): they replace those in {@link #rolls}.
+	 */
+	public OwnedRolls ownedRolls;
+	public static final class OwnedRolls
+	{
+		public String item;
+		public Map<String, RollDefinition> rolls;
+	}
+	/** Items guaranteed once a kill count is reached, until owned (wiki Dossier: the rite at 100 Yama kills). */
+	public Map<String, KillCountGuarantee> guaranteedAtKillCount;
+	public static final class KillCountGuarantee
+	{
+		public String npc;
+		public long killCount;
+	}
+	/**
+	 * Items given on the n-th success of a hidden roll (wiki Desert Treasure II vestiges: the third): item -> n.
+	 * {@link #rolls} hold the rate per item (the hidden roll's rate divided by n).
+	 */
+	public Map<String, Integer> hitsPerDrop;
 }

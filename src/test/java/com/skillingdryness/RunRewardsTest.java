@@ -5,6 +5,7 @@ import com.skillingdryness.data.SourceDefinitions;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Map;
@@ -78,7 +79,25 @@ public class RunRewardsTest
 	}
 
 	@Test
-	public void tobShareFallsWithDeaths()
+	public void tobVialOfBloodOnlyWithoutAUnique()
+	{
+		// wiki Monumental chest: commons only without a unique, three rolls at 2/30 (1/5.50 for a 4-man)
+		Map<String, Double> c = RunRewards.tob(false, 4, 0);
+		assertEquals(5.50, 1 / c.get("Vial of blood"), 0.01);
+		assertTrue(RunRewards.tob(true, 1, 0).get("Vial of blood") < c.get("Vial of blood"));
+	}
+
+	@Test
+	public void fracturedArchiveCabbageOnlyRewards()
+	{
+		// wiki Chest (The Fractured Archive): poor runs give only cabbage, and then no tertiaries
+		assertTrue(RunRewards.onlyCabbage(Arrays.asList("Cabbage", "Cabbage")));
+		assertFalse(RunRewards.onlyCabbage(Arrays.asList("Cabbage", "Coins")));
+		assertFalse(RunRewards.onlyCabbage(Collections.emptyList()));
+	}
+
+	@Test
+		public void tobShareFallsWithDeaths()
 	{
 		double clean = RunRewards.tob(false, 4, 0).get("Scythe of Vitur (uncharged)");
 		double died = RunRewards.tob(false, 4, 2).get("Scythe of Vitur (uncharged)");

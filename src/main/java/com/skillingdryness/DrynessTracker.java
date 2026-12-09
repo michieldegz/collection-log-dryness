@@ -323,6 +323,8 @@ public class DrynessTracker
 
 	@Getter
 	private Map<String, ItemProgress> progress = new LinkedHashMap<>();
+	/** Items given on the n-th hidden success (Desert Treasure II vestiges), from the data. */
+	private final Map<String, Integer> hitsPerDrop = new HashMap<>();
 	/** Canonical names of tracked items the player already has in their collection log. */
 	@Getter
 	private Set<String> owned = new HashSet<>();
@@ -389,6 +391,10 @@ public class DrynessTracker
 			}
 			for (TriggerDefinition trigger : source.triggers)
 			{
+				if (trigger.hitsPerDrop != null)
+				{
+					hitsPerDrop.putAll(trigger.hitsPerDrop);
+				}
 				try
 				{
 					if (trigger.menuOption != null && trigger.objectIds != null)
@@ -653,6 +659,7 @@ public class DrynessTracker
 			}
 			// Both names saved (another client wrote the old one): both are kept, nothing is deleted
 		}
+		this.progress.forEach((item, p) -> p.setHitsPerDrop(hitsPerDrop.getOrDefault(item, 1)));
 		return moved;
 	}
 
@@ -777,7 +784,9 @@ public class DrynessTracker
 	{
 		// Every change goes through here: those items are the ones to save
 		touched.add(item);
-		return progress.computeIfAbsent(item, k -> new ItemProgress());
+		ItemProgress p = progress.computeIfAbsent(item, k -> new ItemProgress());
+		p.setHitsPerDrop(hitsPerDrop.getOrDefault(item, 1));
+		return p;
 	}
 
 	/** An activity that happened without its own rolls (e.g. a destroyed Araxxor), so counts don't import it again. */
@@ -2343,6 +2352,7 @@ public class DrynessTracker
 		before.rolls = itemProgress.rolls;
 		before.expected = itemProgress.expected;
 		before.logNone = itemProgress.logNone;
+		before.hitsPerDrop = itemProgress.hitsPerDrop;
 		// For the chat line's noun ("kills" when every roll was a kill)
 		before.breakdown = new LinkedHashMap<>(itemProgress.breakdown);
 		itemProgress.markObtained();

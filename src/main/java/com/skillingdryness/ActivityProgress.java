@@ -10,6 +10,9 @@ public class ActivityProgress
 	double expected;
 	double logNone;
 
+	/** See {@link ItemProgress#hitsPerDrop}. Not saved. */
+	transient int hitsPerDrop;
+
 	long importedRolls;
 	double importedExpected;
 	double importedLogNone;
@@ -23,7 +26,7 @@ public class ActivityProgress
 
 	double chanceToHaveByNow()
 	{
-		return -Math.expm1(logNone);
+		return ItemProgress.chanceOfDrop(expected, logNone, hitsPerDrop);
 	}
 
 	/** Average chance per roll, as N in "1 in N"; 0 when there are no rolls. */
@@ -41,6 +44,7 @@ public class ActivityProgress
 		c.importedRolls = importedRolls;
 		c.importedExpected = importedExpected;
 		c.importedLogNone = importedLogNone;
+		c.hitsPerDrop = hitsPerDrop;
 		return c;
 	}
 

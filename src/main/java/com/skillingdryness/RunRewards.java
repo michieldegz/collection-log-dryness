@@ -191,6 +191,9 @@ final class RunRewards
 			chances.put(item, unique * 2 / total);
 		}
 		chances.put("Scythe of Vitur (uncharged)", unique / total);
+		// wiki Monumental chest: "If the player obtains a unique reward, it will replace all common rewards. If not,
+		// the common reward table is rolled three times"; Vial of blood is 2/30 on it
+		chances.put("Vial of blood", (1 - unique) * (1 - Math.pow(28.0 / 30, 3)));
 		// Pet and hard mode extras: full rate at 10+ points, a tenth of it at 0 (in between assumed linear)
 		double performance = 0.1 + 0.9 * Math.min(points, 10) / 10;
 		chances.put("Lil' Zik", performance / (hardMode ? 500 : 650));
@@ -542,6 +545,15 @@ final class RunRewards
 	/**
 	 * @param share your share of the team's damage, 0-1 (1 when solo)
 	 */
+	/**
+	 * wiki Chest (The Fractured Archive): "If players perform poorly they receive only cabbage" and "If a cabbage is
+	 * rolled, the player is not eligible for any other tertiary drops": such a reward rolls nothing tracked.
+	 */
+	static boolean onlyCabbage(java.util.Collection<String> lootNames)
+	{
+		return !lootNames.isEmpty() && lootNames.stream().allMatch("Cabbage"::equals);
+	}
+
 	static Map<String, Double> tfa(int teamSize, double share, Set<String> owned)
 	{
 		Map<String, Double> chances = new LinkedHashMap<>();

@@ -24,6 +24,69 @@ public class RollModifierTest extends TestSupport
 	}
 
 	@Test
+	public void unsiredRollsOutOf123OnceTheOrphanIsOwned() throws Exception
+	{
+		// wiki Unsired: "If the player has obtained the abyssal orphan, a roll out of 123 is performed"
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		t.handleLoot("Unsired", 1, 1, levels);
+		assertEquals(10.67, oneIn(t, "Abyssal whip", "Unsired"), 1e-6);
+		t.updateOwned("Abyssal orphan", true);
+		t.handleLoot("Unsired", 1, 10, levels);
+		assertEquals("the average of 1/10.67 and 1/10.25", 2 / (1 / 10.67 + 1 / 10.25),
+			oneIn(t, "Abyssal whip", "Unsired"), 1e-6);
+	}
+
+	@Test
+	public void riteOfVileTransferenceIsGuaranteedFrom100YamaKills() throws Exception
+	{
+		// wiki Dossier: "guaranteed from the first Dossier opened with at least 100 Yama kill count"
+		long[] kc = {99};
+		TestLevels levels = new TestLevels()
+		{
+			@Override
+			public long killCount(String npc)
+			{
+				return "Yama".equals(npc) ? kc[0] : -1;
+			}
+		};
+		DrynessTracker t = tracker();
+		t.handleLoot("Dossier", 1, 1, levels);
+		assertEquals(15, oneIn(t, "Rite of vile transference", "Dossier"), 1e-6);
+		kc[0] = 100;
+		t.handleLoot("Dossier", 1, 10, levels);
+		assertTrue(t.progressFor("Rite of vile transference").chanceToHaveByNow() > 0.999);
+		assertEquals("the chasm scrolls keep their rate", 15, oneIn(t, "Chasm teleport scroll", "Dossier"), 1e-6);
+	}
+
+	@Test
+	public void vestigesNeedThreeHiddenHits() throws Exception
+	{
+		// wiki Vardorvis: a hidden ~1/362.66 roll, and "when the third such roll occurs, the vestige is dropped"
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		for (int i = 0; i < 300; i++)
+		{
+			t.handleNpcKill("Vardorvis", 1, i * 10, levels);
+		}
+		ItemProgress p = t.progressFor("Ultor vestige");
+		assertEquals("the average rate is unchanged", 1088, p.averageOneIn(), 1e-6);
+		// P(Poisson(3 x 300/1,088) >= 3); a single 1/1,088 roll would say 24.1%
+		assertEquals(0.0514, p.chanceToHaveByNow(), 5e-4);
+		assertEquals(p.chanceToHaveByNow(), p.breakdown.get("Vardorvis").chanceToHaveByNow(), 1e-12);
+		assertEquals("kept in the panel's copy", p.chanceToHaveByNow(), p.copy().chanceToHaveByNow(), 1e-12);
+		// Loaded from a save: the count of hits comes from the data, not the save
+		Map<String, ItemProgress> saved = new HashMap<>();
+		ItemProgress plain = new ItemProgress();
+		plain.addRolls("Vardorvis", 1088, 1 / 1088.0);
+		saved.put("Ultor vestige", plain);
+		t.setProgress(saved);
+		assertEquals(0.577, t.getProgress().get("Ultor vestige").chanceToHaveByNow(), 1e-3);
+		assertEquals("other items are unchanged", 1 - Math.pow(1 - 1 / 1088.0, 1088),
+			ItemProgress.chanceOfDrop(1, 1088 * Math.log1p(-1 / 1088.0), 1), 1e-12);
+	}
+
+	@Test
 	public void anglerSplitsTheChanceOverMissingPieces() throws Exception
 	{
 		DrynessTracker t = tracker();
