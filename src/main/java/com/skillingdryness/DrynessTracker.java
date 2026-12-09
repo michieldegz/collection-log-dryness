@@ -739,6 +739,20 @@ public class DrynessTracker
 	}
 
 	/** Items whose collection log slot has been read (owned or not): only those are caught up automatically. */
+	/** How many tracked items there are, and how many of them the player's collection log pages showed. */
+	public int[] logSeenProgress()
+	{
+		int seen = 0;
+		for (String item : trackedItems.values())
+		{
+			if (logSeen.contains(item))
+			{
+				seen++;
+			}
+		}
+		return new int[]{seen, trackedItems.size()};
+	}
+
 	public Set<String> getLogSeen()
 	{
 		return logSeen;

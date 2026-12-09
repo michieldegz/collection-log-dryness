@@ -87,6 +87,9 @@ class DrynessPanel extends PluginPanel
 
 		void importCounts();
 
+		/** The player closed the "Getting started" steps. */
+		void hideGettingStarted();
+
 		/** Marks an item as in (or not in) the collection log by hand. */
 		void setOwned(String item, boolean owned);
 	}
@@ -104,7 +107,7 @@ class DrynessPanel extends PluginPanel
 	/** Width available to rows: the sidebar's fixed width minus the panel's own border. */
 	private static final int CONTENT_WIDTH = PluginPanel.PANEL_WIDTH - 2 * OUTER_BORDER;
 	/** Right-hand column of headers that holds the driest %, so it never ends up under the title. */
-	private static final int PERCENT_COLUMN = 50;
+	private static final int PERCENT_COLUMN = 62;
 
 	private static final int HEADER_ICON = 20;
 	private static final int ITEM_ICON_W = 30;
@@ -129,6 +132,13 @@ class DrynessPanel extends PluginPanel
 
 	/** No account loaded (login screen): progress is per account, so none is shown */
 	private boolean loggedOut;
+	/** Collection log items seen and tracked, for the "Getting started" steps; null once they're done or hidden. */
+	private int[] gettingStarted;
+
+	void setGettingStarted(int[] seenOfTotal)
+	{
+		this.gettingStarted = seenOfTotal;
+	}
 
 	void setLoggedOut(boolean loggedOut)
 	{
@@ -197,6 +207,10 @@ class DrynessPanel extends PluginPanel
 			list.repaint();
 			return;
 		}
+		if (gettingStarted != null)
+		{
+			list.add(gettingStartedBox(gettingStarted[0], gettingStarted[1]));
+		}
 		for (PanelModel.GroupNode group : groups)
 		{
 			list.add(groupBox(group, expanded));
@@ -211,6 +225,35 @@ class DrynessPanel extends PluginPanel
 		rowCache = nextRowCache;
 		list.revalidate();
 		list.repaint();
+	}
+
+	/** The first steps for a new player: open the collection log pages, then import. Shown until the first import. */
+	private JPanel gettingStartedBox(int seen, int total)
+	{
+		JPanel box = column();
+		box.setOpaque(true);
+		box.setBackground(ColorScheme.DARKER_GRAY_HOVER_COLOR);
+		box.setBorder(new EmptyBorder(6, 6, 6, 6));
+		box.add(wrapped("<b>Getting started</b><br><br>"
+			+ "<b>1. Open your collection log</b> and click through every page, on all five tabs (Bosses, Raids, "
+			+ "Clues, Minigames, Other). That's how the plugin learns which items you already have. "
+			+ "<b>" + seen + " of " + total + "</b> tracked items seen so far.<br><br>"
+			+ "<b>2. Press Import…</b> above. It adds your earlier kills, laps, chests and clues from RuneLite's "
+			+ "Loot Tracker and your kill counts. Ticked lines are ready to add.<br><br>"
+			+ "<b>3. Raids and group bosses (optional):</b> their chance depends on how each run went. Set your usual "
+			+ "runs in this plugin's settings under <b>Earlier runs (Import…)</b> before importing them.",
+			Color.WHITE, null, CONTENT_WIDTH - 12));
+		JPanel buttons = new JPanel(new GridLayout(1, 2, 4, 0));
+		buttons.setOpaque(false);
+		buttons.add(button("Import…", "Import earlier kill counts from the Loot Tracker and your collection log",
+			actions::importCounts));
+		buttons.add(button("Hide", "Hide these steps", actions::hideGettingStarted));
+		buttons.setBorder(new EmptyBorder(6, 0, 0, 0));
+		box.add(buttons);
+		JPanel outer = column();
+		outer.setBorder(new EmptyBorder(0, 0, 8, 0));
+		outer.add(box);
+		return outer;
 	}
 
 	// ---- levels -------------------------------------------------------------------------------------------------
@@ -650,17 +693,14 @@ class DrynessPanel extends PluginPanel
 			tip.append(escape(Format.count(p.rolls, kills ? "kill" : "roll"))).append("<br>")
 				.append(escape((p.expected > 0 ? Format.approxOneIn(p.averageOneIn()) + " · " : "")
 					+ Format.percent(p.chanceToHaveByNow())
-					+ (p.obtained > 0 || owned ? " would have another" : " would have it")));
-			if (expandable || !p.history.isEmpty())
-			{
-				tip.append("<br><br>");
-			}
+					+ (p.obtained > 0 || owned ? " would have another" : " would have it"))).append("<br><br>");
 		}
 		if (p != null && p.rolls > 0 && p.expected > 0)
 		{
 			tip.append(escape("About " + Format.oneInRounded(p.averageOneIn()) + " per " + (kills ? "kill" : "roll")
 				+ " on average")).append("<br>")
-				.append(escape(Format.rate(p.expected) + " the rate: the drops you'd expect by now")).append("<br><br>");
+				.append(escape("Drops you'd expect by now: " + Format.rate(p.expected).replaceAll("x$", "")))
+				.append("<br><br>");
 		}
 		if (expandable)
 		{
@@ -675,9 +715,17 @@ class DrynessPanel extends PluginPanel
 		{
 			// Says what counts, e.g. only adept, expert and master loot sacks, not basic ones
 			List<String> shown = rolledBy.subList(0, Math.min(6, rolledBy.size()));
-			tip.append(escape("Counted from: " + String.join(", ", shown)
-				+ (rolledBy.size() > shown.size() ? " and " + (rolledBy.size() - shown.size()) + " more" : "")))
-				.append("<br><br>");
+			// One per line: a tooltip doesn't wrap, so a long list ran off the screen
+			tip.append("Counted from:");
+			for (String source : shown)
+			{
+				tip.append("<br>").append(escape(source));
+			}
+			if (rolledBy.size() > shown.size())
+			{
+				tip.append("<br>").append(escape("and " + (rolledBy.size() - shown.size()) + " more"));
+			}
+			tip.append("<br><br>");
 		}
 		if (p != null && !p.history.isEmpty())
 		{

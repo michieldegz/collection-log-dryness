@@ -142,9 +142,49 @@ final class Dialogs
 		form.add(field, c);
 	}
 
+	/** The import dialog's sections, in the order shown. */
+	private enum ImportGroup
+	{
+		READY("Ready to add", "Rolls from before you installed the plugin. Nothing to set up: these are ticked."),
+		ESTIMATED("Estimated: set your usual run first", "The chance on these depends on how each run went (team "
+			+ "size, points, your share). They use your usual run from the plugin's settings, section Earlier runs. "
+			+ "Check those, then tick them."),
+		OPEN_LOG_PAGE("Open these collection log pages first", "It isn't known yet whether you have these items. "
+			+ "Open their pages in the collection log, then press Import… again."),
+		REMOVED("You removed these before", "Tick them only to add them back."),
+		OWNED("Already in your collection log", "Ticking these only adds to their lifetime total: the rolls since "
+			+ "your last drop aren't known.");
+
+		final String title;
+		final String help;
+
+		ImportGroup(String title, String help)
+		{
+			this.title = title;
+			this.help = help;
+		}
+
+		static ImportGroup of(DrynessTracker.ImportCandidate c)
+		{
+			if (c.isAlreadyHave())
+			{
+				return OWNED;
+			}
+			if (c.isNotSeenInLog())
+			{
+				return OPEN_LOG_PAGE;
+			}
+			if (c.isRemovedBefore())
+			{
+				return REMOVED;
+			}
+			return c.isTypicalRate() ? ESTIMATED : READY;
+		}
+	}
+
 	/**
-	 * Shows what an import would add, one checkbox per item and activity. Items the player already has are
-	 * unticked, because the rolls since their last drop are unknown.
+	 * Shows what an import would add, grouped by what the player needs to do about it. Only the "Ready to add"
+	 * lines are ticked; items the player already has are hidden unless asked for.
 	 */
 	static void confirmImport(Component parent, List<DrynessTracker.ImportCandidate> candidates,
 		List<String> skipped, Consumer<List<DrynessTracker.ImportCandidate>> onOk)
@@ -161,56 +201,77 @@ final class Dialogs
 		JPanel rows = new JPanel();
 		rows.setLayout(new BoxLayout(rows, BoxLayout.Y_AXIS));
 		List<JCheckBox> boxes = new ArrayList<>();
-		for (DrynessTracker.ImportCandidate c : candidates)
+		List<Component> ownedParts = new ArrayList<>();
+		for (ImportGroup group : ImportGroup.values())
 		{
-			String text = c.getItem() + " · " + c.getLabel() + " · " + Format.rolls(c.getCount())
-				+ (c.isAlreadyHave() ? " (you already have it)" : "")
-				+ (c.isNotSeenInLog() ? " (open its collection log page first: it isn't known if you have it)" : "")
-				+ (c.isTypicalRate() ? " (estimated: the chance for past rolls isn't known)" : "")
-				+ (c.isRemovedBefore() ? " (you removed these before)" : "");
-			JCheckBox box = new JCheckBox(text, c.suggested());
-			boxes.add(box);
-			rows.add(box);
-			// Items you already have only add to lifetime totals: out of the way unless asked for
-			box.setVisible(!c.isAlreadyHave());
+			List<Integer> members = new ArrayList<>();
+			for (int i = 0; i < candidates.size(); i++)
+			{
+				if (ImportGroup.of(candidates.get(i)) == group)
+				{
+					members.add(i);
+				}
+			}
+			if (members.isEmpty())
+			{
+				continue;
+			}
+			List<Component> parts = new ArrayList<>();
+			parts.add(new JLabel(" "));
+			parts.add(new JLabel("<html><b>" + group.title + " (" + members.size() + ")</b></html>"));
+			parts.add(new JLabel("<html><body style='width:440px'><font color='gray'>" + group.help
+				+ "</font></body></html>"));
+			for (int i : members)
+			{
+				DrynessTracker.ImportCandidate c = candidates.get(i);
+				JCheckBox box = new JCheckBox(c.getItem() + " · " + c.getLabel() + " · " + Format.rolls(c.getCount()),
+					c.suggested());
+				while (boxes.size() <= i)
+				{
+					boxes.add(null);
+				}
+				boxes.set(i, box);
+				parts.add(box);
+			}
+			for (Component part : parts)
+			{
+				rows.add(part);
+				if (group == ImportGroup.OWNED)
+				{
+					// Out of the way unless asked for
+					part.setVisible(false);
+					ownedParts.add(part);
+				}
+			}
 		}
-		long owned = candidates.stream().filter(DrynessTracker.ImportCandidate::isAlreadyHave).count();
 		if (!skipped.isEmpty())
 		{
 			rows.add(new JLabel(" "));
-			rows.add(new JLabel("Not tracked, skipped: " + String.join(", ", skipped.subList(0,
-				Math.min(skipped.size(), 15))) + (skipped.size() > 15 ? " and " + (skipped.size() - 15) + " more" : "")));
+			rows.add(new JLabel("<html><body style='width:440px'><font color='gray'>Not tracked by this plugin, "
+				+ "skipped: " + String.join(", ", skipped.subList(0, Math.min(skipped.size(), 15)))
+				+ (skipped.size() > 15 ? " and " + (skipped.size() - 15) + " more" : "") + "</font></body></html>"));
 		}
 
 		JPanel content = new JPanel(new BorderLayout(0, 6));
-		content.add(new JLabel("<html><body style='width:420px'>Ticked lines are added as earlier rolls (counts from "
-			+ "the Loot Tracker, the collection log and kill-count messages). Items you already have are unticked: "
-			+ "ticking them adds the count to their lifetime total only, because the rolls since your last drop are "
-			+ "unknown. Items whose collection log page you haven't opened are unticked too. RuneLite's Loot Tracker doesn't save kills that dropped nothing, so "
-			+ "for monsters that can drop nothing (e.g. jellies) its counts are a minimum.</body></html>"),
-			BorderLayout.NORTH);
+		content.add(new JLabel("<html><body style='width:440px'>These are the kill counts and rolls found in the "
+			+ "Loot Tracker, your collection log and kill-count messages. <b>Most players only need the first "
+			+ "section: press Add ticked.</b> The Loot Tracker doesn't save kills that dropped nothing, so for "
+			+ "monsters that can drop nothing its counts are a minimum.</body></html>"), BorderLayout.NORTH);
 		JScrollPane scroll = new JScrollPane(rows);
-		scroll.setPreferredSize(new Dimension(520, 360));
+		scroll.getVerticalScrollBar().setUnitIncrement(16);
+		scroll.setPreferredSize(new Dimension(520, 380));
 		content.add(scroll, BorderLayout.CENTER);
 		JPanel all = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
-		javax.swing.JButton tickAll = new javax.swing.JButton("Tick all shown");
-		tickAll.addActionListener(e -> boxes.forEach(b -> b.setSelected(b.isVisible() || b.isSelected())));
-		javax.swing.JButton tickNone = new javax.swing.JButton("Tick none");
+		javax.swing.JButton tickNone = new javax.swing.JButton("Untick all");
 		tickNone.addActionListener(e -> boxes.forEach(b -> b.setSelected(false)));
-		all.add(tickAll);
 		all.add(tickNone);
+		long owned = candidates.stream().filter(DrynessTracker.ImportCandidate::isAlreadyHave).count();
 		if (owned > 0)
 		{
-			JCheckBox showOwned = new JCheckBox("Show " + Format.count(owned, "line") + " for items you already have");
+			JCheckBox showOwned = new JCheckBox("Show " + Format.count(owned, "item") + " already in your log");
 			showOwned.addActionListener(e ->
 			{
-				for (int i = 0; i < boxes.size(); i++)
-				{
-					if (candidates.get(i).isAlreadyHave())
-					{
-						boxes.get(i).setVisible(showOwned.isSelected());
-					}
-				}
+				ownedParts.forEach(part -> part.setVisible(showOwned.isSelected()));
 				rows.revalidate();
 				rows.repaint();
 			});
@@ -218,9 +279,10 @@ final class Dialogs
 		}
 		content.add(all, BorderLayout.SOUTH);
 
-		int result = JOptionPane.showConfirmDialog(parent, content, "Import earlier rolls",
-			JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-		if (result == JOptionPane.OK_OPTION)
+		Object[] options = {"Add ticked", "Cancel"};
+		int result = JOptionPane.showOptionDialog(parent, content, "Import earlier rolls",
+			JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
+		if (result == 0)
 		{
 			List<DrynessTracker.ImportCandidate> chosen = new ArrayList<>();
 			for (int i = 0; i < boxes.size(); i++)

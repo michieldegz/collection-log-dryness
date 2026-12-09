@@ -114,10 +114,12 @@ class PanelView
 			boolean anyHidden = hides && snapshot.entrySet().stream()
 				.anyMatch(e -> e.getValue().rolls > 0 && owned.contains(e.getKey()));
 			boolean loggedOut = store.getLoadedProfile() == null;
+			int[] gettingStarted = store.isGettingStartedDone() ? null : t.logSeenProgress();
 			SwingUtilities.invokeLater(() ->
 			{
 				shown.setHidesOwned(hides, anyHidden);
 				shown.setLoggedOut(loggedOut);
+				shown.setGettingStarted(gettingStarted);
 			});
 			rerender();
 		});

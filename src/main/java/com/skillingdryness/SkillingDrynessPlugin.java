@@ -1839,6 +1839,16 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 
 		@Override
+		public void hideGettingStarted()
+		{
+			clientThread.invoke(() ->
+			{
+				store.setGettingStartedDone();
+				refreshPanel();
+			});
+		}
+
+		@Override
 		public void importCounts()
 		{
 			if (importOpen)
@@ -1905,6 +1915,8 @@ public class SkillingDrynessPlugin extends Plugin
 								}
 							}
 							tracker.applyImports(now);
+							// The first import is the last "Getting started" step
+							store.setGettingStartedDone();
 							changed();
 							long rolls = now.stream().filter(c -> !c.isAlreadyHave())
 								.mapToLong(DrynessTracker.ImportCandidate::getCount).sum();

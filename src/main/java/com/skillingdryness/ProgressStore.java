@@ -33,6 +33,8 @@ class ProgressStore
 	private static final String IMPORTED_COUNTS_KEY = "importedCounts";
 	private static final String EXPANDED_KEY = "expanded";
 	private static final String COLLAPSED_KEY = "collapsed";
+	/** Per account: the "Getting started" steps were done (an import) or hidden. */
+	private static final String GETTING_STARTED_DONE_KEY = "gettingStartedDone";
 	/** RuneLite's chat commands plugin: the last kill count it saw per boss, lower-case. */
 	static final String CORE_KILLCOUNT_GROUP = "killcount";
 
@@ -82,7 +84,7 @@ class ProgressStore
 		return key != null && (PROGRESS_KEY.equals(key) || key.endsWith("_backup") || key.startsWith(ITEM_KEY_PREFIX)
 			|| OWNED_KEY.equals(key) || LOG_SEEN_KEY.equals(key) || EXPANDED_KEY.equals(key)
 			|| COLLAPSED_KEY.equals(key) || ACTIVITY_COUNTS_KEY.equals(key) || GAME_COUNTS_KEY.equals(key)
-			|| IMPORTED_COUNTS_KEY.equals(key) || RUN_STATE_KEY.equals(key));
+			|| IMPORTED_COUNTS_KEY.equals(key) || RUN_STATE_KEY.equals(key) || GETTING_STARTED_DONE_KEY.equals(key));
 	}
 
 	/** The raid state is read again from the saved copy on the next load (what happened while disabled wasn't seen). */
@@ -206,6 +208,22 @@ class ProgressStore
 		saveJson(IMPORTED_COUNTS_KEY, () -> gson.toJson(tracker.getImportedCounts(), COUNTS_TYPE));
 		saveJson(GAME_COUNTS_KEY, () -> gson.toJson(gameCounts, COUNTS_TYPE));
 		return true;
+	}
+
+	/** Whether this account has done (or hidden) the "Getting started" steps. */
+	boolean isGettingStartedDone()
+	{
+		return loadedProfile == null
+			|| "true".equals(configManager.getConfiguration(SkillingDrynessConfig.GROUP, loadedProfile,
+			GETTING_STARTED_DONE_KEY));
+	}
+
+	void setGettingStartedDone()
+	{
+		if (loadedProfile != null)
+		{
+			configManager.setConfiguration(SkillingDrynessConfig.GROUP, loadedProfile, GETTING_STARTED_DONE_KEY, "true");
+		}
 	}
 
 	/** The panel's expanded and collapsed nodes (not per account). */

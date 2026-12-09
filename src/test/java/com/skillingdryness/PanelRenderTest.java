@@ -212,6 +212,11 @@ public class PanelRenderTest
 		}
 
 		@Override
+		public void hideGettingStarted()
+		{
+		}
+
+		@Override
 		public void setOwned(String item, boolean owned)
 		{
 		}
