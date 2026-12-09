@@ -206,4 +206,25 @@ public class RealDataSourcesTest extends TestSupport
 		assertEquals(1, t.progressFor("Uncut onyx").rolls);
 		assertEquals(2500000, oneIn(t, "Uncut onyx", "Bag full of gems (Percy)"), 1e-3);
 	}
+
+	@Test
+	public void tarnsLairZombiesStillRollTheRareDropTable()
+	{
+		// Zombie (Tarn's Lair) shares the default Zombie rate; the level gate must include its levels (wiki drop rows)
+		DrynessTracker t = trackerUnchecked();
+		t.handleNpcKill("Zombie", 70, 1, 0, new TestLevels(), null);
+		assertEquals(1, t.progressFor("Dragon spear").rolls);
+		// The level 13 zombies have no rare drop table
+		t.handleNpcKill("Zombie", 13, 2, 0, new TestLevels(), null);
+		assertEquals(1, t.progressFor("Dragon spear").rolls);
+	}
+
+	@Test
+	public void goraksRollTheGemTable()
+	{
+		// wiki Gorak: "In most situations, goraks will always give a roll on the gem drop table"
+		DrynessTracker t = trackerUnchecked();
+		t.handleNpcKill("Gorak", 145, 1, 0, new TestLevels(), null);
+		assertEquals(4096, oneIn(t, "Shield left half", "Gorak"), 1e-6);
+	}
 }
