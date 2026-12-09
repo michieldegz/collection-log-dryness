@@ -210,8 +210,8 @@
 {"label":"Cotton","pattern":"^The (?!herb patch|flower patch).+ is now empty","requiresRecentItem":["Cotton boll"],"rolls":{"Tangleroot":{"base":56208,"skill":"FARMING"}}},
 {"label":"Giant seaweed","pattern":"^The (?!herb patch|flower patch).+ is now empty","requiresRecentItem":["Giant seaweed"],"rolls":{"Tangleroot":{"base":7500,"skill":"FARMING"}}},
 {"label":"Bittercap mushrooms","pattern":"^The (?!herb patch|flower patch).+ is now empty","requiresRecentItem":["Mushroom"],"rolls":{"Tangleroot":{"base":7500,"skill":"FARMING"}}},
-{"label":"Belladonna","pattern":"^The (?!herb patch|flower patch).+ is now empty","requiresRecentItem":["Cave nightshade"],"rolls":{"Tangleroot":{"base":8000,"skill":"FARMING"}}},
-{"label":"Grapes","pattern":"^The (?!herb patch|flower patch).+ is now empty","requiresRecentItem":["Grapes"],"rolls":{"Tangleroot":{"base":385426,"skill":"FARMING"}}},
+{"label":"Belladonna","pattern":"^The (?!herb patch|flower patch).+ is now empty","requiresRecentItem":["Nightshade"],"rolls":{"Tangleroot":{"base":8000,"skill":"FARMING"}}},
+{"menuOption":"Check-health","menuTarget":"Grape vine","label":"Grape vine","xp":"FARMING","rolls":{"Tangleroot":{"base":385426,"skill":"FARMING"}}},
 {"label":"Coral","pattern":"^The (?!herb patch|flower patch).+ is now empty","requiresRecentItem":["Elkhorn coral","Pillar coral","Umbral coral"],"rolls":{"Tangleroot":{"base":98364,"skill":"FARMING"}}}
 ]},
 {"id":"wintertodt","name":"Wintertodt","category":"Minigame","items":["Phoenix","Dragon axe","Tome of Fire (empty)","Warm gloves","Bruma torch","Pyromancer garb","Pyromancer hood","Pyromancer robe","Pyromancer boots","Burnt page"],"triggers":[

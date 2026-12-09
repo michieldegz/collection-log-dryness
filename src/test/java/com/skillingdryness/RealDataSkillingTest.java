@@ -214,19 +214,35 @@ public class RealDataSkillingTest
 	}
 
 	@Test
-	public void grapesAndCoralRollTangleRootWhenThePatchEmpties() throws Exception
+	public void grapeVineRollsTangleRootOnCheckHealthAndCoralWhenThePatchEmpties() throws Exception
 	{
 		DrynessTracker t = tracker();
+		// wiki Grape vine: Check-health is its first option, so the pet rolls there (wiki Tangleroot, Drop rates)
 		t.noteItemsGained(Collections.singletonList("Grapes"), 100);
 		t.handleMessage("The vine patch is now empty.", 110, LEVELS);
 		ItemProgress root = t.progressFor("Tangleroot");
+		assertEquals("the last pick doesn't roll", 0, root.rolls);
+		t.handleMenuClick("Check-health", "Grape vine", 11756, 120, LEVELS);
+		t.handleXpDrop("FARMING", 122, 0, 0, LEVELS);
 		assertEquals(1, root.rolls);
-		assertEquals(pet(385426), root.breakdown.get("Grapes").averageOneIn(), 1e-6);
+		assertEquals(pet(385426), root.breakdown.get("Grape vine").averageOneIn(), 1e-6);
 
 		t.noteItemsGained(Collections.singletonList("Umbral coral"), 200);
 		t.handleMessage("The coral nursery is now empty.", 210, LEVELS);
 		assertEquals(2, root.rolls);
 		assertEquals(pet(98364), root.breakdown.get("Coral").averageOneIn(), 1e-6);
 		assertNull(root.breakdown.get("Herb patch"));
+	}
+
+	@Test
+	public void belladonnaRollsTangleRootWithTheFarmedNightshade() throws Exception
+	{
+		// wiki Belladonna (15 February 2023): farmed nightshade is the untradeable "Nightshade", not Cave nightshade
+		DrynessTracker t = tracker();
+		t.noteItemsGained(Collections.singletonList("Nightshade"), 100);
+		t.handleMessage("The belladonna patch is now empty.", 110, LEVELS);
+		ItemProgress root = t.progressFor("Tangleroot");
+		assertEquals(1, root.rolls);
+		assertEquals(pet(8000), root.breakdown.get("Belladonna").averageOneIn(), 1e-6);
 	}
 }
