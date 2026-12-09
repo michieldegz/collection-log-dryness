@@ -598,6 +598,16 @@ public class Batch2FixesTest
 	}
 
 	@Test
+	public void ordinarySlayerMonstersRollTheBattlestaffs() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleNpcKill("Dust devil", 1, 12345, new TestLevels());
+		assertEquals(4000, oneIn(t, "Dust battlestaff", "Dust devil"), 1e-6);
+		t.handleNpcKill("Waterfiend", 2, 12345, new TestLevels());
+		assertEquals(3000, oneIn(t, "Mist battlestaff", "Waterfiend"), 1e-6);
+	}
+
+	@Test
 	public void defendersComeInOrder() throws Exception
 	{
 		DrynessTracker t = tracker();

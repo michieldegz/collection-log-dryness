@@ -104,4 +104,4 @@ Broken antler (Strange creature (Shadows of Custodia)), Curved bone (Strange cre
 
 - Elite and master clue items: Mimic bonus loot is not counted (rolled per Mimic kill, only with Mimics enabled) except the Ring of 3rd Age and the 3rd age pieces, which are rolled per Mimic kill. The regular casket draws are counted.
 - Fight Caves and Inferno: the pets are tracked per completion; the capes are guaranteed.
-- Location-specific drops: their rate is used inside the location's regions (38 tables), replacing the default rate there. Where a location's table has the same item at the default table's rate, the row is not repeated (79 wiki rows).
+- Location-specific drops: their rate is used inside the location's regions (38 tables), replacing the default rate there. Where a location's table has the same item at the default table's rate, the row is not repeated (80 wiki rows).

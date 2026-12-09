@@ -7681,17 +7681,6 @@
     },
     {
      "npc": "Dust devil",
-     "label": "Dust devil",
-     "rolls": {
-      "Dragon chainbody": {
-       "oneIn": 32768.0
-      }
-     },
-     "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
-    },
-    {
-     "npc": "Dust devil",
      "label": "Dust devil (Wilderness Slayer Cave)",
      "regions": [
       13469,
@@ -17139,6 +17128,20 @@
      "note": "Rates from the OSRS Wiki drop tables."
     },
     {
+     "npc": "Dust devil",
+     "label": "Dust devil",
+     "rolls": {
+      "Dragon chainbody": {
+       "oneIn": 32768.0
+      },
+      "Dust battlestaff": {
+       "oneIn": 4000.0
+      }
+     },
+     "verified": true,
+     "note": "Rates from the OSRS Wiki drop tables."
+    },
+    {
      "npc": "Earthen Nagua",
      "label": "Earthen Nagua",
      "rolls": {
@@ -18159,6 +18162,17 @@
      "rolls": {
       "Warped sceptre (uncharged)": {
        "oneIn": 320.0
+      }
+     },
+     "verified": true,
+     "note": "Rates from the OSRS Wiki drop tables."
+    },
+    {
+     "npc": "Waterfiend",
+     "label": "Waterfiend",
+     "rolls": {
+      "Mist battlestaff": {
+       "oneIn": 3000.0
       }
      },
      "verified": true,

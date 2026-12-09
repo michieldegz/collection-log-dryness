@@ -146,6 +146,7 @@ settings).
   - The Hallowed Sepulchre's Mysterious pages count as one item: shown as in your log once you have all five, and
     every coffin rolls for a page, also on floors whose page you have.
   - Wintertodt supply crates from before the rework count one roll each (they have several).
+  - The ring of wealth is only used for the rare drop table (not, e.g., the Shades of Mort'ton chests' Fine cloth).
   - The Ecumenical key's Combat Achievement boosts (1/55 to 1/40) aren't used: it's always 1/60.
   - Monsters with several level versions whose rates differ (e.g. crabs, Mogres) use the rarest version's rate.
   - Fishing Trawler's Heron chance assumes full contribution (1/2,500; as low as 1/5,000 with little contribution).

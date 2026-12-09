@@ -574,11 +574,14 @@ found = defaultdict(lambda: defaultdict(dict))
 canonical_name = {}  # (kind, lower-case name) -> first spelling seen
 all_items = list(dict.fromkeys(i for s in tracked_sections for i in section_items[s]))
 item_reasons = defaultdict(list)
+# Researched (superior) items that ordinary monsters drop too: wiki Dust devil (Dust battlestaff 1/4,000), Waterfiend
+# (Mist battlestaff 1/3,000). Only the rows of the researched monsters themselves are skipped.
+ALSO_FROM_OTHER_MONSTERS = {'Dust battlestaff', 'Mist battlestaff'}
 boss_clue_items = {i for s in tracked_sections if sections[s]['tab'] in ('Bosses', 'Clues') for i in section_items[s]}
 for item in all_items:
     # Items the researched sources roll are not generated again, so one activity never rolls twice. Boss and
     # clue items (e.g. Uncut onyx from Zalcano and from Zulrah) only skip the wiki rows of the same activity.
-    if item in covered and item not in boss_clue_items:
+    if item in covered and item not in boss_clue_items and item not in ALSO_FROM_OTHER_MONSTERS:
         continue
     seen_rows = set()
     for row in cache.get(ITEM_ALIASES.get(item, item), []):
