@@ -1760,6 +1760,9 @@ public class DrynessTracker
 		COUNT_ALIASES.put("barrows chests", "barrows chest");
 		COUNT_ALIASES.put("nightmare", "the nightmare");
 		COUNT_ALIASES.put("hallowed sepulchre", "grand hallowed coffin");
+		// The Loot Tracker's names for the run rewards
+		COUNT_ALIASES.put("fortis colosseum", "colosseum claim");
+		COUNT_ALIASES.put("doom of mokhaiotl", "delve claim");
 	}
 
 	private static final String[] RAIDS = {"Chambers of Xeric", "Theatre of Blood", "Tombs of Amascut"};

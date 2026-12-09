@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /** Replays the fixes from the minigames, bosses, clue and unusual-setup reviews against the bundled sources.json. */
@@ -466,6 +467,16 @@ public class Batch2FixesTest
 		DrynessTracker t2 = tracker();
 		t2.handleNpcKill("Revenant dragon", 1, 0, new TestLevels());
 		assertEquals(oneIn(t2, "Craw's bow (u)", "Revenant dragon"), 1 / craw.p, 1);
+	}
+
+	@Test
+	public void colosseumAndDoomLootTrackerRecordsImport() throws Exception
+	{
+		DrynessTracker t = EdgeProbeTest.real();
+		assertTrue(t.hasActivity("Fortis Colosseum"));
+		assertTrue(t.hasActivity("Doom of Mokhaiotl"));
+		assertTrue(line(importOf(t, "Fortis Colosseum", 50), "Echo crystal") != null);
+		assertTrue(line(importOf(t, "Doom of Mokhaiotl", 80), "Avernic treads") != null);
 	}
 
 	@Test

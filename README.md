@@ -140,6 +140,8 @@ settings).
   - The Hallowed Sepulchre's Mysterious pages count as one item: shown as in your log once you have all five, and
     every coffin rolls for a page, also on floors whose page you have.
   - Wintertodt supply crates from before the rework count one roll each (they have several).
+  - Pet gambles aren't counted: a fire or infernal cape for a TzRek-Jad or Jal-nib-rek chance, or Dizana's quiver
+    for another Smol heredit chance.
   - A boss kill whose loot went to someone else (a team-mate with more damage, or another player's hit on an
     ironman) can still be filled in from the kill count if the game raised it.
   - Each source's `note` field in `sources.json` says how its rate was worked out.

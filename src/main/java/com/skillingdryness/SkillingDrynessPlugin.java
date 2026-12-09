@@ -1234,6 +1234,8 @@ public class SkillingDrynessPlugin extends Plugin
 		// Raid modes are saved separately ("tombs of amascut expert mode"): one chest activity for all of them
 		// RuneLite saves "guardians of the rift" from "Amount of Rifts you have closed": not the reward searches
 		saved.remove("guardians of the rift");
+		// "doom of mokhaiotl" is the deepest delve level reached (DOM_LEVEL_HIGHSCORES): not a number of claims
+		saved.remove("doom of mokhaiotl");
 		// The thread and jewel protection counts every ToA mode together
 		runTracker.seedToaCounts(saved);
 		DrynessTracker.combineRaidModes(saved).forEach((key, n) ->
