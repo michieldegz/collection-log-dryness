@@ -148,6 +148,11 @@ settings).
     Slayer Cave its table has 1/43).
   - Frozen tears from ice warriors, ice giants, ice spiders and chilled jellies in the Ruins of Tapoyauik aren't
     counted: the wiki gives no rate for them.
+  - Desert Treasure II bosses: the tablets "become more common at an unknown rate" with kill count (the flat rate is
+    used), and in awakened fights the orb and tablet chances are 1.5-3.4% too high (they're rolled only when the
+    unique table misses).
+  - The Nightmare's Jar of Dreams uses the MVP's 5% higher chance for everyone; the Slepey tablet is guaranteed on the
+    25th Phosani's kill, which isn't used; Moons of Peril armour sacrificed at Eyatlalli (about 1/50) isn't counted.
   - Clue rates are converted from per draw to per casket.
   - Clue caskets opened on Entrana roll the rewards they can give at the normal rates; there those rewards are about
     twice as common (wiki Reward casket (easy) and (medium), Entrana tables).
