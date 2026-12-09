@@ -131,84 +131,13 @@ settings).
   (https://oldschool.runescape.wiki), whose content is licensed under CC BY-NC-SA 3.0. The generated data is in
   `src/main/resources/com/skillingdryness/sources.json`.
 
-## Limitations
+## Good to know
 
-- **Tracking starts when you install the plugin.** Earlier kills and laps are filled in from the game's counts
-  (see the panel section); use Import… or Add earlier rolls for the rest.
-- **Some sources aren't tracked:**
-  - Guaranteed raid rewards (Tombs of Amascut kits, phalanx, remnants, shrouds), and items you buy with points or currency.
-- **Some rates are approximations:**
-  - Group bosses use your share of the damage. Zalcano isn't scaled, so in a team its rates are overstated. Theatre
-    of Blood and Tombs of Amascut points are estimates. The Nightmare's extra unique roll in masses over 5 players
-    and Nex's MVP bonus aren't used.
-  - Barracuda paint is rolled at every Marlin-rank completion; the target time isn't checked.
-  - Ascension rocks, the engorged bloodwood tree, stealing valuables and goat hunting count one roll per XP drop; at
-    200m experience there are no XP drops, so they count one roll per click.
-  - Slayer: Mortimer's superior drop modifier and Konar's task locations aren't used; the level 146 Araxyte's
-    doubled boots chance isn't told apart from the level 96 one.
-  - Import and catch-up don't offer location-only drops (ancient shards, dark totems, Wilderness Slayer Cave
-    tables) or drops of one level of a monster (obsidian armour from the level 221 TzHaar-Ket): the Loot Tracker's
-    counts don't say where the kills were or which level.
-  - Catch-up from kill counts also counts kills from before an item was added to a source (e.g. pristine spider
-    silk, added to Sarachnis on 25 February 2026).
-  - Sailing: bounty-task boosted rates, mixed shoals' own tables and group-boat damage shares aren't used; Soup from
-    trawling is counted per catch (the wiki rolls it per attempt); port-task Soup uses a level-50 task's rate.
-  - The Ruins of Camdozaal's Charm of Luck (5% better chances at rare items there) isn't used: base rates are.
-  - Guardians of the Rift's abyssal pearls and intricate pouch use the rates for players who own all essence pouches
-    (1/6.9 and 1/25; slightly lower before that).
-  - The Nechryarch rolls Rune boots at the nechryael table's 1/39 everywhere (in the Catacombs and the Wilderness
-    Slayer Cave its table has 1/43).
-  - Frozen tears from ice warriors, ice giants, ice spiders and chilled jellies in the Ruins of Tapoyauik aren't
-    counted: the wiki gives no rate for them.
-  - Desert Treasure II bosses: the tablets "become more common at an unknown rate" with kill count (the flat rate is
-    used), and in awakened fights the orb and tablet chances are 1.5-3.4% too high (they're rolled only when the
-    unique table misses).
-  - Desert Treasure II vestiges come on the third success of a hidden roll; successes from before you installed the
-    plugin (the gold rings) aren't known, so the count starts from none.
-  - The Nightmare's Jar of Dreams uses the MVP's 5% higher chance for everyone; the Slepey tablet is guaranteed on the
-    25th Phosani's kill, which isn't used; Moons of Peril armour sacrificed at Eyatlalli (about 1/50) isn't counted.
-  - Tithe Farm rolls the Tangleroot once per harvest: the wiki gives the Tithe Farm chance but not the action.
-  - The Phantom Muspah's Venator shard and Ancient icon include the chance from its frozen caches, counted at the kill
-    and assuming you open every cache.
-  - Pets: shark lures make the Heron 4-6x rarer (not used); the Rock golem from rubium rocks and the Giant squirrel
-    from the Prison of Ræun and Colossal Wyrm courses aren't counted (no confirmed rate).
-  - Clue rates are converted from per draw to per casket.
-  - Clue caskets opened on Entrana roll the rewards they can give at the normal rates; there those rewards are about
-    twice as common (wiki Reward casket (easy) and (medium), Entrana tables).
-  - Beginner clue uniques need 10 hours of play time on the account (wiki Reward casket (beginner)); caskets
-    opened before that are still counted.
-  - The Hallowed Sepulchre lockpick uses the floor from the floor-completion messages (floor 5 when the plugin
-    started mid-run).
-  - Elite Mimic kills are counted at the master Mimic's rates (the two can't be told apart), and at the rates for a
-    kill on the first attempt (a kill on a later attempt has slightly lower chances, e.g. Ring of 3rd Age 1/40
-    instead of 1/38).
-  - The Hallowed Sepulchre's Mysterious pages count as one item: shown as in your log once you have all five, and
-    every coffin rolls for a page, also on floors whose page you have.
-  - Wintertodt supply crates from before the rework, and the extra supply crate for a full Pyromancer set, count one
-    roll each (they have several).
-  - Scurrius' spine goes to one player per kill, so in the public room its rate is overstated.
-  - Yama in a duo: the forgotten lockbox, oathplate shards, barrel of demonic tallow and chasm teleport scroll are up
-    to 9% more common than shown (they're on the standard table, rolled only when the unique and dossier rolls
-    miss). Under a contract other than Familiar Acquisition the standard table isn't rolled, but those fights are
-    still counted.
-  - Ancient artefacts (emblem, totem, statuette, medallion, effigy, relic) from Bounty Hunter's bounty crates aren't
-    counted: the crates have no Loot Tracker event.
-  - The Lumberjack outfit gives one piece per Temple Trekking event, but every Undead Lumberjack kill in the event
-    is counted as a roll.
-  - The Ancient pages count as one item (the log has 26 slots), and every page drop counts, duplicates included.
-  - Champion scrolls need 32 quest points (Champions' Challenge); kills before that are still counted.
-  - Shades of Mort'ton chests give better chances at the Amulet of the Damned and Fine cloth while you carry a
-    medium, hard or elite clue scroll; the base rates are used.
-  - Superior Slayer monsters' extra rolls on their regular monster's table aren't added (e.g. the Choke devil's Dust
-    battlestaff is 1/194 instead of about 1/170).
-  - The ring of wealth is only used for the rare drop table (not, e.g., the Shades of Mort'ton chests' Fine cloth).
-  - The Ecumenical key's Combat Achievement boosts (1/55 to 1/40) aren't used: it's always 1/60.
-  - Monsters with several level versions whose rates differ (e.g. crabs, Mogres) use the rarest version's rate.
-  - Fishing Trawler's Heron chance assumes full contribution (1/2,500; as low as 1/5,000 with little contribution).
-  - Pet gambles aren't counted: a fire or infernal cape for a TzRek-Jad or Jal-nib-rek chance, or Dizana's quiver
-    for another Smol heredit chance.
-  - A boss kill whose loot went to someone else (a team-mate with more damage, or another player's hit on an
-    ironman) can still be filled in from the kill count if the game raised it.
+- **Tracking starts when you install the plugin.** Use Import… (or right-click an item and Add earlier rolls) for
+  what came before.
+- **Items you buy or are guaranteed aren't tracked**, because there's nothing to be dry on.
+- **Rates come from the wiki.** A few depend on things the game doesn't show (who gets a shared drop, hidden
+  counters), so for those the plugin uses the best rate the wiki gives.
 
 ## Feedback
 
