@@ -13928,7 +13928,7 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Unique rates are the unskulled, off-task rates (wiki Revenants/Drops). Skulled they are about 1.8x as likely and on a revenant Slayer task 5x (on-task and skulled stack), so for those players this overstates how dry they are."
+     "note": "Rates from the OSRS Wiki drop tables. Base rates are the unskulled, off-task rates (wiki Revenants/Drops)."
     },
     {
      "npc": "Revenant hobgoblin",
@@ -13939,7 +13939,7 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Unique rates are the unskulled, off-task rates (wiki Revenants/Drops). Skulled they are about 1.8x as likely and on a revenant Slayer task 5x (on-task and skulled stack), so for those players this overstates how dry they are."
+     "note": "Rates from the OSRS Wiki drop tables. Base rates are the unskulled, off-task rates (wiki Revenants/Drops)."
     },
     {
      "npc": "Revenant imp",
@@ -13950,7 +13950,7 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Unique rates are the unskulled, off-task rates (wiki Revenants/Drops). Skulled they are about 1.8x as likely and on a revenant Slayer task 5x (on-task and skulled stack), so for those players this overstates how dry they are."
+     "note": "Rates from the OSRS Wiki drop tables. Base rates are the unskulled, off-task rates (wiki Revenants/Drops)."
     },
     {
      "npc": "Sergeant Grimspike",
@@ -14995,7 +14995,35 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Unique rates are the unskulled, off-task rates (wiki Revenants/Drops). Skulled they are about 1.8x as likely and on a revenant Slayer task 5x (on-task and skulled stack), so for those players this overstates how dry they are."
+     "note": "Rates from the OSRS Wiki drop tables. Base rates are the unskulled, off-task rates (wiki Revenants/Drops). On a revenants Slayer task the uniques are 5 times as likely; skulled, the uniques and artefacts are 1/0.55 as likely and the emblem 3.3 times rarer (high-risk world skulls don't count).",
+     "slayerTask": "Revenants",
+     "onTaskRolls": {
+      "Amulet of avarice": {
+       "oneIn": 3253.37
+      },
+      "Craw's bow (u)": {
+       "oneIn": 6506.75
+      },
+      "Thammaron's sceptre (u)": {
+       "oneIn": 6506.75
+      },
+      "Viggora's chainmace (u)": {
+       "oneIn": 6506.75
+      }
+     },
+     "skulledFactor": {
+      "Amulet of avarice": 0.55,
+      "Craw's bow (u)": 0.55,
+      "Thammaron's sceptre (u)": 0.55,
+      "Viggora's chainmace (u)": 0.55,
+      "Ancient totem": 0.55,
+      "Ancient crystal": 0.55,
+      "Ancient statuette": 0.55,
+      "Ancient medallion": 0.55,
+      "Ancient effigy": 0.55,
+      "Ancient relic": 0.55,
+      "Ancient emblem": 3.3
+     }
     },
     {
      "npc": "Revenant dark beast",
@@ -15042,7 +15070,35 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Unique rates are the unskulled, off-task rates (wiki Revenants/Drops). Skulled they are about 1.8x as likely and on a revenant Slayer task 5x (on-task and skulled stack), so for those players this overstates how dry they are."
+     "note": "Rates from the OSRS Wiki drop tables. Base rates are the unskulled, off-task rates (wiki Revenants/Drops). On a revenants Slayer task the uniques are 5 times as likely; skulled, the uniques and artefacts are 1/0.55 as likely and the emblem 3.3 times rarer (high-risk world skulls don't count).",
+     "slayerTask": "Revenants",
+     "onTaskRolls": {
+      "Amulet of avarice": {
+       "oneIn": 2933.37
+      },
+      "Craw's bow (u)": {
+       "oneIn": 5866.74
+      },
+      "Thammaron's sceptre (u)": {
+       "oneIn": 5866.74
+      },
+      "Viggora's chainmace (u)": {
+       "oneIn": 5866.74
+      }
+     },
+     "skulledFactor": {
+      "Amulet of avarice": 0.55,
+      "Craw's bow (u)": 0.55,
+      "Thammaron's sceptre (u)": 0.55,
+      "Viggora's chainmace (u)": 0.55,
+      "Ancient totem": 0.55,
+      "Ancient crystal": 0.55,
+      "Ancient statuette": 0.55,
+      "Ancient medallion": 0.55,
+      "Ancient effigy": 0.55,
+      "Ancient relic": 0.55,
+      "Ancient emblem": 3.3
+     }
     },
     {
      "npc": "Revenant demon",
@@ -15089,7 +15145,35 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Unique rates are the unskulled, off-task rates (wiki Revenants/Drops). Skulled they are about 1.8x as likely and on a revenant Slayer task 5x (on-task and skulled stack), so for those players this overstates how dry they are."
+     "note": "Rates from the OSRS Wiki drop tables. Base rates are the unskulled, off-task rates (wiki Revenants/Drops). On a revenants Slayer task the uniques are 5 times as likely; skulled, the uniques and artefacts are 1/0.55 as likely and the emblem 3.3 times rarer (high-risk world skulls don't count).",
+     "slayerTask": "Revenants",
+     "onTaskRolls": {
+      "Amulet of avarice": {
+       "oneIn": 3253.37
+      },
+      "Craw's bow (u)": {
+       "oneIn": 6506.75
+      },
+      "Thammaron's sceptre (u)": {
+       "oneIn": 6506.75
+      },
+      "Viggora's chainmace (u)": {
+       "oneIn": 6506.75
+      }
+     },
+     "skulledFactor": {
+      "Amulet of avarice": 0.55,
+      "Craw's bow (u)": 0.55,
+      "Thammaron's sceptre (u)": 0.55,
+      "Viggora's chainmace (u)": 0.55,
+      "Ancient totem": 0.55,
+      "Ancient crystal": 0.55,
+      "Ancient statuette": 0.55,
+      "Ancient medallion": 0.55,
+      "Ancient effigy": 0.55,
+      "Ancient relic": 0.55,
+      "Ancient emblem": 3.3
+     }
     },
     {
      "npc": "Revenant dragon",
@@ -15136,7 +15220,35 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Unique rates are the unskulled, off-task rates (wiki Revenants/Drops). Skulled they are about 1.8x as likely and on a revenant Slayer task 5x (on-task and skulled stack), so for those players this overstates how dry they are."
+     "note": "Rates from the OSRS Wiki drop tables. Base rates are the unskulled, off-task rates (wiki Revenants/Drops). On a revenants Slayer task the uniques are 5 times as likely; skulled, the uniques and artefacts are 1/0.55 as likely and the emblem 3.3 times rarer (high-risk world skulls don't count).",
+     "slayerTask": "Revenants",
+     "onTaskRolls": {
+      "Amulet of avarice": {
+       "oneIn": 2666.7
+      },
+      "Craw's bow (u)": {
+       "oneIn": 5333.4
+      },
+      "Thammaron's sceptre (u)": {
+       "oneIn": 5333.4
+      },
+      "Viggora's chainmace (u)": {
+       "oneIn": 5333.4
+      }
+     },
+     "skulledFactor": {
+      "Amulet of avarice": 0.55,
+      "Craw's bow (u)": 0.55,
+      "Thammaron's sceptre (u)": 0.55,
+      "Viggora's chainmace (u)": 0.55,
+      "Ancient totem": 0.55,
+      "Ancient crystal": 0.55,
+      "Ancient statuette": 0.55,
+      "Ancient medallion": 0.55,
+      "Ancient effigy": 0.55,
+      "Ancient relic": 0.55,
+      "Ancient emblem": 3.3
+     }
     },
     {
      "npc": "Revenant goblin",
@@ -15183,7 +15295,35 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Unique rates are the unskulled, off-task rates (wiki Revenants/Drops). Skulled they are about 1.8x as likely and on a revenant Slayer task 5x (on-task and skulled stack), so for those players this overstates how dry they are."
+     "note": "Rates from the OSRS Wiki drop tables. Base rates are the unskulled, off-task rates (wiki Revenants/Drops). On a revenants Slayer task the uniques are 5 times as likely; skulled, the uniques and artefacts are 1/0.55 as likely and the emblem 3.3 times rarer (high-risk world skulls don't count).",
+     "slayerTask": "Revenants",
+     "onTaskRolls": {
+      "Amulet of avarice": {
+       "oneIn": 9773.46
+      },
+      "Craw's bow (u)": {
+       "oneIn": 19546.91
+      },
+      "Thammaron's sceptre (u)": {
+       "oneIn": 19546.91
+      },
+      "Viggora's chainmace (u)": {
+       "oneIn": 19546.91
+      }
+     },
+     "skulledFactor": {
+      "Amulet of avarice": 0.55,
+      "Craw's bow (u)": 0.55,
+      "Thammaron's sceptre (u)": 0.55,
+      "Viggora's chainmace (u)": 0.55,
+      "Ancient totem": 0.55,
+      "Ancient crystal": 0.55,
+      "Ancient statuette": 0.55,
+      "Ancient medallion": 0.55,
+      "Ancient effigy": 0.55,
+      "Ancient relic": 0.55,
+      "Ancient emblem": 3.3
+     }
     },
     {
      "npc": "Revenant hellhound",
@@ -15230,7 +15370,35 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Unique rates are the unskulled, off-task rates (wiki Revenants/Drops). Skulled they are about 1.8x as likely and on a revenant Slayer task 5x (on-task and skulled stack), so for those players this overstates how dry they are."
+     "note": "Rates from the OSRS Wiki drop tables. Base rates are the unskulled, off-task rates (wiki Revenants/Drops). On a revenants Slayer task the uniques are 5 times as likely; skulled, the uniques and artefacts are 1/0.55 as likely and the emblem 3.3 times rarer (high-risk world skulls don't count).",
+     "slayerTask": "Revenants",
+     "onTaskRolls": {
+      "Amulet of avarice": {
+       "oneIn": 3253.37
+      },
+      "Craw's bow (u)": {
+       "oneIn": 6506.75
+      },
+      "Thammaron's sceptre (u)": {
+       "oneIn": 6506.75
+      },
+      "Viggora's chainmace (u)": {
+       "oneIn": 6506.75
+      }
+     },
+     "skulledFactor": {
+      "Amulet of avarice": 0.55,
+      "Craw's bow (u)": 0.55,
+      "Thammaron's sceptre (u)": 0.55,
+      "Viggora's chainmace (u)": 0.55,
+      "Ancient totem": 0.55,
+      "Ancient crystal": 0.55,
+      "Ancient statuette": 0.55,
+      "Ancient medallion": 0.55,
+      "Ancient effigy": 0.55,
+      "Ancient relic": 0.55,
+      "Ancient emblem": 3.3
+     }
     },
     {
      "npc": "Revenant hobgoblin",
@@ -15277,7 +15445,35 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Unique rates are the unskulled, off-task rates (wiki Revenants/Drops). Skulled they are about 1.8x as likely and on a revenant Slayer task 5x (on-task and skulled stack), so for those players this overstates how dry they are."
+     "note": "Rates from the OSRS Wiki drop tables. Base rates are the unskulled, off-task rates (wiki Revenants/Drops). On a revenants Slayer task the uniques are 5 times as likely; skulled, the uniques and artefacts are 1/0.55 as likely and the emblem 3.3 times rarer (high-risk world skulls don't count).",
+     "slayerTask": "Revenants",
+     "onTaskRolls": {
+      "Amulet of avarice": {
+       "oneIn": 4186.72
+      },
+      "Craw's bow (u)": {
+       "oneIn": 8373.44
+      },
+      "Thammaron's sceptre (u)": {
+       "oneIn": 8373.44
+      },
+      "Viggora's chainmace (u)": {
+       "oneIn": 8373.44
+      }
+     },
+     "skulledFactor": {
+      "Amulet of avarice": 0.55,
+      "Craw's bow (u)": 0.55,
+      "Thammaron's sceptre (u)": 0.55,
+      "Viggora's chainmace (u)": 0.55,
+      "Ancient totem": 0.55,
+      "Ancient crystal": 0.55,
+      "Ancient statuette": 0.55,
+      "Ancient medallion": 0.55,
+      "Ancient effigy": 0.55,
+      "Ancient relic": 0.55,
+      "Ancient emblem": 3.3
+     }
     },
     {
      "npc": "Revenant imp",
@@ -15324,7 +15520,35 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Unique rates are the unskulled, off-task rates (wiki Revenants/Drops). Skulled they are about 1.8x as likely and on a revenant Slayer task 5x (on-task and skulled stack), so for those players this overstates how dry they are."
+     "note": "Rates from the OSRS Wiki drop tables. Base rates are the unskulled, off-task rates (wiki Revenants/Drops). On a revenants Slayer task the uniques are 5 times as likely; skulled, the uniques and artefacts are 1/0.55 as likely and the emblem 3.3 times rarer (high-risk world skulls don't count).",
+     "slayerTask": "Revenants",
+     "onTaskRolls": {
+      "Amulet of avarice": {
+       "oneIn": 14666.85
+      },
+      "Craw's bow (u)": {
+       "oneIn": 29333.7
+      },
+      "Thammaron's sceptre (u)": {
+       "oneIn": 29333.7
+      },
+      "Viggora's chainmace (u)": {
+       "oneIn": 29333.7
+      }
+     },
+     "skulledFactor": {
+      "Amulet of avarice": 0.55,
+      "Craw's bow (u)": 0.55,
+      "Thammaron's sceptre (u)": 0.55,
+      "Viggora's chainmace (u)": 0.55,
+      "Ancient totem": 0.55,
+      "Ancient crystal": 0.55,
+      "Ancient statuette": 0.55,
+      "Ancient medallion": 0.55,
+      "Ancient effigy": 0.55,
+      "Ancient relic": 0.55,
+      "Ancient emblem": 3.3
+     }
     },
     {
      "npc": "Revenant knight",
@@ -15371,54 +15595,110 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Unique rates are the unskulled, off-task rates (wiki Revenants/Drops). Skulled they are about 1.8x as likely and on a revenant Slayer task 5x (on-task and skulled stack), so for those players this overstates how dry they are."
+     "note": "Rates from the OSRS Wiki drop tables. Base rates are the unskulled, off-task rates (wiki Revenants/Drops). On a revenants Slayer task the uniques are 5 times as likely; skulled, the uniques and artefacts are 1/0.55 as likely and the emblem 3.3 times rarer (high-risk world skulls don't count).",
+     "slayerTask": "Revenants",
+     "onTaskRolls": {
+      "Amulet of avarice": {
+       "oneIn": 2666.7
+      },
+      "Craw's bow (u)": {
+       "oneIn": 5333.4
+      },
+      "Thammaron's sceptre (u)": {
+       "oneIn": 5333.4
+      },
+      "Viggora's chainmace (u)": {
+       "oneIn": 5333.4
+      }
+     },
+     "skulledFactor": {
+      "Amulet of avarice": 0.55,
+      "Craw's bow (u)": 0.55,
+      "Thammaron's sceptre (u)": 0.55,
+      "Viggora's chainmace (u)": 0.55,
+      "Ancient totem": 0.55,
+      "Ancient crystal": 0.55,
+      "Ancient statuette": 0.55,
+      "Ancient medallion": 0.55,
+      "Ancient effigy": 0.55,
+      "Ancient relic": 0.55,
+      "Ancient emblem": 3.3
+     }
     },
     {
      "npc": "Revenant maledictus",
      "label": "Revenant maledictus",
      "rolls": {
       "Amulet of avarice": {
-       "oneIn": 13333.5
+       "oneIn": 6667.0
       },
       "Ancient crystal": {
-       "oneIn": 2666.67
+       "oneIn": 1333.59
       },
       "Ancient effigy": {
-       "oneIn": 8000.0
+       "oneIn": 4000.25
       },
       "Ancient emblem": {
-       "oneIn": 1333.33
+       "oneIn": 666.92
       },
       "Ancient medallion": {
-       "oneIn": 8000.0
+       "oneIn": 4000.25
       },
       "Ancient relic": {
-       "oneIn": 8000.0
+       "oneIn": 4000.25
       },
       "Ancient statuette": {
-       "oneIn": 4000.0
+       "oneIn": 2000.25
       },
       "Ancient totem": {
-       "oneIn": 2000.0
+       "oneIn": 1000.25
       },
       "Bracelet of ethereum (uncharged)": {
-       "oneIn": 6.63
+       "oneIn": 3.59
       },
       "Craw's bow (u)": {
-       "oneIn": 26667.0
+       "oneIn": 13333.75
       },
       "Revenant cave teleport": {
-       "oneIn": 10.92
+       "oneIn": 5.72
       },
       "Thammaron's sceptre (u)": {
-       "oneIn": 26667.0
+       "oneIn": 13333.75
       },
       "Viggora's chainmace (u)": {
-       "oneIn": 26667.0
+       "oneIn": 13333.75
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Unique rates are the unskulled, off-task rates (wiki Revenants/Drops). Skulled they are about 1.8x as likely and on a revenant Slayer task 5x (on-task and skulled stack), so for those players this overstates how dry they are."
+     "note": "Rates from the OSRS Wiki drop tables. Base rates are the unskulled, off-task rates (wiki Revenants/Drops). On a revenants Slayer task the uniques are 5 times as likely; skulled, the uniques and artefacts are 1/0.55 as likely and the emblem 3.3 times rarer (high-risk world skulls don't count). Two table rolls per kill for the top damager.",
+     "slayerTask": "Revenants",
+     "onTaskRolls": {
+      "Amulet of avarice": {
+       "oneIn": 1333.4
+      },
+      "Craw's bow (u)": {
+       "oneIn": 2666.75
+      },
+      "Thammaron's sceptre (u)": {
+       "oneIn": 2666.75
+      },
+      "Viggora's chainmace (u)": {
+       "oneIn": 2666.75
+      }
+     },
+     "skulledFactor": {
+      "Amulet of avarice": 0.55,
+      "Craw's bow (u)": 0.55,
+      "Thammaron's sceptre (u)": 0.55,
+      "Viggora's chainmace (u)": 0.55,
+      "Ancient totem": 0.55,
+      "Ancient crystal": 0.55,
+      "Ancient statuette": 0.55,
+      "Ancient medallion": 0.55,
+      "Ancient effigy": 0.55,
+      "Ancient relic": 0.55,
+      "Ancient emblem": 3.3
+     }
     },
     {
      "npc": "Revenant ork",
@@ -15465,7 +15745,35 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Unique rates are the unskulled, off-task rates (wiki Revenants/Drops). Skulled they are about 1.8x as likely and on a revenant Slayer task 5x (on-task and skulled stack), so for those players this overstates how dry they are."
+     "note": "Rates from the OSRS Wiki drop tables. Base rates are the unskulled, off-task rates (wiki Revenants/Drops). On a revenants Slayer task the uniques are 5 times as likely; skulled, the uniques and artefacts are 1/0.55 as likely and the emblem 3.3 times rarer (high-risk world skulls don't count).",
+     "slayerTask": "Revenants",
+     "onTaskRolls": {
+      "Amulet of avarice": {
+       "oneIn": 2933.37
+      },
+      "Craw's bow (u)": {
+       "oneIn": 5866.74
+      },
+      "Thammaron's sceptre (u)": {
+       "oneIn": 5866.74
+      },
+      "Viggora's chainmace (u)": {
+       "oneIn": 5866.74
+      }
+     },
+     "skulledFactor": {
+      "Amulet of avarice": 0.55,
+      "Craw's bow (u)": 0.55,
+      "Thammaron's sceptre (u)": 0.55,
+      "Viggora's chainmace (u)": 0.55,
+      "Ancient totem": 0.55,
+      "Ancient crystal": 0.55,
+      "Ancient statuette": 0.55,
+      "Ancient medallion": 0.55,
+      "Ancient effigy": 0.55,
+      "Ancient relic": 0.55,
+      "Ancient emblem": 3.3
+     }
     },
     {
      "npc": "Revenant pyrefiend",
@@ -15512,7 +15820,35 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Unique rates are the unskulled, off-task rates (wiki Revenants/Drops). Skulled they are about 1.8x as likely and on a revenant Slayer task 5x (on-task and skulled stack), so for those players this overstates how dry they are."
+     "note": "Rates from the OSRS Wiki drop tables. Base rates are the unskulled, off-task rates (wiki Revenants/Drops). On a revenants Slayer task the uniques are 5 times as likely; skulled, the uniques and artefacts are 1/0.55 as likely and the emblem 3.3 times rarer (high-risk world skulls don't count).",
+     "slayerTask": "Revenants",
+     "onTaskRolls": {
+      "Amulet of avarice": {
+       "oneIn": 4186.72
+      },
+      "Craw's bow (u)": {
+       "oneIn": 8373.44
+      },
+      "Thammaron's sceptre (u)": {
+       "oneIn": 8373.44
+      },
+      "Viggora's chainmace (u)": {
+       "oneIn": 8373.44
+      }
+     },
+     "skulledFactor": {
+      "Amulet of avarice": 0.55,
+      "Craw's bow (u)": 0.55,
+      "Thammaron's sceptre (u)": 0.55,
+      "Viggora's chainmace (u)": 0.55,
+      "Ancient totem": 0.55,
+      "Ancient crystal": 0.55,
+      "Ancient statuette": 0.55,
+      "Ancient medallion": 0.55,
+      "Ancient effigy": 0.55,
+      "Ancient relic": 0.55,
+      "Ancient emblem": 3.3
+     }
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",

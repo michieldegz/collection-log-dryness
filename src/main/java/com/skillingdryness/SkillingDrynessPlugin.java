@@ -45,6 +45,7 @@ import net.runelite.api.Player;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Skill;
+import net.runelite.api.SkullIcon;
 import net.runelite.api.WorldType;
 import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.ChatMessage;
@@ -456,6 +457,15 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return awakenedBoss != null && withoutThe(npc).equalsIgnoreCase(withoutThe(awakenedBoss))
 				&& client.getTickCount() - awakenedTick <= AWAKENED_WINDOW;
+		}
+
+		@Override
+		public boolean skulled()
+		{
+			Player me = client.getLocalPlayer();
+			int icon = me == null ? SkullIcon.NONE : me.getSkullIcon();
+			// wiki Revenants: the high-risk world skull doesn't count; loot keys are carried while skulled
+			return icon == SkullIcon.SKULL || (icon >= SkullIcon.LOOT_KEYS_ONE && icon <= SkullIcon.LOOT_KEYS_FIVE);
 		}
 
 		@Override
@@ -1805,6 +1815,11 @@ public class SkillingDrynessPlugin extends Plugin
 		if (npc.getId() == NpcID.ARAXXOR_DEAD && araxxorDestroyTick >= 0)
 		{
 			araxxorGoneTick = client.getTickCount();
+		}
+		if (npc.isDead())
+		{
+			// A group boss that died without loot for you: its damage isn't part of the next fight
+			runTracker.onBossLoot(npc.getName(), client.getTickCount());
 		}
 		// A dead NPC despawns after its death animation: keep it until its death has been handled
 		if (!npc.isDead())

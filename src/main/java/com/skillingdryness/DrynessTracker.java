@@ -66,6 +66,12 @@ public class DrynessTracker
 			return false;
 		}
 
+		/** Whether the player is skulled (not the high-risk world skull). */
+		default boolean skulled()
+		{
+			return false;
+		}
+
 		/** Whether the player's current Slayer task is this one (e.g. "Drakes"). */
 		default boolean onSlayerTask(String task)
 		{
@@ -1453,6 +1459,21 @@ public class DrynessTracker
 			Map<String, RollDefinition> onTask = new LinkedHashMap<>(rolls);
 			onTask.putAll(d.onTaskRolls);
 			rolls = onTask;
+		}
+		if (d.skulledFactor != null && levels.skulled())
+		{
+			Map<String, RollDefinition> skulled = new LinkedHashMap<>(rolls);
+			for (Map.Entry<String, Double> e : d.skulledFactor.entrySet())
+			{
+				RollDefinition r = rolls.get(e.getKey());
+				if (r != null && r.oneIn != null && e.getValue() > 0)
+				{
+					RollDefinition f = new RollDefinition();
+					f.oneIn = r.oneIn * e.getValue();
+					skulled.put(e.getKey(), f);
+				}
+			}
+			rolls = skulled;
 		}
 		if (d.badLuckProtection != null && d.npc != null)
 		{

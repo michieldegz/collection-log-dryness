@@ -235,11 +235,8 @@ NPC_NOTES = {
     'Vardorvis': DT2_AWAKENED,
     'Corporeal Beast': 'In groups the loot goes to the player who dealt the most damage.',
 }
-# Revenants: the wiki's main rates are unskulled and off-task (the plugin cannot see either). Skulled, the unique
-# table is rolled about 1.8x as often (1/(A*14.667) vs 1/(A*26.667)); on a revenant Slayer task 5x as often.
-REVENANT_NOTE = ('Unique rates are the unskulled, off-task rates (wiki Revenants/Drops). Skulled they are about 1.8x '
-                 'as likely and on a revenant Slayer task 5x (on-task and skulled stack), so for those players this '
-                 'overstates how dry they are.')
+# Revenants: the wiki's main rates are unskulled and off-task; the skull and task are applied per kill (below)
+REVENANT_NOTE = 'Base rates are the unskulled, off-task rates (wiki Revenants/Drops).'
 for _rev in ('cyclops', 'dark beast', 'demon', 'dragon', 'goblin', 'hellhound', 'hobgoblin', 'imp', 'knight',
              'maledictus', 'ork', 'pyrefiend'):
     NPC_NOTES['Revenant ' + _rev] = REVENANT_NOTE
@@ -1024,6 +1021,33 @@ for src in sources.values():
                                 'rolls': {'Bran': {'oneIn': 1500}}, 'verified': False,
                                 'note': 'Rates from the OSRS Wiki (Royal Titans). One roll per sacrifice that missed the '
                                 'pet (a sacrifice that gives Bran shows the pet message instead).'})
+
+# wiki Template:Revenants/Drops: on a revenants Slayer task the unique table is 5 times as likely (not on a ghosts
+# task); skulled it is 1/0.55 as likely, the artefacts too (1/(A*22) instead of 1/(A*40)), but the emblem's weight
+# drops from 6 to 1 (1/(A*22) instead of 1/(A*40/6)). The Revenant maledictus gives its top damager two rolls on the
+# revenant dragon's table (wiki Revenant maledictus).
+REVENANT_UNIQUES = ['Amulet of avarice', "Craw's bow (u)", "Thammaron's sceptre (u)", "Viggora's chainmace (u)"]
+REVENANT_ARTEFACTS = ['Ancient totem', 'Ancient crystal', 'Ancient statuette', 'Ancient medallion', 'Ancient effigy',
+                      'Ancient relic']
+if 'revenants' in sources:
+    for t in sources['revenants']['triggers']:
+        if not str(t.get('npc', '')).startswith('Revenant'):
+            continue
+        if t['npc'] == 'Revenant maledictus':
+            for item, roll in t['rolls'].items():
+                p1 = 1 / roll['oneIn']
+                roll['oneIn'] = round(1 / (1 - (1 - p1) ** 2), 2)
+        uniques = [i for i in REVENANT_UNIQUES if i in t['rolls']]
+        t['slayerTask'] = 'Revenants'
+        t['onTaskRolls'] = {i: {'oneIn': round(t['rolls'][i]['oneIn'] * 0.2, 2)} for i in uniques}
+        factor = {i: 0.55 for i in uniques + [a for a in REVENANT_ARTEFACTS if a in t['rolls']]}
+        if 'Ancient emblem' in t['rolls']:
+            factor['Ancient emblem'] = 3.3
+        t['skulledFactor'] = factor
+        t['note'] = (t.get('note', '') + ' On a revenants Slayer task the uniques are 5 times as likely; skulled, the '
+                     'uniques and artefacts are 1/0.55 as likely and the emblem 3.3 times rarer (high-risk world skulls '
+                     "don't count)." + (' Two table rolls per kill for the top damager.'
+                                         if t['npc'] == 'Revenant maledictus' else '')).strip()
 
 # Outfits given one piece per success (the wiki lists each piece at the set's chance): (pieces in order, set chance
 # 1 in, any missing piece rather than the next in order, varbit that must be set)

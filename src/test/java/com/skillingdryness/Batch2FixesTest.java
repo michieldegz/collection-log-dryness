@@ -19,6 +19,13 @@ public class Batch2FixesTest
 		final Map<Integer, Integer> varbits = new HashMap<>();
 		String task;
 		String awakened;
+		boolean skulled;
+
+		@Override
+		public boolean skulled()
+		{
+			return skulled;
+		}
 
 		@Override
 		public boolean awakened(String npc)
@@ -417,5 +424,22 @@ public class Batch2FixesTest
 		t.handleXpDrop("WOODCUTTING", 104, 0, 10874, levels);
 		t.handleXpDrop("WOODCUTTING", 108, 0, 10874, levels);
 		assertEquals(1, t.progressFor("Beaver").breakdown.get("Bloodwood tree").rolls);
+	}
+
+	@Test
+	public void revenantsUseTheSkullAndTaskRates() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		t.handleNpcKill("Revenant knight", 1, 0, levels);
+		double base = oneIn(t, "Craw's bow (u)", "Revenant knight");
+		double emblem = oneIn(t, "Ancient emblem", "Revenant knight");
+		DrynessTracker t2 = tracker();
+		levels.task = "Revenants";
+		levels.skulled = true;
+		t2.handleNpcKill("Revenant knight", 1, 0, levels);
+		assertEquals(base * 0.2 * 0.55, oneIn(t2, "Craw's bow (u)", "Revenant knight"), base * 0.01);
+		// Skulled, the emblem is rarer
+		assertEquals(emblem * 3.3, oneIn(t2, "Ancient emblem", "Revenant knight"), emblem * 0.01);
 	}
 }

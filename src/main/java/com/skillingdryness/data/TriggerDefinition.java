@@ -65,6 +65,8 @@ public class TriggerDefinition
 	 */
 	/** Desert Treasure II bosses: items 3 times as likely in the awakened fight (the unique table is 3/136). */
 	public java.util.List<String> awakenedItems;
+	/** While skulled: item -> factor on its 1-in-N (revenants: 0.55 for uniques and artefacts, 3.3 for the emblem). */
+	public java.util.Map<String, Double> skulledFactor;
 	public String slayerTask;
 	public java.util.Map<String, RollDefinition> onTaskRolls;
 
