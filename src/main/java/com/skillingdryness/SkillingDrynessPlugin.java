@@ -139,25 +139,11 @@ public class SkillingDrynessPlugin extends Plugin
 	private static final Pattern CLOG_CLUE = Pattern.compile("^(beginner|easy|medium|hard|elite|master) clues?$",
 		Pattern.CASE_INSENSITIVE);
 
-	/**
-	 * A pet message waits this many ticks for the roll it belongs to (the kill's loot can come after it): longer than
-	 * the wait for a kill counted from the game's loot report alone.
-	 */
-	private static final int PET_MESSAGE_WINDOW = 20;
-	/**
-	 * A pet's roll comes at most a tick before its message (a skilling action's XP drop is the same tick): an earlier
-	 * pet roll is another kill's (e.g. Supreme's, at the Dagannoth Kings).
-	 */
-	private static final int PET_ROLL_BEFORE_MESSAGE = 1;
-
 	private static final Pattern COLLECTION_LOG = Pattern.compile("New item added to your collection log: (.+)");
 	private static final Pattern PET_MESSAGE = Pattern.compile(
 		"You have a funny feeling like you(?:'re being followed| would have been followed)"
 			+ "|You feel something weird sneaking into your backpack");
 
-	/** A drop must show up within this many ticks of a roll to be attributed to it. */
-	private static final int ROLL_WINDOW = 5;
-	private static final int DEDUPE_WINDOW = 10;
 	/** Not "!dry": the dry-rate-tracker plugin registers that, and only one plugin can have a command. */
 	static final int[] TFA_PARTY_SLOTS = {VarbitID.TFA_CLIENT_P0, VarbitID.TFA_CLIENT_P1, VarbitID.TFA_CLIENT_P2,
 		VarbitID.TFA_CLIENT_P3, VarbitID.TFA_CLIENT_P4, VarbitID.TFA_CLIENT_P5, VarbitID.TFA_CLIENT_P6,
@@ -306,23 +292,12 @@ public class SkillingDrynessPlugin extends Plugin
 	private volatile List<PanelModel.GroupNode> lastModel = new ArrayList<>();
 	/** Set when the panel needs rebuilding; rebuilt at most once per tick. */
 	private boolean panelDirty;
-	/** Tick of a pet chat message, resolved at the end of the tick once that tick's rolls are known. */
-	private int petMessageTick = -1;
-	/** The pet message was the one for a pet already owned */
-	private boolean duplicatePet;
-	/** Pet messages on the tick of the last one */
-	private int petMessages;
-	/** Tracked item names that appeared in the inventory this tick, resolved at the end of the tick. */
-	private final List<String> inventoryGains = new ArrayList<>();
 	/** Lifetime counts seen in the game (kill-count messages, collection log headers), per NPC/event name. */
 	private Map<String, Long> gameCounts = new HashMap<>();
 	private boolean notificationStarted;
 	/** Touched on the Swing thread only. */
 	private boolean importOpen;
 	private boolean runesGainedThisTick;
-	private final List<String> pendingClogItems = new ArrayList<>();
-	/** When each waiting collection log item's message came. */
-	private final Map<String, Integer> clogSeenTick = new HashMap<>();
 	/** Glories that turned into 6-charge glories this tick (the fountain's message can come after the change). */
 	private int gloriesChargedThisTick;
 	/** Catch up from saved counts on the next logged-in tick. */
@@ -330,6 +305,20 @@ public class SkillingDrynessPlugin extends Plugin
 	/** The panel changed while it was closed. */
 	private volatile boolean panelStale = true;
 	private final RunTracker runTracker = new RunTracker();
+	private final DropAttribution drops = new DropAttribution(() -> tracker, new DropAttribution.Listener()
+	{
+		@Override
+		public void obtained(String item, int tick, boolean fromLoot)
+		{
+			SkillingDrynessPlugin.this.obtained(item, tick, fromLoot);
+		}
+
+		@Override
+		public String itemName(int itemId)
+		{
+			return SkillingDrynessPlugin.this.itemName(itemId);
+		}
+	});
 	private final KillMatcher kills = new KillMatcher(new KillMatcher.Listener()
 	{
 		@Override
@@ -341,7 +330,7 @@ public class SkillingDrynessPlugin extends Plugin
 		@Override
 		public void loot(java.util.Collection<net.runelite.client.game.ItemStack> items, int tick, int source)
 		{
-			obtainedFromLoot(items, tick, source);
+			drops.onLoot(items, tick, source);
 		}
 
 		@Override
@@ -604,11 +593,7 @@ public class SkillingDrynessPlugin extends Plugin
 		kills.clearSession();
 		runTracker.reset();
 		notificationStarted = false;
-		inventoryGains.clear();
-		pendingClogItems.clear();
-		clogSeenTick.clear();
-		petMessageTick = -1;
-		lootCopies.clear();
+		drops.clearSession();
 		lastSlayerTask = null;
 		lastSlayerTarget = -1;
 		rewardMessages = 0;
@@ -987,7 +972,9 @@ public class SkillingDrynessPlugin extends Plugin
 			currentSlayerTask();
 		}
 		processDeathsWithoutLoot();
-		resolveDrops();
+		// Pet messages and inventory gains are matched to rolls at the end of the tick, because rolls confirmed by XP
+		// drops (Rift guardian, Tangleroot) are only applied then
+		drops.resolve(client.getTickCount());
 		// At most every 3 ticks: rebuilding the tree on every roll makes the sidebar lag while skilling
 		if (panelDirty && ++ticksSincePanel >= 3)
 		{
@@ -1246,16 +1233,14 @@ public class SkillingDrynessPlugin extends Plugin
 		if (clog.find())
 		{
 			// Handled at the end of the tick, after the loot of the same tick (whose roll belongs to this drop)
-			pendingClogItems.add(clog.group(1).trim());
+			drops.onCollectionLogMessage(clog.group(1).trim());
 			return;
 		}
 
 		if (PET_MESSAGE.matcher(message).find())
 		{
-			petMessages = petMessageTick == tick ? petMessages + 1 : 1;
-			petMessageTick = tick;
 			// A pet you already have: the log gets no new item
-			duplicatePet = message.contains("would have been followed");
+			drops.onPetMessage(tick, message.contains("would have been followed"));
 			return;
 		}
 
@@ -1398,116 +1383,6 @@ public class SkillingDrynessPlugin extends Plugin
 		kills.onNpcDeath(npc.getIndex(), npc.getName(), client.getTickCount(), currentRegion(), iron >= 1 && iron <= 3);
 	}
 
-	/**
-	 * Pet messages and inventory gains are matched to rolls at the end of the tick, because rolls confirmed by XP drops
-	 * (Rift guardian, Tangleroot) are only applied then.
-	 */
-	private void resolveDrops()
-	{
-		int tick = client.getTickCount();
-		// Before the log's items are recorded below: a pet named by the log is recorded from that message
-		boolean petInLog = !duplicatePet && pendingClogItems.stream().anyMatch(tracker::isPet);
-		for (java.util.Iterator<String> it = pendingClogItems.iterator(); it.hasNext(); )
-		{
-			String item = it.next();
-			int seen = clogSeenTick.computeIfAbsent(item, k -> tick);
-			String name = tracker.canonicalName(item);
-			// A pet's or a boss drop's message comes as the boss dies; its roll when the loot appears a few ticks later
-			if (name != null && tracker.obtainedWithin(item, tick, tick - seen + DEDUPE_WINDOW))
-			{
-				// Recorded meanwhile from the loot: the same drop
-				it.remove();
-				clogSeenTick.remove(item);
-			}
-			else if (name == null || tracker.rolledRecently(name, tick, tick - seen + ROLL_WINDOW)
-				|| tick - seen >= PET_MESSAGE_WINDOW)
-			{
-				obtained(item, tick);
-				it.remove();
-				clogSeenTick.remove(item);
-			}
-		}
-		if (petMessageTick >= 0)
-		{
-			if (petInLog)
-			{
-				// The collection log names the new pet: recorded from that message
-				petMessageTick = -1;
-			}
-			else
-			{
-				// The roll can come shortly before the message, or after it when the kill's loot arrives later
-				List<String> pets = petCandidates(tick);
-				if (pets.size() == 1 || (pets.size() > 1 && pets.size() == petMessages))
-				{
-					// Two messages for the two pets one action rolled (Heron and Soup): both
-					pets.forEach(p -> obtained(p, tick));
-					petMessageTick = -1;
-				}
-				else if (tick - petMessageTick >= PET_MESSAGE_WINDOW)
-				{
-					// Not known which of several pets (or none rolled): nothing is recorded rather than a guess
-					petMessageTick = -1;
-				}
-			}
-		}
-		for (String name : inventoryGains)
-		{
-			if (tracker.rolledRecentlyBySkilling(name, tick, ROLL_WINDOW))
-			{
-				obtained(name, tick);
-			}
-		}
-		inventoryGains.clear();
-	}
-
-	/**
-	 * The pets the waiting pet message can be for. A new-pet message isn't for a pet you have, the duplicate message is:
-	 * that only chooses between several (owned isn't always known, e.g. the pets page not opened yet).
-	 */
-	private List<String> petCandidates(int tick)
-	{
-		List<String> pets = tracker.recentPets(tick, tick - petMessageTick + PET_ROLL_BEFORE_MESSAGE);
-		if (pets.size() > 1)
-		{
-			List<String> fitting = new ArrayList<>(pets);
-			fitting.removeIf(p -> tracker.isOwned(p) != duplicatePet);
-			if (!fitting.isEmpty())
-			{
-				return fitting;
-			}
-		}
-		return pets;
-	}
-
-	/** Whether a collection log message for this item is waiting for its roll (names compared as the log has them). */
-	private boolean awaitingRoll(String item)
-	{
-		String name = tracker.canonicalName(item);
-		return pendingClogItems.stream().anyMatch(i -> i.equalsIgnoreCase(item)
-			|| (name != null && name.equals(tracker.canonicalName(i))));
-	}
-
-	/** Drops whose roll was still awaited: recorded now (logout, shutdown), before saving. */
-	private void resolveWaitingDrops()
-	{
-		int tick = client.getTickCount();
-		boolean petInLog = !duplicatePet && pendingClogItems.stream().anyMatch(tracker::isPet);
-		pendingClogItems.forEach(item -> obtained(item, tick));
-		pendingClogItems.clear();
-		clogSeenTick.clear();
-		if (petMessageTick >= 0 && !petInLog)
-		{
-			// A pet message whose roll has come (the kills above were just counted)
-			List<String> pets = petCandidates(tick);
-			if (pets.size() == 1)
-			{
-				obtained(pets.get(0), tick);
-			}
-		}
-		petMessageTick = -1;
-	}
-
 	/** Kills still waiting for loot are counted now (logout, shutdown), then drops waiting for their roll. */
 	private void flushPendingDeaths()
 	{
@@ -1517,7 +1392,7 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		kills.flush(client.getTickCount());
 		// After every waiting kill is counted: their drops' and pets' rolls are in now
-		resolveWaitingDrops();
+		drops.resolveWaiting(client.getTickCount());
 	}
 
 	/** Closing RuneLite doesn't stop plugins: save what changed since the last save. */
@@ -1619,52 +1494,11 @@ public class SkillingDrynessPlugin extends Plugin
 	private static final Map<String, Set<String>> LOOT_NOT_IN_LOG = Collections.singletonMap("Chest (Moon key)",
 		new HashSet<>(Arrays.asList("Huasca seed", "Sunfire splinters")));
 
-	/** Drops from kills and Loot Tracker events are read from their actual loot. */
+	/** Drops from Loot Tracker events are read from their actual loot. */
 	private void obtainedFromLoot(java.util.Collection<net.runelite.client.game.ItemStack> items, int tick)
 	{
-		obtainedFromLoot(items, tick, EVENT_LOOT);
+		drops.onLoot(items, tick, KillMatcher.EVENT_LOOT);
 	}
-
-	/**
-	 * One kill can be reported twice (its ground loot and the game's loot report), in any order and paired with the
-	 * wrong same-name kill: a copy of an item from the other report within a short time is the same drop.
-	 */
-	private void obtainedFromLoot(java.util.Collection<net.runelite.client.game.ItemStack> items, int tick, int source)
-	{
-		if (items == null)
-		{
-			return;
-		}
-		lootCopies.values().forEach(copies -> copies.removeIf(c -> tick - c[0] > LOOT_COPY_WINDOW));
-		lootCopies.values().removeIf(List::isEmpty);
-		for (net.runelite.client.game.ItemStack stack : items)
-		{
-			String name = itemName(stack.getId());
-			if (!tracker.isTracked(name))
-			{
-				continue;
-			}
-			if (source != EVENT_LOOT)
-			{
-				List<int[]> copies = lootCopies.computeIfAbsent(name, k -> new ArrayList<>());
-				int[] other = copies.stream().filter(c -> c[1] != source).findFirst().orElse(null);
-				if (other != null)
-				{
-					copies.remove(other);
-					continue;
-				}
-				copies.add(new int[]{tick, source});
-			}
-			obtained(name, tick, true);
-		}
-	}
-
-	private static final int EVENT_LOOT = KillMatcher.EVENT_LOOT;
-
-	/** Longer than the wait for a game report alone plus The Nightmare's late ground loot. */
-	private static final int LOOT_COPY_WINDOW = 30;
-	/** Item -> {tick, source} of copies read from one kill report, waiting for the other report. */
-	private final Map<String, List<int[]>> lootCopies = new HashMap<>();
 
 	private void onRolled(List<SourceDefinition> rolled)
 	{
@@ -1777,7 +1611,7 @@ public class SkillingDrynessPlugin extends Plugin
 			// Not pets: one that reaches the inventory comes with the pet message; otherwise it was picked up.
 			if (tracker.isTracked(name) && !tracker.isPet(name))
 			{
-				inventoryGains.add(name);
+				drops.onInventoryGain(name);
 			}
 		}
 		tracker.noteItemsGained(gainedNames, tick);
@@ -1824,13 +1658,8 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		String item = text.substring(CLOG_POPUP_PREFIX.length()).trim();
 		int tick = client.getTickCount();
-		// Already recorded from the chat message, the loot or the inventory
-		if (tracker.obtainedWithin(item, tick, CLOG_POPUP_WINDOW) || awaitingRoll(item))
-		{
-			return;
-		}
-		// Like the chat message: it can come as the boss dies, before the kill's roll
-		pendingClogItems.add(item);
+		// Unless already recorded from the chat message, the loot or the inventory
+		drops.onCollectionLogPopup(item, tick, CLOG_POPUP_WINDOW);
 	}
 
 	/**
@@ -1877,7 +1706,7 @@ public class SkillingDrynessPlugin extends Plugin
 		for (Map.Entry<String, Boolean> slot : slots.entrySet())
 		{
 			// A drop still waiting for its roll is recorded by that path, not as one seen only in the log
-			changed |= tracker.updateOwned(slot.getKey(), slot.getValue(), !awaitingRoll(slot.getKey()));
+			changed |= tracker.updateOwned(slot.getKey(), slot.getValue(), !drops.awaitingRoll(slot.getKey()));
 		}
 		if (changed)
 		{
@@ -2009,18 +1838,13 @@ public class SkillingDrynessPlugin extends Plugin
 		return counts;
 	}
 
-	private void obtained(String item, int tick)
-	{
-		obtained(item, tick, false);
-	}
-
 	private void obtained(String item, int tick, boolean fromLoot)
 	{
 		String canonical = tracker.canonicalName(item);
 		ItemProgress was = canonical == null ? null : tracker.getProgress().get(canonical);
 		// Owned before the plugin saw a drop: the streak only started when tracking did
 		boolean sinceTracking = canonical != null && tracker.isOwned(canonical) && (was == null || was.obtained == 0);
-		ItemProgress before = tracker.recordObtained(item, tick, DEDUPE_WINDOW, fromLoot);
+		ItemProgress before = tracker.recordObtained(item, tick, DropAttribution.DEDUPE_WINDOW, fromLoot);
 		if (before == null)
 		{
 			return;
