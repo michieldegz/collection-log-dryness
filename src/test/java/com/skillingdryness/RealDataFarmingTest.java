@@ -243,9 +243,12 @@ public class RealDataFarmingTest
 	public void birdsEggOnTheShrineRollsTheEvilChickenOutfit() throws Exception
 	{
 		DrynessTracker t = tracker();
+		// wiki Shrine: after one Use, the eggs are offered automatically every 4 ticks, 100 Prayer XP each
 		t.handleMenuClick("Use", "Bird's egg -> Shrine", 29088, 10, LEVELS);
-		t.handleItemsRemoved(Collections.singletonList("Bird's egg"), 11, LEVELS);
-		assertEquals(1, t.progressFor("Evil chicken head").rolls);
+		t.handleXpDrop("PRAYER", 12, 0, 0, LEVELS);
+		t.handleXpDrop("PRAYER", 16, 0, 0, LEVELS);
+		t.handleXpDrop("PRAYER", 20, 0, 0, LEVELS);
+		assertEquals("one roll per egg offered", 3, t.progressFor("Evil chicken head").rolls);
 	}
 
 	/**

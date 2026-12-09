@@ -52,7 +52,7 @@
 {"pattern":"^You get some rosewood logs\\.$","label":"Rosewood logs","rolls":{"Beaver":{"base":72321,"skill":"WOODCUTTING"}}},
 {"pattern":"^You get some jatoba logs\\.$","label":"Jatoba logs","rolls":{"Beaver":{"base":264336,"skill":"WOODCUTTING"}}},
 {"label":"Bloodwood tree","rolls":{"Beaver":{"base":969283,"skill":"WOODCUTTING"}},"menuOption":"Chop","menuTarget":"Bloodwood tree","xp":"WOODCUTTING"},
-{"menuOption":"Use","menuTarget":"Shrine","objectIds":[29088],"consumes":"Bird's egg","label":"Bird's egg offering","rolls":{"Evil chicken head":{"oneIn":1200},"Evil chicken wings":{"oneIn":1200},"Evil chicken legs":{"oneIn":1200},"Evil chicken feet":{"oneIn":1200}}},
+{"menuOption":"Use","menuTarget":"Shrine","objectIds":[29088],"xp":"PRAYER","continuous":true,"label":"Bird's egg offering","rolls":{"Evil chicken head":{"oneIn":1200},"Evil chicken wings":{"oneIn":1200},"Evil chicken legs":{"oneIn":1200},"Evil chicken feet":{"oneIn":1200}}},
 {"menuOption":"Chop","menuTarget":"Engorged bloodwood tree","xp":"WOODCUTTING","label":"Engorged bloodwood tree","rolls":{"Beaver":{"base":319283,"skill":"WOODCUTTING"}},"objectIds":[10048],"continuous":true}
 ]},
 {"id":"mining","name":"Mining","category":"Skilling","items":["Rock golem"],"triggers":[
@@ -1416,6 +1416,9 @@
 {"menuOption":"Open","menuTarget":"Mystery box","consumes":"Mystery box","label":"Mystery box","rolls":{"Dragon spear":{"oneIn":5405.03},"Shield left half":{"oneIn":4053.77}}},
 {"npc":"Hill Giant","label":"Hill Giant (Wilderness)","regions":[12192,12193,12348,13112,13113],"rolls":{"Giant key":{"oneIn":64}}},
 {"npc":"Moss giant","label":"Moss giant (Wilderness)","regions":[12347,12603],"rolls":{"Mossy key":{"oneIn":100}},"slayerTask":"Moss Giants","onTaskRolls":{"Mossy key":{"oneIn":75}}},
+{"loot":"Bag full of gems (Percy)","label":"Bag full of gems (Percy)","rolls":{"Uncut onyx":{"oneIn":2500000}}},
+{"loot":"Bag full of gems (Belona)","label":"Bag full of gems (Belona)","rolls":{"Uncut onyx":{"oneIn":2500000}}},
+{"loot":"Bag full of gems (Dusuri)","label":"Bag full of gems (Dusuri)","rolls":{"Uncut onyx":{"oneIn":2500000}}},
 {"npc":"Skeleton","label":"Skeleton (level 21, 22, 25, 45)","combatLevels":[21,22,25,45],"rolls":{"Dragon spear":{"oneIn":349525.33},"Shield left half":{"oneIn":262144.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":20800.0},"Shield left half":{"oneIn":15600.0}}},
 {"npc":"Terror dog","label":"Terror dog (level 110)","combatLevels":[110],"rolls":{"Curved bone":{"oneIn":5012.5},"Long bone":{"oneIn":400.0}}},
 {"npc":"Tortured gorilla","label":"Tortured gorilla (level 141)","combatLevels":[141],"rolls":{"Dragon spear":{"oneIn":51476.49},"Shield left half":{"oneIn":38607.36}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":5972.72},"Shield left half":{"oneIn":4479.54}}},

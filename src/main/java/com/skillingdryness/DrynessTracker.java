@@ -1443,7 +1443,9 @@ public class DrynessTracker
 		// The Lava Maze, Bone Yard and Wilderness Pond giants are free-to-play (wiki: members = No)
 		"Hill Giant (Wilderness)", "Moss giant (Wilderness)",
 		// The Ruins of Camdozaal are free-to-play (wiki: members = No)
-		"Barronite deposit", "Guppy", "Cavefish", "Tetra", "Catfish", "Mind Golem", "Flawed Golem", "Body Golem"));
+		"Barronite deposit", "Guppy", "Cavefish", "Tetra", "Catfish", "Mind Golem", "Flawed Golem", "Body Golem",
+		// The Stronghold of Security's skull and sceptre pieces (wiki: monsters and pieces members = No)
+		"Minotaur", "Flesh Crawler", "Catablepon", "Ankou (Stronghold of Security)"));
 	/** Members' items on those tables: they can't drop on a free-to-play world. */
 	static final Set<String> MEMBERS_ITEMS = new HashSet<>(Arrays.asList("Long bone", "Curved bone",
 		"Giant champion scroll", "Dragon spear", "Shield left half", "Scurry", "Heron", "Imcando hammer"));

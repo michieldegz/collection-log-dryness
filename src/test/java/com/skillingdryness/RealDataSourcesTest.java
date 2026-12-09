@@ -186,4 +186,24 @@ public class RealDataSourcesTest extends TestSupport
 		assertEquals(8, oneIn(t, "Dragon shortsword", "Lost ironwood crate"), 1e-6);
 		assertEquals(1, t.progressFor("Dragon metal sheet").rolls);
 	}
+
+	@Test
+	public void strongholdOfSecurityPiecesRollOnFreeToPlayWorlds()
+	{
+		// wiki Flesh Crawler: members = No, and its free-to-play table has the Bottom of sceptre
+		DrynessTracker t = trackerUnchecked();
+		t.setMembersWorld(false);
+		t.handleNpcKill("Flesh Crawler", 1, 0, new TestLevels());
+		assertEquals(1, t.progressFor("Bottom of sceptre").rolls);
+		assertEquals("members' rare drop table items still don't", 0, t.progressFor("Dragon spear").rolls);
+	}
+
+	@Test
+	public void bagFullOfGemsRollsTheUncutOnyx()
+	{
+		DrynessTracker t = trackerUnchecked();
+		t.handleLoot("Bag full of gems (Percy)", 1, 1, new TestLevels());
+		assertEquals(1, t.progressFor("Uncut onyx").rolls);
+		assertEquals(2500000, oneIn(t, "Uncut onyx", "Bag full of gems (Percy)"), 1e-3);
+	}
 }
