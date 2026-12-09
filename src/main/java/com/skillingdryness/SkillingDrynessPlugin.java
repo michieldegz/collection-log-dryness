@@ -451,7 +451,70 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return runTracker.chances(model, client::getVarbitValue, client::getVarpValue, tracker.getOwnedItems());
 		}
+
+		@Override
+		public Map<String, Double> usualRunChances(String model)
+		{
+			// The player's usual run (settings "Earlier runs"), for raids done before the plugin saw them
+			switch (model)
+			{
+				case RunTracker.COX:
+					return RunRewards.cox(config.importCoxTeamPoints(), config.importCoxPoints(),
+						config.importCoxChallenge(), 1, -1);
+				case RunTracker.TOB:
+					return RunRewards.tob(config.importTobHard(), config.importTobTeam(), 0);
+				case RunTracker.TOA:
+					return RunRewards.toa(config.importToaLevel(), config.importToaTeam(), config.importToaPoints(), 0,
+						tracker.getOwnedItems());
+				case RunTracker.TFA:
+					return RunRewards.tfa(config.importTfaTeam(), config.importTfaShare() / 100.0,
+						tracker.getOwnedItems());
+				default:
+					return null;
+			}
+		}
+
+		@Override
+		public double usualContribution(String npc)
+		{
+			return usualShare(npc) / 100.0;
+		}
+
+		@Override
+		public int usualTeamSize(String npc)
+		{
+			return "The Nightmare".equalsIgnoreCase(npc) ? config.importNightmareTeam() : 1;
+		}
 	};
+
+	/** The player's usual share of the damage at a group boss, in percent (settings "Earlier runs"). */
+	private int usualShare(String npc)
+	{
+		switch (npc == null ? "" : npc.toLowerCase(Locale.ROOT))
+		{
+			case "the nightmare":
+				return config.importShareNightmare();
+			case "nex":
+				return config.importShareNex();
+			case "the hueycoatl":
+				return config.importShareHueycoatl();
+			case "branda the fire queen":
+			case "eldric the ice king":
+				return config.importShareRoyalTitans();
+			case "callisto":
+				return config.importShareCallisto();
+			case "venenatis":
+				return config.importShareVenenatis();
+			case "vet'ion":
+				return config.importShareVetion();
+			case "yama":
+				return config.importShareYama();
+			case "scurrius":
+				return config.importShareScurrius();
+			default:
+				return 100;
+		}
+	}
 
 	@Provides
 	SkillingDrynessConfig provideConfig(ConfigManager configManager)

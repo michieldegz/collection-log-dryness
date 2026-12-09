@@ -174,4 +174,44 @@ public class ImportCatchUpTest extends TestSupport
 		}
 		assertEquals(problems.toString(), 0, problems.size());
 	}
+
+	@Test
+	public void defaultUsualRunsAreTheRunsTheDataShows()
+	{
+		// The settings' defaults keep Import...'s rates as they were (run_sources.json "Rates shown: ...")
+		java.util.Set<String> none = new java.util.HashSet<>();
+		assertEquals(123.94, 1 / RunRewards.cox(30000, 30000, false, 1, -1).get("Dexterous prayer scroll"), 0.01);
+		assertEquals(86.45, 1 / RunRewards.tob(false, 4, 0).get("Avernic defender hilt"), 0.01);
+		assertEquals(61.74, 1 / RunRewards.toa(300, 1, 25000, 0, none).get("Osmumten's fang"), 0.01);
+		assertEquals(102, 1 / RunRewards.tfa(2, 0.5, none).get("Rondache"), 0.01);
+	}
+
+	@Test
+	public void importUsesTheUsualShareAndRun() throws Exception
+	{
+		DrynessTracker t = real();
+		DrynessTracker.Levels usual = new DrynessTracker.Levels()
+		{
+			public int level(String s) { return 80; }
+			public boolean hasMaxExperience(String s) { return false; }
+			public double usualContribution(String npc) { return "Nex".equals(npc) ? 0.25 : 1; }
+			public Map<String, Double> usualRunChances(String model)
+			{
+				return RunTracker.COX.equals(model) ? Collections.singletonMap("Twisted bow", 1.0 / 10000) : null;
+			}
+		};
+		DrynessTracker.ImportCandidate horn = null;
+		for (DrynessTracker.ImportCandidate c : t.importCandidates(Collections.singletonMap("Nex", 100L), null, "x", usual))
+		{
+			if (c.item.equals("Nihil horn")) horn = c;
+		}
+		// Nex's 1/258 at a quarter of the damage
+		assertEquals(1.0 / (258 / 0.25), horn.p, 1e-12);
+		DrynessTracker.ImportCandidate tbow = null;
+		for (DrynessTracker.ImportCandidate c : t.importCandidates(Collections.singletonMap("Chambers of Xeric", 10L), null, "x", usual))
+		{
+			if (c.item.equals("Twisted bow")) tbow = c;
+		}
+		assertEquals(1.0 / 10000, tbow.p, 1e-12);
+	}
 }

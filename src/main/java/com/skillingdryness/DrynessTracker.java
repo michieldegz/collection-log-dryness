@@ -107,6 +107,27 @@ public class DrynessTracker
 		{
 			return null;
 		}
+
+		/**
+		 * For Import...: the chances of the player's usual run of a computed model (their settings), or null for the
+		 * typical run the data shows.
+		 */
+		default Map<String, Double> usualRunChances(String model)
+		{
+			return null;
+		}
+
+		/** For Import...: the player's usual share of the damage at this group boss, 0-1. */
+		default double usualContribution(String npc)
+		{
+			return 1;
+		}
+
+		/** For Import...: the player's usual team size at this boss. */
+		default int usualTeamSize(String npc)
+		{
+			return 1;
+		}
 	}
 
 	private static final class CompiledTrigger
@@ -1979,6 +2000,25 @@ public class DrynessTracker
 			{
 				return recent && levels.hasMaxExperience(skill);
 			}
+
+			// How past runs and fights went isn't known: the player's usual ones (settings)
+			@Override
+			public Map<String, Double> computedChances(String model)
+			{
+				return levels.usualRunChances(model);
+			}
+
+			@Override
+			public double contribution(String npc)
+			{
+				return levels.usualContribution(npc);
+			}
+
+			@Override
+			public int teamSize(String npc)
+			{
+				return levels.usualTeamSize(npc);
+			}
 		};
 		// Several names can lead to one activity (Barrows, Barrows chest, barrows chests): the highest count first
 		List<Map.Entry<String, Long>> byCount = new ArrayList<>(counts.entrySet());
@@ -2031,10 +2071,18 @@ public class DrynessTracker
 						}
 					}
 				}
+				if (d.minContribution != null && d.npc != null && past.contribution(d.npc) < d.minContribution)
+				{
+					// Below the minimum share there is no roll at all (wiki Yama)
+					continue;
+				}
+				// Raids and group bosses: at the player's usual run and share; the data's typical run without them
+				Map<String, RollDefinition> usual = d.computed != null || d.contributionItems != null
+					|| d.teamSizeOneIn != null ? rollsNow(d, past) : Collections.emptyMap();
 				for (Map.Entry<String, RollDefinition> roll : d.rolls.entrySet())
 				{
 					String item = roll.getKey();
-					RollDefinition rate = roll.getValue();
+					RollDefinition rate = usual.getOrDefault(item, roll.getValue());
 					// A key chest reached through its boss's kill count: opening it after a kill is optional
 					boolean unsure = d.consumes != null && !key(trigger.label).equals(key(count.getKey()));
 					if (setItems.contains(item))

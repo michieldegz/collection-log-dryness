@@ -26,6 +26,11 @@ public interface SkillingDrynessConfig extends Config
 		position = 3)
 	String logSection = "collectionLog";
 
+	@ConfigSection(name = "Earlier runs (Import...)", description = "Your usual raid runs and share at group bosses. "
+		+ "Import... adds earlier raids and group-boss kills at these rates: how past runs went isn't known. "
+		+ "Runs while the plugin is on use what happened in them.", position = 4, closedByDefault = true)
+	String importSection = "importRuns";
+
 	@ConfigItem(
 		keyName = "showInfoBox",
 		name = "Show info boxes",
@@ -201,5 +206,273 @@ public interface SkillingDrynessConfig extends Config
 	default boolean compactMode()
 	{
 		return false;
+	}
+
+	@ConfigItem(
+		keyName = "importCoxTeamPoints",
+		name = "CoX: team points",
+		description = "Total points of your usual Chambers of Xeric raid",
+		position = 0,
+		section = importSection
+	)
+	@Range(min = 1, max = 2000000)
+	default int importCoxTeamPoints()
+	{
+		return 30000;
+	}
+
+	@ConfigItem(
+		keyName = "importCoxPoints",
+		name = "CoX: your points",
+		description = "Your own points in your usual Chambers of Xeric raid",
+		position = 1,
+		section = importSection
+	)
+	@Range(min = 1, max = 2000000)
+	default int importCoxPoints()
+	{
+		return 30000;
+	}
+
+	@ConfigItem(
+		keyName = "importCoxChallenge",
+		name = "CoX: Challenge Mode",
+		description = "Your usual Chambers of Xeric raids are Challenge Mode",
+		position = 2,
+		section = importSection
+	)
+	default boolean importCoxChallenge()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "importTobTeam",
+		name = "ToB: team size",
+		description = "Players in your usual Theatre of Blood raid",
+		position = 3,
+		section = importSection
+	)
+	@Range(min = 1, max = 5)
+	default int importTobTeam()
+	{
+		return 4;
+	}
+
+	@ConfigItem(
+		keyName = "importTobHard",
+		name = "ToB: Hard Mode",
+		description = "Your usual Theatre of Blood raids are Hard Mode",
+		position = 4,
+		section = importSection
+	)
+	default boolean importTobHard()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "importToaLevel",
+		name = "ToA: raid level",
+		description = "Raid level of your usual Tombs of Amascut raid",
+		position = 5,
+		section = importSection
+	)
+	@Range(min = 0, max = 600)
+	default int importToaLevel()
+	{
+		return 300;
+	}
+
+	@ConfigItem(
+		keyName = "importToaPoints",
+		name = "ToA: your points",
+		description = "Your points in your usual Tombs of Amascut raid (after the starting 5,000)",
+		position = 6,
+		section = importSection
+	)
+	@Range(min = 0, max = 64000)
+	default int importToaPoints()
+	{
+		return 25000;
+	}
+
+	@ConfigItem(
+		keyName = "importToaTeam",
+		name = "ToA: team size",
+		description = "Players in your usual Tombs of Amascut raid",
+		position = 7,
+		section = importSection
+	)
+	@Range(min = 1, max = 8)
+	default int importToaTeam()
+	{
+		return 1;
+	}
+
+	@ConfigItem(
+		keyName = "importTfaTeam",
+		name = "Fractured Archive: team size",
+		description = "Players in your usual Fractured Archive raid",
+		position = 8,
+		section = importSection
+	)
+	@Range(min = 1, max = 8)
+	default int importTfaTeam()
+	{
+		return 2;
+	}
+
+	@ConfigItem(
+		keyName = "importTfaShare",
+		name = "Fractured Archive: your share",
+		description = "Your usual share of the damage in the Fractured Archive",
+		position = 9,
+		section = importSection
+	)
+	@Units(Units.PERCENT)
+	@Range(min = 1, max = 100)
+	default int importTfaShare()
+	{
+		return 50;
+	}
+
+	@ConfigItem(
+		keyName = "importNightmareTeam",
+		name = "Nightmare: team size",
+		description = "Players in your usual Nightmare fight (the pet chance depends on it)",
+		position = 10,
+		section = importSection
+	)
+	@Range(min = 1, max = 80)
+	default int importNightmareTeam()
+	{
+		return 1;
+	}
+
+	@ConfigItem(
+		keyName = "importShareNightmare",
+		name = "The Nightmare: your share",
+		description = "Your usual share of the damage at The Nightmare",
+		position = 11,
+		section = importSection
+	)
+	@Units(Units.PERCENT)
+	@Range(min = 1, max = 100)
+	default int importShareNightmare()
+	{
+		return 100;
+	}
+
+	@ConfigItem(
+		keyName = "importShareNex",
+		name = "Nex: your share",
+		description = "Your usual share of the damage at Nex",
+		position = 12,
+		section = importSection
+	)
+	@Units(Units.PERCENT)
+	@Range(min = 1, max = 100)
+	default int importShareNex()
+	{
+		return 100;
+	}
+
+	@ConfigItem(
+		keyName = "importShareHueycoatl",
+		name = "The Hueycoatl: your share",
+		description = "Your usual share of the damage at The Hueycoatl",
+		position = 13,
+		section = importSection
+	)
+	@Units(Units.PERCENT)
+	@Range(min = 1, max = 100)
+	default int importShareHueycoatl()
+	{
+		return 100;
+	}
+
+	@ConfigItem(
+		keyName = "importShareRoyalTitans",
+		name = "Royal Titans: your share",
+		description = "Your usual share of the damage at Royal Titans",
+		position = 14,
+		section = importSection
+	)
+	@Units(Units.PERCENT)
+	@Range(min = 1, max = 100)
+	default int importShareRoyalTitans()
+	{
+		return 100;
+	}
+
+	@ConfigItem(
+		keyName = "importShareCallisto",
+		name = "Callisto: your share",
+		description = "Your usual share of the damage at Callisto",
+		position = 15,
+		section = importSection
+	)
+	@Units(Units.PERCENT)
+	@Range(min = 1, max = 100)
+	default int importShareCallisto()
+	{
+		return 100;
+	}
+
+	@ConfigItem(
+		keyName = "importShareVenenatis",
+		name = "Venenatis: your share",
+		description = "Your usual share of the damage at Venenatis",
+		position = 16,
+		section = importSection
+	)
+	@Units(Units.PERCENT)
+	@Range(min = 1, max = 100)
+	default int importShareVenenatis()
+	{
+		return 100;
+	}
+
+	@ConfigItem(
+		keyName = "importShareVetion",
+		name = "Vet'ion: your share",
+		description = "Your usual share of the damage at Vet'ion",
+		position = 17,
+		section = importSection
+	)
+	@Units(Units.PERCENT)
+	@Range(min = 1, max = 100)
+	default int importShareVetion()
+	{
+		return 100;
+	}
+
+	@ConfigItem(
+		keyName = "importShareYama",
+		name = "Yama: your share",
+		description = "Your usual share of the damage at Yama",
+		position = 18,
+		section = importSection
+	)
+	@Units(Units.PERCENT)
+	@Range(min = 1, max = 100)
+	default int importShareYama()
+	{
+		return 100;
+	}
+
+	@ConfigItem(
+		keyName = "importShareScurrius",
+		name = "Scurrius: your share",
+		description = "Your usual share of the damage at Scurrius",
+		position = 19,
+		section = importSection
+	)
+	@Units(Units.PERCENT)
+	@Range(min = 1, max = 100)
+	default int importShareScurrius()
+	{
+		return 100;
 	}
 }

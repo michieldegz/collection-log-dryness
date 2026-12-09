@@ -42,6 +42,11 @@ A collapsible tree in the sidebar, like the collection log's tabs:
   Archive), group-boss uniques and Scurry, Desert Treasure II quartz, on-task Slayer rates and pieces of a partly
   collected outfit. You can turn this off.
 - **Import…** does the same on request, and also reads RuneLite's Loot Tracker, without counting anything twice.
+- **Earlier runs (settings, for Import…):** how earlier raids and group-boss fights went isn't known, so Import…
+  adds them at your usual run: CoX team and own points, ToB team size and mode, ToA raid level, points and team,
+  Fractured Archive team and share, the Nightmare team size, and your usual damage share at each group boss. The
+  defaults are the typical runs the data shows (e.g. CoX 30,000 points, a ToB team of 4, ToA raid level 300 with
+  25,000 points); a share of 100% is a solo kill. Runs while the plugin is on use what happened in them.
 - **Compact panel (opt-in):** one line per item with the % on the right; the rolls and rate are in the tooltip.
 - **Collection log slots (opt-in):** turn on "Dryness on collection log slots" in the settings to see, on each
   tracked slot you don't have yet and have rolls for, how many players would have had it by now (or the x rate).
