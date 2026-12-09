@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import javax.inject.Inject;
+import javax.inject.Singleton;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.config.ConfigManager;
@@ -16,8 +17,10 @@ import net.runelite.client.config.ConfigManager;
 /**
  * Saves and loads an account's progress in its RuneScape profile: one key per item, plus the owned items, the items
  * seen in the log, the activity, imported and game counts, and the raid state. Runs on the client thread.
+ * One per plugin: the panel reads which account is loaded from the same instance the plugin loads it into.
  */
 @Slf4j
+@Singleton
 class ProgressStore
 {
 	private static final String PROGRESS_KEY = "progress";
