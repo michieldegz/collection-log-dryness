@@ -9309,8 +9309,7 @@
       6556,
       6557,
       6812,
-      6813,
-      7069
+      6813
      ],
      "rolls": {
       "Ancient shard": {
@@ -9451,8 +9450,6 @@
      "label": "Shade (Catacombs of Kourend)",
      "regions": [
       5786,
-      6300,
-      6301,
       6556,
       6557,
       6812,
@@ -19149,7 +19146,11 @@
      "npc": "Aviansie",
      "label": "Aviansie (Wilderness God Wars Dungeon)",
      "regions": [
-      12190
+      12190,
+      11933,
+      11934,
+      11677,
+      11678
      ],
      "rolls": {
       "Ecumenical key": {
@@ -19685,7 +19686,11 @@
      "npc": "Bloodveld",
      "label": "Bloodveld (Wilderness God Wars Dungeon)",
      "regions": [
-      12190
+      12190,
+      11933,
+      11934,
+      11677,
+      11678
      ],
      "rolls": {
       "Ecumenical key": {
@@ -21668,7 +21673,11 @@
      "npc": "Feral Vampyre",
      "label": "Feral Vampyre (Wilderness God Wars Dungeon)",
      "regions": [
-      12190
+      12190,
+      11933,
+      11934,
+      11677,
+      11678
      ],
      "rolls": {
       "Ecumenical key": {
@@ -21833,7 +21842,11 @@
      "npc": "Flaming pyrelord",
      "label": "Flaming pyrelord (Wilderness God Wars Dungeon)",
      "regions": [
-      12190
+      12190,
+      11933,
+      11934,
+      11677,
+      11678
      ],
      "rolls": {
       "Ecumenical key": {
@@ -22395,9 +22408,6 @@
      "npc": "Goblin",
      "label": "Goblin (God Wars Dungeon)",
      "regions": [
-      11346,
-      11347,
-      11603,
       11933
      ],
      "rolls": {
@@ -22454,7 +22464,11 @@
      "npc": "Gorak",
      "label": "Gorak (Wilderness God Wars Dungeon)",
      "regions": [
-      12190
+      12190,
+      11933,
+      11934,
+      11677,
+      11678
      ],
      "rolls": {
       "Ecumenical key": {
@@ -23276,7 +23290,11 @@
      "npc": "Icefiend",
      "label": "Icefiend (Wilderness God Wars Dungeon)",
      "regions": [
-      12190
+      12190,
+      11933,
+      11934,
+      11677,
+      11678
      ],
      "rolls": {
       "Ecumenical key": {
@@ -23304,7 +23322,11 @@
      "npc": "Imp",
      "label": "Imp (Wilderness God Wars Dungeon)",
      "regions": [
-      12190
+      12190,
+      11933,
+      11934,
+      11677,
+      11678
      ],
      "rolls": {
       "Ecumenical key": {
@@ -23949,7 +23971,11 @@
      "npc": "Knight of Saradomin",
      "label": "Knight of Saradomin (Wilderness God Wars Dungeon)",
      "regions": [
-      12190
+      12190,
+      11933,
+      11934,
+      11677,
+      11678
      ],
      "rolls": {
       "Ecumenical key": {
@@ -24169,8 +24195,7 @@
       6556,
       6557,
       6812,
-      6813,
-      7069
+      6813
      ],
      "rolls": {
       "Dark totem base": {
@@ -25259,7 +25284,11 @@
      "npc": "Ogre",
      "label": "Ogre (Wilderness God Wars Dungeon)",
      "regions": [
-      12190
+      12190,
+      11933,
+      11934,
+      11677,
+      11678
      ],
      "rolls": {
       "Ecumenical key": {
@@ -25343,7 +25372,11 @@
      "npc": "Ork",
      "label": "Ork (Wilderness God Wars Dungeon)",
      "regions": [
-      12190
+      12190,
+      11933,
+      11934,
+      11677,
+      11678
      ],
      "rolls": {
       "Ecumenical key": {
@@ -25552,7 +25585,11 @@
      "npc": "Pyrefiend",
      "label": "Pyrefiend (Wilderness God Wars Dungeon)",
      "regions": [
-      12190
+      12190,
+      11933,
+      11934,
+      11677,
+      11678
      ],
      "rolls": {
       "Ecumenical key": {
@@ -25971,8 +26008,6 @@
      "label": "Shade (Catacombs of Kourend)",
      "regions": [
       5786,
-      6300,
-      6301,
       6556,
       6557,
       6812,
@@ -26751,7 +26786,11 @@
      "npc": "Spiritual mage",
      "label": "Spiritual mage (Wilderness God Wars Dungeon)",
      "regions": [
-      12190
+      12190,
+      11933,
+      11934,
+      11677,
+      11678
      ],
      "rolls": {
       "Ecumenical key": {
@@ -26791,7 +26830,11 @@
      "npc": "Spiritual ranger",
      "label": "Spiritual ranger (Wilderness God Wars Dungeon)",
      "regions": [
-      12190
+      12190,
+      11933,
+      11934,
+      11677,
+      11678
      ],
      "rolls": {
       "Ecumenical key": {
@@ -26853,7 +26896,11 @@
      "npc": "Spiritual warrior",
      "label": "Spiritual warrior (Wilderness God Wars Dungeon)",
      "regions": [
-      12190
+      12190,
+      11933,
+      11934,
+      11677,
+      11678
      ],
      "rolls": {
       "Ecumenical key": {
@@ -27937,7 +27984,11 @@
      "npc": "Werewolf",
      "label": "Werewolf (Wilderness God Wars Dungeon)",
      "regions": [
-      12190
+      12190,
+      11933,
+      11934,
+      11677,
+      11678
      ],
      "rolls": {
       "Ecumenical key": {

@@ -290,7 +290,9 @@ RUNELITE_REGIONS = {
 # RuneLite DiscordGameEventType.DUNGEON_CATACOMBS_OF_KOUREND, plus the Giants' Den (5786): wiki Giants' Den, its giants
 # have the Catacombs drop table
 CATACOMBS_REGIONS = [6556, 6557, 6812, 6813, 5786]
-WILDERNESS_GWD_REGIONS = [12190]  # wiki LocLine spawns of every "Wilderness God Wars Dungeon" NPC (x 3008-3071)
+# wiki LocLine spawns of the Wilderness God Wars Dungeon NPCs: the spiritual creatures at x 3008-3071 (12190), the
+# god camps' monsters (pyrefiends, orks, aviansies, knights...) at x 2938-2980, y 10080-10123
+WILDERNESS_GWD_REGIONS = [12190, 11933, 11934, 11677, 11678]
 ITEM_ONLY_IN = {
     # wiki Dark totem: "dropped by monsters in the Catacombs of Kourend"
     'Dark totem base': ('Catacombs of Kourend', CATACOMBS_REGIONS, {'Skotizo'}),
@@ -606,6 +608,16 @@ for item in all_items:
                 table = {'kind': 'location', 'src': table['src'], 'variant': table['variant'],
                          'regions': list(regions), 'why': None, 'where': place}
                 variant_stats['rows gated to the only place the item drops (ITEM_ONLY_IN)'] += 1
+        elif item in ITEM_ONLY_IN and trigger[0] == 'npc' and table['kind'] == 'location' and table.get('regions'):
+            # A location table still only drops the item in that place (wiki Ecumenical key: not the God Wars
+            # Dungeon's goblins, only the Wilderness one's)
+            place, regions, exempt = ITEM_ONLY_IN[item]
+            if trigger[1] not in exempt:
+                kept = sorted(set(table['regions']) & set(regions))
+                if not kept:
+                    item_reasons[item].append('location table outside %s' % place)
+                    continue
+                table = dict(table, regions=kept)
         if item in covered and (trigger[1].lower() in covered_by[item] or
                                 (trigger[0] == 'pattern' and PATTERN_SOURCES[trigger[1]][1].lower() in covered_by[item])):
             continue
