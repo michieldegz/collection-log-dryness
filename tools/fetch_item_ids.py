@@ -2,7 +2,8 @@
 Fetches the item id of every tracked item (plus a few group icons) from the OSRS Wiki, for the panel's icons.
 
 Usage: python3 fetch_item_ids.py ../src/main/resources/com/skillingdryness/sources.json \
-           ../src/main/resources/com/skillingdryness/item_ids.json
+           ../src/main/resources/com/skillingdryness/item_ids.json \
+           [../src/main/resources/com/skillingdryness/run_sources.json ...]
 Item names in sources.json are wiki page names, so ids are looked up by page name.
 """
 import json
@@ -14,7 +15,9 @@ import urllib.request
 EXTRA = ['Reward casket (master)', 'Slayer helmet', 'Coins']  # group icons
 
 sources_path, out_path = sys.argv[1:3]
-names = sorted({i for s in json.load(open(sources_path))['sources'] for i in s['items']} | set(EXTRA))
+# Run models (raids, Barrows, ...) are in their own file: their items need icons too
+names = sorted({i for path in [sources_path] + sys.argv[3:] for s in json.load(open(path))['sources'] for i in s['items']}
+               | set(EXTRA))
 try:
     ids = json.load(open(out_path))
 except FileNotFoundError:

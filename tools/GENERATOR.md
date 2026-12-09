@@ -41,8 +41,8 @@ python3 validate.py
 - **Triggers from wiki rows:** combat rows become `npc` triggers. Chests, caskets and rewards become `loot` triggers
   (`LOOT_EVENTS`, `CASKETS`). Chest bosses without an NPC loot event become kill-count `pattern` triggers
   (`PATTERN_SOURCES`: Gauntlet, Corrupted Gauntlet, Fight Caves, Inferno, Grotesque Guardians). Lair chests without
-  a Loot Tracker event (`CHEST_TO_NPC`: Obor, Bryophyta) are rolled on the boss's npc trigger, once per kill; an item
-  on both the kill table and the chest table gets 1 − (1 − p_kill)(1 − p_chest).
+  a Loot Tracker event (Obor, Bryophyta) are rolled per opening (`LAIR_CHESTS`): an Open click on the chest object
+  confirmed by the key leaving the inventory.
   Several rows of one table add up (quantity variants of the same roll), except identical combat rows (same rate and
   quantity: one per NPC version), which count once. Guaranteed drops (chance ≥ 0.999) are not rolled.
 - **NPC names** are merged case-insensitively (the plugin matches them that way), so `Moss giant` and

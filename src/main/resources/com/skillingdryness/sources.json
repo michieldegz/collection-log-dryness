@@ -2869,7 +2869,7 @@
      "label": "Bittercap mushrooms",
      "pattern": "^The (?!herb patch|flower patch).+ is now empty",
      "requiresRecentItem": [
-      "Bittercap mushroom"
+      "Mushroom"
      ],
      "rolls": {
       "Tangleroot": {
@@ -3000,7 +3000,7 @@
     },
     {
      "loot": "Supply crate (Wintertodt)",
-     "label": "Extra supply crate",
+     "label": "Supply crate (Wintertodt)",
      "rolls": {
       "Dragon axe": {
        "oneIn": 10000
@@ -8713,7 +8713,7 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Royal Titans (wiki rates assume one player; in a duo loot quantities and unique chances scale with contribution, the pet and clues do not). Counted when you loot the Fire Queen: Loot makes two rolls on her table. Sacrifice doubles the pet chance (1/1,500, not modelled); Take pages still rolls the pet. Rates shown are for doing all the damage: Fire element staff crown, Mystic vigour prayer scroll scale with your share of the damage on the boss.",
+     "note": "Rates from the OSRS Wiki drop tables. Royal Titans (wiki rates assume one player; in a duo loot quantities and unique chances scale with contribution, the pet and clues do not). Counted when you loot the Fire Queen: Loot makes two rolls on her table. Sacrifice doubles the pet chance (1/1,500, its own trigger); Take pages rolls only the pet. Rates shown are for doing all the damage: Fire element staff crown, Mystic vigour prayer scroll scale with your share of the damage on the boss.",
      "contributionItems": [
       "Fire element staff crown",
       "Mystic vigour prayer scroll"
@@ -8740,7 +8740,7 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Royal Titans (wiki rates assume one player; in a duo loot quantities and unique chances scale with contribution, the pet and clues do not). Counted when you loot the Ice King: Loot makes two rolls on his table. Sacrifice doubles the pet chance (1/1,500, not modelled); Take pages still rolls the pet. Rates shown are for doing all the damage: Ice element staff crown, Deadeye prayer scroll scale with your share of the damage on the boss.",
+     "note": "Rates from the OSRS Wiki drop tables. Royal Titans (wiki rates assume one player; in a duo loot quantities and unique chances scale with contribution, the pet and clues do not). Counted when you loot the Ice King: Loot makes two rolls on his table. Sacrifice doubles the pet chance (1/1,500, its own trigger); Take pages rolls only the pet. Rates shown are for doing all the damage: Ice element staff crown, Deadeye prayer scroll scale with your share of the damage on the boss.",
      "contributionItems": [
       "Ice element staff crown",
       "Deadeye prayer scroll"

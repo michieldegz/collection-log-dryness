@@ -181,12 +181,6 @@ PATTERN_SOURCES = {
         "The loot NPC is Dusk, not 'Grotesque Guardians', so the kill-count message is used. "
         "RuneLite test: 'Your Grotesque Guardians kill count is: 179.'."),
 }
-# Boss lair chests with no Loot Tracker event: the chest is opened once after each kill, so its rolls are counted on
-# the boss's npc trigger (one kill = one kill roll + one chest roll). An item on both the boss's own table and the
-# chest table (Giant key, Mossy key: 1/16 each) gets the combined chance 1 - (1 - p_kill)(1 - p_chest). Before the
-# audit the chest was a separate kill-count pattern trigger next to the npc trigger, which double-counted the
-# per-kill event and was unverified.
-CHEST_TO_NPC = {"Chest (Obor's lair)": 'Obor', "Chest (Bryophyta's lair)": 'Bryophyta'}
 # Lair chests are counted per opening: an "Open" click on the chest object, confirmed by the key leaving the
 # inventory (the chest is opened with the key, once per kill). Object ids from the wiki infobox (closed chest).
 LAIR_CHESTS = {
@@ -251,12 +245,12 @@ SHARED_LOOT = {
                      'size at the start): the 1/800 used here is the solo rate.',
     'Eldric the Ice King': 'Royal Titans (wiki rates assume one player; in a duo loot quantities and unique chances '
                            'scale with contribution, the pet and clues do not). Counted when you loot the Ice King: '
-                           'Loot makes two rolls on his table. Sacrifice doubles the pet chance (1/1,500, not '
-                           'modelled); Take pages still rolls the pet.',
+                           'Loot makes two rolls on his table. Sacrifice doubles the pet chance (1/1,500, its own '
+                           'trigger); Take pages rolls only the pet.',
     'Branda the Fire Queen': 'Royal Titans (wiki rates assume one player; in a duo loot quantities and unique '
                              'chances scale with contribution, the pet and clues do not). Counted when you loot the '
                              'Fire Queen: Loot makes two rolls on her table. Sacrifice doubles the pet chance (1/1,500, '
-                             'not modelled); Take pages still rolls the pet.',
+                             'its own trigger); Take pages rolls only the pet.',
     'The Hueycoatl': 'Group boss. Each player rolls their own uniques (1/18 unique table) and the pet (1/400), both '
                      'scaled by personal contribution: these are the full-contribution rates, so in a group your '
                      'chance per kill is lower.',
@@ -1100,7 +1094,7 @@ for src in sources.values():
 # counted as one.
 if 'wintertodt' in sources:
     sources['wintertodt']['triggers'].append({
-        'loot': 'Supply crate (Wintertodt)', 'label': 'Extra supply crate', 'rolls': {'Dragon axe': {'oneIn': 10000}},
+        'loot': 'Supply crate (Wintertodt)', 'label': 'Supply crate (Wintertodt)', 'rolls': {'Dragon axe': {'oneIn': 10000}},
         'verified': False, 'note': 'Rates from the OSRS Wiki (Extra supply crate). One roll per crate; the crate for '
         'a full Pyromancer set has 5 rolls and is counted as one.'})
 

@@ -2865,7 +2865,7 @@
      "label": "Bittercap mushrooms",
      "pattern": "^The (?!herb patch|flower patch).+ is now empty",
      "requiresRecentItem": [
-      "Bittercap mushroom"
+      "Mushroom"
      ],
      "rolls": {
       "Tangleroot": {
