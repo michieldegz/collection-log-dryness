@@ -644,6 +644,19 @@ public class Batch2FixesTest
 	}
 
 	@Test
+	public void ringOfWealthForCombinedTablesAndLocationTables() throws Exception
+	{
+		TestLevels levels = new TestLevels();
+		levels.ring = true;
+		DrynessTracker t = tracker();
+		t.handleNpcKill("Brutal black dragon", 1, 0, levels);
+		assertEquals(417.0, oneIn(t, "Dragon spear", "Brutal black dragon"), 1);
+		DrynessTracker t2 = tracker();
+		t2.handleNpcKill("Skeleton", 1, 6043, levels);
+		assertEquals(3333.93, oneIn(t2, "Shield left half", "Skeleton (Shayzien Crypts)"), 1);
+	}
+
+	@Test
 	public void defendersComeInOrder() throws Exception
 	{
 		DrynessTracker t = tracker();

@@ -149,6 +149,7 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | E59 | Giants | Kill a hill giant in the Wilderness, and a moss giant in the Giants' Den | Giant key 1/64 in the Wilderness; Den giants also roll ancient shards and dark totems |
 | E60 | Defenders | Kill Warriors' Guild rooftop cyclopes with only a rune defender in your log | Only the Rune defender rolls (1/50), no Bronze rolls |
 | E61 | Chompy chick | Hunt chompies without the elite Western Provinces diary | No Chompy chick rolls; with the diary, 1/500 |
+| E62 | Frozen tear | Kill blue dragons in Taverley Dungeon, then in the Ruins of Tapoyauik | No Frozen tear rolls in Taverley; one per kill in the Ruins |
 
 ## Found in testing
 

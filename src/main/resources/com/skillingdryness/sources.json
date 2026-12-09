@@ -19197,7 +19197,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Armoured zombie (Zemouregal's Fort)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Armoured zombie (Zemouregal's Fort)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 41600.0
+      },
+      "Shield left half": {
+       "oneIn": 31200.0
+      }
+     }
     },
     {
      "npc": "Armoured zombie",
@@ -19218,7 +19226,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Armoured zombie (Zemouregal's Base)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Armoured zombie (Zemouregal's Base)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 41600.0
+      },
+      "Shield left half": {
+       "oneIn": 31200.0
+      }
+     }
     },
     {
      "npc": "Arrg",
@@ -19965,6 +19981,9 @@
      "verified": true,
      "note": "Rates from the OSRS Wiki drop tables.",
      "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 417.0
+      },
       "Shield left half": {
        "oneIn": 1682.22
       }
@@ -20873,7 +20892,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Cyclops (Ardougne Zoo)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Cyclops (Ardougne Zoo)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 13866.67
+      },
+      "Shield left half": {
+       "oneIn": 10400.0
+      }
+     }
     },
     {
      "npc": "Cyclops",
@@ -22491,7 +22518,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Giant skeleton (Shadow Dungeon)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Giant skeleton (Shadow Dungeon)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 20800.0
+      },
+      "Shield left half": {
+       "oneIn": 15600.0
+      }
+     }
     },
     {
      "npc": "Giant skeleton",
@@ -22508,7 +22543,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Giant skeleton (Tarn's Lair)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Giant skeleton (Tarn's Lair)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 20800.0
+      },
+      "Shield left half": {
+       "oneIn": 15600.0
+      }
+     }
     },
     {
      "npc": "Glod",
@@ -22894,7 +22937,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Guard (Prifddinas)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Guard (Prifddinas)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 8320.0
+      },
+      "Shield left half": {
+       "oneIn": 6240.0
+      }
+     }
     },
     {
      "npc": "Guardian Drake",
@@ -25050,7 +25101,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Mummy (Ancient Pyramid)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Mummy (Ancient Pyramid)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 83362.5
+      },
+      "Shield left half": {
+       "oneIn": 62521.88
+      }
+     }
     },
     {
      "npc": "Mutated Bloodveld",
@@ -26378,7 +26437,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Skeleton (Shayzien Crypts)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Skeleton (Shayzien Crypts)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 4445.24
+      },
+      "Shield left half": {
+       "oneIn": 3333.93
+      }
+     }
     },
     {
      "npc": "Skeleton",
@@ -26430,7 +26497,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Skeleton (Lucien's camp)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Skeleton (Lucien's camp)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 4445.24
+      },
+      "Shield left half": {
+       "oneIn": 3333.93
+      }
+     }
     },
     {
      "npc": "Skeleton Mage",
@@ -26699,7 +26774,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Soldier (Burthorpe)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Soldier (Burthorpe)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 20800.0
+      },
+      "Shield left half": {
+       "oneIn": 15600.0
+      }
+     }
     },
     {
      "npc": "Sorebones",
@@ -27996,7 +28079,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Warrior (Rellekka)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Warrior (Rellekka)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 41600.0
+      },
+      "Shield left half": {
+       "oneIn": 31200.0
+      }
+     }
     },
     {
      "npc": "Water elemental",
@@ -28232,7 +28323,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Zombie (Shayzien Crypts)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Zombie (Shayzien Crypts)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 4445.24
+      },
+      "Shield left half": {
+       "oneIn": 3333.93
+      }
+     }
     },
     {
      "npc": "Zombie",
@@ -28252,7 +28351,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Zombie (Stronghold of Security)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Zombie (Stronghold of Security)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 16250.0
+      },
+      "Shield left half": {
+       "oneIn": 12187.5
+      }
+     }
     },
     {
      "npc": "Zombie",
@@ -28275,7 +28382,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Zombie (Sepulchre of Death)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Zombie (Sepulchre of Death)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 5942.86
+      },
+      "Shield left half": {
+       "oneIn": 4457.14
+      }
+     }
     },
     {
      "npc": "Zombie pirate",
@@ -28292,7 +28407,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Zombie pirate (Braindeath Island)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Zombie pirate (Braindeath Island)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 41600.0
+      },
+      "Shield left half": {
+       "oneIn": 31200.0
+      }
+     }
     },
     {
      "npc": "Zombie pirate",
@@ -28311,7 +28434,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Zombie pirate (Harmony Island)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Zombie pirate (Harmony Island)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles.",
+     "ringOfWealthRolls": {
+      "Dragon spear": {
+       "oneIn": 41600.0
+      },
+      "Shield left half": {
+       "oneIn": 31200.0
+      }
+     }
     },
     {
      "npc": "Zombie swab",

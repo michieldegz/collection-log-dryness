@@ -14,6 +14,7 @@ If location data is missing for some NPC pages, the list is written to <location
 fetch_locations.py and run gen_all.py again. See tools/GENERATOR.md.
 """
 import json
+import math
 import os
 import re
 import sys
@@ -1113,15 +1114,27 @@ for src in sources.values():
         ring = {}
         for item in sorted(RARE_DROP_TABLE_ITEMS & set(t['rolls'])):
             roll = t['rolls'][item]
+            if not roll.get('oneIn'):
+                continue
+            # The dropper's rows: by NPC, or a location table's own page ("Skeleton (Shayzien Crypts)")
+            rows = []
             for row in cache.get(item, []):
-                if split_source(row.get('Dropped from') or '')[0] != t['npc'] or not row.get('Alt Rarity'):
-                    continue
-                p, _ = parse_rarity(row.get('Rarity'))
-                alt, _ = parse_rarity(row.get('Alt Rarity'))
-                n = row_rolls(row)
-                # Monsters that roll the table several times (Zulrah: 2): the chance per kill, like the base rate
-                if p and alt and roll.get('oneIn') and abs(per_kill(p, n) - roll['oneIn']) < 0.01 * roll['oneIn']:
-                    ring[item] = {'oneIn': round(per_kill(alt, n), 2)}
+                src_name = row.get('Dropped from') or ''
+                if split_source(src_name)[0] == t['npc'] or src_name.lower() == str(t.get('label', '')).lower():
+                    p, _ = parse_rarity(row.get('Rarity'))
+                    if p:
+                        alt, _ = parse_rarity(row.get('Alt Rarity')) if row.get('Alt Rarity') else (None, None)
+                        rows.append((p, alt, row_rolls(row)))
+            if not any(alt for _, alt, _ in rows):
+                continue
+            # One row (Zulrah: two rolls of it) or several combined (Brutal black dragon: its own table and the rare
+            # drop table's): the chance per kill, like the base rate; the ring changes the rows that have a ring rate
+            candidates = [[r] for r in rows if r[1]] + [rows]
+            for chosen in candidates:
+                base = 1 - math.prod((1 - p) ** n for p, _, n in chosen)
+                if abs(1 / base - roll['oneIn']) < 0.01 * roll['oneIn']:
+                    with_ring = 1 - math.prod((1 - (alt or p)) ** n for p, alt, n in chosen)
+                    ring[item] = {'oneIn': round(1 / with_ring, 2)}
                     break
         if ring:
             t['ringOfWealthRolls'] = ring
