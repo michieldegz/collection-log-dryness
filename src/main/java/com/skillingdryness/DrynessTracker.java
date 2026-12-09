@@ -976,10 +976,11 @@ public class DrynessTracker
 	private int lastGain(TriggerDefinition d, int tick)
 	{
 		int best = Integer.MIN_VALUE;
+		int window = d.recentItemWindow != null ? d.recentItemWindow : RECENT_ITEM_WINDOW;
 		for (String item : d.requiresRecentItem)
 		{
 			Integer at = recentGains.get(key(item));
-			if (at != null && tick - at <= RECENT_ITEM_WINDOW)
+			if (at != null && tick - at <= window)
 			{
 				best = Math.max(best, at);
 			}
@@ -1801,8 +1802,14 @@ public class DrynessTracker
 		// Bosses always drop loot and some have several forms that each die, so they only count through loot. Ordinary
 		// monsters on a boss page (e.g. jellies for Skotizo's ancient shard) still count kills without loot.
 		boolean bossOnly = bossPageNpcs.contains(k) && !otherPageNpcs.contains(k);
-		return !bossNpcs.contains(k) && !bossOnly;
+		// Sea creatures leave a corpse that is netted up to two minutes later (wiki Boat combat): the loot report then
+		// is the kill, so the death alone mustn't count it too
+		return !bossNpcs.contains(k) && !bossOnly && !SEA_CREATURES.contains(k);
 	}
+
+	private static final Set<String> SEA_CREATURES = new HashSet<>(Arrays.asList("pygmy kraken", "spined kraken",
+		"armoured kraken", "vampyre kraken", "veiled kraken", "great white shark", "orca", "narwhal", "dolphin",
+		"butterfly ray", "eagle ray", "manta ray", "stingray", "albatross"));
 
 	/**
 	 * Bosses whose names differ from their collection log page, and bodyguards that always drop bones: a death

@@ -584,6 +584,9 @@ for item in all_items:
             seen_rows.add(ident)
         if (item, row.get('Dropped from'), str(row.get('Drop Quantity'))) in EXCLUDED_ROWS:
             continue
+        if 'port reward bag#port ' in (row.get('Dropped from') or '').lower():
+            # Rewards of one port's bags only: the Loot Tracker names every port's bags the same ("(port)" stripped)
+            continue
         p, why = parse_rarity(row.get('Rarity'))
         if p is None:
             item_reasons[item].append(why)

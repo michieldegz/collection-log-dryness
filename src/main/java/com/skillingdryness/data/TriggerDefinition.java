@@ -99,6 +99,8 @@ public class TriggerDefinition
 	 * for "The allotment is now empty." (Strawberry, Potato, ...), whose chance differs per crop.
 	 */
 	public java.util.List<String> requiresRecentItem;
+	/** For {@link #requiresRecentItem}: how many ticks back the item may have come (default 100, a crop harvest). */
+	public Integer recentItemWindow;
 	/** Menu option, or several separated by "|", e.g. "Pick|Harvest". */
 	public String menuOption;
 	public String menuTarget;

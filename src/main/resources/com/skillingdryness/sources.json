@@ -4627,7 +4627,8 @@
       }
      },
      "verified": true,
-     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Small shipwreck 1/800,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Small salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table."
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Small shipwreck 1/800,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Small salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table.",
+     "recentItemWindow": 5
     },
     {
      "pattern": "^You reel in some salvage",
@@ -4641,7 +4642,8 @@
       }
      },
      "verified": true,
-     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Fisherman's shipwreck 1/500,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Fishy salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table."
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Fisherman's shipwreck 1/500,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Fishy salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table.",
+     "recentItemWindow": 5
     },
     {
      "pattern": "^You reel in some salvage",
@@ -4655,7 +4657,8 @@
       }
      },
      "verified": true,
-     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Barracuda shipwreck 1/300,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Barracuda salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table."
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Barracuda shipwreck 1/300,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Barracuda salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table.",
+     "recentItemWindow": 5
     },
     {
      "pattern": "^You reel in some salvage",
@@ -4669,7 +4672,8 @@
       }
      },
      "verified": true,
-     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Large shipwreck 1/280,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Large salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table."
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Large shipwreck 1/280,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Large salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table.",
+     "recentItemWindow": 5
     },
     {
      "pattern": "^You reel in some salvage",
@@ -4683,7 +4687,8 @@
       }
      },
      "verified": true,
-     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Pirate shipwreck 1/275,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Plundered salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table."
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Pirate shipwreck 1/275,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Plundered salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table.",
+     "recentItemWindow": 5
     },
     {
      "pattern": "^You reel in some salvage",
@@ -4697,7 +4702,8 @@
       }
      },
      "verified": true,
-     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Mercenary shipwreck 1/260,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Martial salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table."
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Mercenary shipwreck 1/260,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Martial salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table.",
+     "recentItemWindow": 5
     },
     {
      "pattern": "^You reel in some salvage",
@@ -4711,7 +4717,8 @@
       }
      },
      "verified": true,
-     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Fremennik shipwreck 1/230,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Fremennik salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table."
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Fremennik shipwreck 1/230,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Fremennik salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table.",
+     "recentItemWindow": 5
     },
     {
      "pattern": "^You reel in some salvage",
@@ -4725,7 +4732,8 @@
       }
      },
      "verified": true,
-     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Merchant shipwreck 1/160,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Opulent salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table."
+     "note": "Soup is rolled when you collect salvage from a shipwreck yourself (wiki 'Soup': Merchant shipwreck 1/160,000). 'You reel in some salvage.' is the message for your own catch (seen in-game); your crew's catches ('You gain some experience by watching your crew work.') don't roll and don't print it. The wreck is told by the salvage that enters the inventory (Opulent salvage); wreck-to-salvage pairing from the wiki 'Shipwreck salvaging' table.",
+     "recentItemWindow": 5
     },
     {
      "npc": "Veiled kraken",
@@ -10037,21 +10045,9 @@
     "Serpentine visage",
     "Tanzanite fang",
     "Zul-andra teleport",
-    "Uncut onyx",
-    "Zulrah's scales"
+    "Uncut onyx"
    ],
    "triggers": [
-    {
-     "loot": "Huge port reward bag",
-     "label": "Huge port reward bag",
-     "rolls": {
-      "Zulrah's scales": {
-       "oneIn": 75.0
-      }
-     },
-     "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
-    },
     {
      "npc": "Zulrah",
      "label": "Zulrah",

@@ -126,6 +126,8 @@ settings).
   - Barracuda paint is rolled at every Marlin-rank completion; the target time isn't checked.
   - Ascension rocks, the engorged bloodwood tree, stealing valuables and goat hunting count one roll per XP drop; at
     200m experience there are no XP drops, so they count one roll per click.
+  - Sailing: bounty-task boosted rates, mixed shoals' own tables and group-boat damage shares aren't used; Soup from
+    trawling is counted per catch (the wiki rolls it per attempt); port-task Soup uses a level-50 task's rate.
   - Clue rates are converted from per draw to per casket.
   - The Hallowed Sepulchre lockpick uses the floor from the floor-completion messages (floor 5 when the plugin
     started mid-run).
