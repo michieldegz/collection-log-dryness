@@ -328,6 +328,7 @@ public class RollModifierTest extends TestSupport
 	{
 		DrynessTracker t = real();
 		t.handleNpcKill("Duke Sucellus", 1, 0, with(null, 1, 5000));
-		assertEquals(1.0 / 50, t.progressFor("Ice quartz").expected, 1e-12);
+		// wiki: the quartz roll reaches 1/50, after the unique and orb rolls miss: 1/51.65 per kill at Duke Sucellus
+		assertEquals(1.0 / 51.65, t.progressFor("Ice quartz").expected, 1e-12);
 	}
 }

@@ -59,8 +59,9 @@ final class RunRewards
 		{
 			for (String item : BROTHER_ITEMS.getOrDefault(brother, java.util.Collections.emptyList()))
 			{
-				// Each roll that hits the unique table picks one of the 4N pieces of the killed brothers
-				chances.put(item, atLeastOnce(unique / (4.0 * n), rolls));
+				// Each roll that hits the unique table picks one of the 4N pieces of the killed brothers, never one
+				// already chosen in this chest (4N >= 1 + N, so the pieces never run out): rolls x P(N) / 4N
+				chances.put(item, rolls * unique / (4.0 * n));
 			}
 		}
 		int rackSlots = Math.max(0, Math.min(potential, 1005) - 880);

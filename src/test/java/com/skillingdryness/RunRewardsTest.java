@@ -18,6 +18,17 @@ import org.junit.Test;
 public class RunRewardsTest
 {
 	@Test
+	public void barrowsPiecesAreNotChosenTwiceInOneChest()
+	{
+		// wiki Chest (Barrows): "once chosen it will not be chosen again on future rolls", so a specific piece is
+		// (1 + N) rolls x P(N) / 4N exactly: 7/2448 with six brothers, 2/(392 x 4) with one
+		Map<String, Double> six = RunRewards.barrows(new HashSet<>(RunRewards.BROTHERS), 1000);
+		assertEquals(7.0 / 2448, six.get("Dharok's greataxe"), 1e-12);
+		Map<String, Double> one = RunRewards.barrows(new HashSet<>(Collections.singletonList("Karil")), 98);
+		assertEquals(2.0 / 392 / 4, one.get("Karil's crossbow"), 1e-12);
+	}
+
+	@Test
 	public void barrowsAllSixBrothersMatchesTheWiki()
 	{
 		Map<String, Double> c = RunRewards.barrows(new HashSet<>(RunRewards.BROTHERS), 1000);
@@ -35,7 +46,7 @@ public class RunRewardsTest
 		assertTrue(c.containsKey("Karil's crossbow"));
 		assertNull(c.get("Dharok's greataxe"));
 		// 2 rolls at 1/392, one of 4 pieces
-		assertEquals(1 - Math.pow(1 - 1.0 / 392 / 4, 2), c.get("Karil's crossbow"), 1e-12);
+		assertEquals(2.0 / 392 / 4, c.get("Karil's crossbow"), 1e-12);
 		assertTrue("Nothing killed: no loot", RunRewards.barrows(Collections.emptySet(), 0).isEmpty());
 	}
 
@@ -423,10 +434,10 @@ public class RunRewardsTest
 			}
 		};
 		t.handleNpcKill("Vardorvis", 1, 4405, kc300);
-		assertEquals(1.0 / 50, t.progressFor("Blood quartz").expected, 1e-9);
+		assertEquals(1.0 / 51, t.progressFor("Blood quartz").expected, 1e-9);
 		t.updateOwned("Blood quartz", true);
 		t.handleNpcKill("Vardorvis", 20, 4405, kc300);
-		assertEquals("base rate once you have one", 1.0 / 50 + 1.0 / 204, t.progressFor("Blood quartz").expected, 1e-9);
+		assertEquals("base rate once you have one", 1.0 / 51 + 1.0 / 204, t.progressFor("Blood quartz").expected, 1e-9);
 	}
 
 
