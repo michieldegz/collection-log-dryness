@@ -762,7 +762,7 @@
 ]},
 {"id":"gloughs_experiments","name":"Glough's Experiments","items":["Zenyte shard","Light frame","Heavy frame","Ballista limbs","Monkey tail","Ballista spring"],"category":"Other","triggers":[
 {"npc":"Demonic gorilla","label":"Demonic gorilla","rolls":{"Ballista limbs":{"oneIn":500.0},"Ballista spring":{"oneIn":500.0},"Heavy frame":{"oneIn":1500.0},"Light frame":{"oneIn":750.0},"Monkey tail":{"oneIn":1500.0},"Zenyte shard":{"oneIn":300.0}}},
-{"npc":"Tortured gorilla","label":"Tortured gorilla","rolls":{"Ballista limbs":{"oneIn":5000.0},"Ballista spring":{"oneIn":5000.0},"Heavy frame":{"oneIn":15000.0},"Light frame":{"oneIn":7500.0},"Monkey tail":{"oneIn":15000.0},"Zenyte shard":{"oneIn":3000.0}}}
+{"npc":"Tortured gorilla","label":"Tortured gorilla (level 141)","combatLevels":[141],"rolls":{"Ballista limbs":{"oneIn":5000.0},"Ballista spring":{"oneIn":5000.0},"Heavy frame":{"oneIn":15000.0},"Light frame":{"oneIn":7500.0},"Monkey tail":{"oneIn":15000.0},"Zenyte shard":{"oneIn":3000.0}}}
 ]},
 {"id":"hunter_guild","name":"Hunter Guild","items":["Quetzin","Huntsman's kit","Guild hunter headwear","Guild hunter top","Guild hunter legs","Guild hunter boots"],"category":"Skilling","triggers":[
 {"loot":"Hunters' loot sack (adept)","label":"Hunters' loot sack (adept)","rolls":{"Guild hunter boots":{"oneIn":200},"Guild hunter headwear":{"oneIn":200},"Guild hunter legs":{"oneIn":200},"Guild hunter top":{"oneIn":200},"Huntsman's kit":{"oneIn":50.0}},"pieceSets":[{"items":["Guild hunter headwear","Guild hunter top","Guild hunter legs","Guild hunter boots"],"oneIn":50,"anyUnowned":false}]},
@@ -1363,7 +1363,7 @@
 {"npc":"Thermonuclear smoke devil","label":"Thermonuclear smoke devil","rolls":{"Dragon spear":{"oneIn":292181.33},"Shield left half":{"oneIn":219136.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":17387.5},"Shield left half":{"oneIn":13040.62}}},
 {"npc":"Thrower Troll","label":"Thrower Troll","rolls":{"Curved bone":{"oneIn":5012.5},"Dragon spear":{"oneIn":139810.13},"Long bone":{"oneIn":400.0},"Shield left half":{"oneIn":104857.6}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":8320.0},"Shield left half":{"oneIn":6240.0}}},
 {"npc":"Tiger shark","label":"Tiger shark","rolls":{"Dragon spear":{"oneIn":546133.33},"Shield left half":{"oneIn":409600.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":32500.0},"Shield left half":{"oneIn":24375.0}}},
-{"npc":"Tortured gorilla","label":"Tortured gorilla","rolls":{"Curved bone":{"oneIn":5012.5},"Dragon spear":{"oneIn":51476.49},"Long bone":{"oneIn":400.0},"Shield left half":{"oneIn":38607.36}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":5972.72},"Shield left half":{"oneIn":4479.54}}},
+{"npc":"Tortured gorilla","label":"Tortured gorilla","rolls":{"Curved bone":{"oneIn":5012.5},"Long bone":{"oneIn":400.0}}},
 {"npc":"Tree spirit","label":"Tree spirit","rolls":{"Dragon spear":{"oneIn":87381.33},"Shield left half":{"oneIn":65536.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":5200.0},"Shield left half":{"oneIn":3900.0}}},
 {"npc":"Tribesman","label":"Tribesman","rolls":{"Dragon spear":{"oneIn":376832.0},"Shield left half":{"oneIn":282624.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":22425.0},"Shield left half":{"oneIn":16818.75}}},
 {"npc":"Tribeswoman","label":"Tribeswoman","rolls":{"Dragon spear":{"oneIn":376832.0},"Shield left half":{"oneIn":282624.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":22425.0},"Shield left half":{"oneIn":16818.75}}},
@@ -1417,6 +1417,7 @@
 {"npc":"Moss giant","label":"Moss giant (Wilderness)","regions":[12347,12603],"rolls":{"Mossy key":{"oneIn":100}},"slayerTask":"Moss Giants","onTaskRolls":{"Mossy key":{"oneIn":75}}},
 {"npc":"Skeleton","label":"Skeleton (level 21, 22, 25, 45)","combatLevels":[21,22,25,45],"rolls":{"Dragon spear":{"oneIn":349525.33},"Shield left half":{"oneIn":262144.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":20800.0},"Shield left half":{"oneIn":15600.0}}},
 {"npc":"Terror dog","label":"Terror dog (level 110)","combatLevels":[110],"rolls":{"Curved bone":{"oneIn":5012.5},"Long bone":{"oneIn":400.0}}},
+{"npc":"Tortured gorilla","label":"Tortured gorilla (level 141)","combatLevels":[141],"rolls":{"Dragon spear":{"oneIn":51476.49},"Shield left half":{"oneIn":38607.36}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":5972.72},"Shield left half":{"oneIn":4479.54}}},
 {"npc":"Zombie","label":"Zombie (level 24)","combatLevels":[24],"rolls":{"Dragon spear":{"oneIn":699050.67},"Shield left half":{"oneIn":524288.0}},"ringOfWealthRolls":{"Dragon spear":{"oneIn":41600.0},"Shield left half":{"oneIn":31200.0}}}
 ]},
 {"id":"random_events","name":"Random Events","items":["Stale baguette"],"category":"Other","triggers":[
