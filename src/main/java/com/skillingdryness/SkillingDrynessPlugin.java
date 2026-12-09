@@ -91,7 +91,6 @@ import net.runelite.client.plugins.loottracker.LootReceived;
 import net.runelite.http.api.loottracker.LootRecordType;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
-import net.runelite.client.ui.overlay.infobox.InfoBoxManager;
 import net.runelite.client.util.Text;
 
 @Slf4j
@@ -235,9 +234,6 @@ public class SkillingDrynessPlugin extends Plugin
 	private ItemManager itemManager;
 
 	@Inject
-	private InfoBoxManager infoBoxManager;
-
-	@Inject
 	private ClientToolbar clientToolbar;
 
 	@Inject
@@ -262,6 +258,9 @@ public class SkillingDrynessPlugin extends Plugin
 
 	@Inject
 	private CollectionLogReader logReader;
+
+	@Inject
+	private InfoBoxes infoBoxes;
 
 	private DrynessTracker tracker;
 	/** Expanded source/item ids. Only touched on the Swing thread. */
@@ -349,7 +348,6 @@ public class SkillingDrynessPlugin extends Plugin
 	private DrynessPanel panel;
 	private NavigationButton navButton;
 	/** Item name -> its info box. Only items the current kill or action rolls for have one. */
-	private final Map<String, DrynessInfoBox> infoBoxes = new HashMap<>();
 	private Instant lastRollAt;
 	private Map<Integer, Integer> lastInventory;
 	private final Map<Skill, Integer> lastXp = new EnumMap<>(Skill.class);
@@ -554,8 +552,7 @@ public class SkillingDrynessPlugin extends Plugin
 				// Started again before this ran: the new instance's state is not ours to clear
 				return;
 			}
-			infoBoxes.values().forEach(infoBoxManager::removeInfoBox);
-			infoBoxes.clear();
+			infoBoxes.removeAll();
 			clearSessionState();
 			tracker = null;
 		});
@@ -823,8 +820,7 @@ public class SkillingDrynessPlugin extends Plugin
 			}
 			flushPendingDeaths();
 			saveProgress();
-			infoBoxes.values().forEach(infoBoxManager::removeInfoBox);
-			infoBoxes.clear();
+			infoBoxes.removeAll();
 			clearSessionState();
 			tracker.clearSession();
 
@@ -899,8 +895,7 @@ public class SkillingDrynessPlugin extends Plugin
 				refreshPanel();
 				if (!config.showInfoBox())
 				{
-					infoBoxes.values().forEach(infoBoxManager::removeInfoBox);
-					infoBoxes.clear();
+					infoBoxes.removeAll();
 				}
 			});
 		}
@@ -969,8 +964,7 @@ public class SkillingDrynessPlugin extends Plugin
 		Instant cutoff = Instant.now().minus(Duration.ofMinutes(config.infoBoxTimeout()));
 		if (!infoBoxes.isEmpty() && (lastRollAt == null || lastRollAt.isBefore(cutoff)))
 		{
-			infoBoxes.values().forEach(infoBoxManager::removeInfoBox);
-			infoBoxes.clear();
+			infoBoxes.removeAll();
 		}
 	}
 
@@ -1190,7 +1184,7 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			chatMessageManager.queue(QueuedMessage.builder()
 				.type(ChatMessageType.CONSOLE)
-				.runeLiteFormattedMessage(drynessLine(check.group(2)))
+				.runeLiteFormattedMessage(ChatLines.dryness(tracker, check.group(2)))
 				.build());
 			return;
 		}
@@ -1484,7 +1478,7 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		dirty = true;
 		lastRollAt = Instant.now();
-		showInfoBoxes(tracker.getEventItems());
+		infoBoxes.show(tracker.getEventItems(), tracker, this, this::itemId, navIcon());
 		for (SourceDefinition source : rolled)
 		{
 			if (config.autoExpand())
@@ -1732,38 +1726,13 @@ public class SkillingDrynessPlugin extends Plugin
 		// Common items (e.g. clue casket rewards) would post a line almost every time
 		if (config.chatOnObtain() && before.rolls > 0 && before.averageOneIn() >= config.chatMinOneIn())
 		{
-			String text = new ChatMessageBuilder()
-				.append(ChatColorType.HIGHLIGHT)
-				.append(tracker.canonicalName(item))
-				.append(ChatColorType.NORMAL)
-				.append(sinceTracking
-					// Owned before tracking: the streak's start isn't known, so a % would mean nothing
-					? ": your first since tracking started, after " + Format.count(before.rolls, tracker.rollNoun(before)) + "."
-					: " after " + Format.count(before.rolls, tracker.rollNoun(before)) + " ("
-					+ (before.expected > 0 ? "about " + Format.oneInRounded(before.averageOneIn()) + " each, " : "")
-					+ Format.percent(before.chanceToHaveByNow())
-					+ " of players would have had it).")
-				.build();
 			chatMessageManager.queue(QueuedMessage.builder()
 				.type(ChatMessageType.CONSOLE)
-				.runeLiteFormattedMessage(text)
+				.runeLiteFormattedMessage(ChatLines.obtained(tracker, item, before, sinceTracking))
 				.build());
 		}
 		// The item's info box now shows the reset streak, or goes away once the item is in the collection log
-		String name = tracker.canonicalName(item);
-		DrynessInfoBox box = name == null ? null : infoBoxes.get(name);
-		if (box != null)
-		{
-			if (config.hideOwned() && tracker.isOwned(name))
-			{
-				infoBoxManager.removeInfoBox(box);
-				infoBoxes.remove(name);
-			}
-			else
-			{
-				updateInfoBox(box);
-			}
-		}
+		infoBoxes.onObtained(tracker.canonicalName(item), tracker);
 		panelDirty = true;
 	}
 
@@ -2033,28 +2002,9 @@ public class SkillingDrynessPlugin extends Plugin
 			.append(query.isEmpty() ? "Nothing you're missing has rolls yet."
 				: tracker.countMatches(query) > 1 ? "Several items match \"" + query + "\": type more of the name."
 				: "Not tracked: " + query).build()
-			: drynessLine(item);
+			: ChatLines.dryness(tracker, item);
 		chatMessage.getMessageNode().setRuneLiteFormatMessage(response);
 		client.refreshChat();
-	}
-
-	/** "Dragon pickaxe: 1,234 rolls since your last one, about 1 in 3,000 each, 90% of players would have it by now." */
-	private String drynessLine(String itemName)
-	{
-		String item = tracker.canonicalName(itemName);
-		ItemProgress p = item == null ? null : tracker.getProgress().get(item);
-		ChatMessageBuilder b = new ChatMessageBuilder().append(ChatColorType.HIGHLIGHT).append(item == null ? itemName : item)
-			.append(ChatColorType.NORMAL);
-		if (p == null || p.rolls == 0)
-		{
-			return b.append(p != null && p.obtained > 0 ? ": nothing since your last one." : ": nothing tracked yet.")
-				.build();
-		}
-		String since = p.obtained > 0 ? " since your last one" : tracker.isOwned(item) ? " since tracking started" : "";
-		return b.append(": " + Format.count(p.rolls, tracker.rollNoun(p)) + since + ", "
-			+ (p.expected > 0 ? "about " + Format.oneInRounded(p.averageOneIn()) + " each, " : "")
-			+ Format.percent(p.chanceToHaveByNow()) + " of players would have "
-			+ (p.obtained > 0 || tracker.isOwned(item) ? "another" : "it") + " by now.").build();
 	}
 
 	/** Progress changed outside of normal rolls: save and redraw. */
@@ -2063,91 +2013,6 @@ public class SkillingDrynessPlugin extends Plugin
 		dirty = true;
 		saveProgress();
 		refreshPanel();
-	}
-
-	/**
-	 * Shows one info box per item the current kill or action rolled for (driest first, owned items left out), and
-	 * removes the boxes of items from the previous activity.
-	 */
-	private void showInfoBoxes(List<String> items)
-	{
-		if (!config.showInfoBox() || items.isEmpty())
-		{
-			return;
-		}
-		List<String> shown = new ArrayList<>();
-		for (String item : items)
-		{
-			ItemProgress p = tracker.getProgress().get(item);
-			if (p != null && p.rolls > 0 && !(config.hideOwned() && tracker.isOwned(item)))
-			{
-				shown.add(item);
-			}
-		}
-		shown.sort((a, b) -> Double.compare(tracker.progressFor(b).chanceToHaveByNow(),
-			tracker.progressFor(a).chanceToHaveByNow()));
-		if (shown.size() > config.infoBoxLimit())
-		{
-			shown = new ArrayList<>(shown.subList(0, config.infoBoxLimit()));
-		}
-
-		Set<String> keep = new HashSet<>(shown);
-		infoBoxes.entrySet().removeIf(e ->
-		{
-			if (!keep.contains(e.getKey()))
-			{
-				infoBoxManager.removeInfoBox(e.getValue());
-				return true;
-			}
-			return false;
-		});
-		for (String item : shown)
-		{
-			DrynessInfoBox box = infoBoxes.get(item);
-			if (box == null)
-			{
-				Integer id = itemId(item);
-				box = new DrynessInfoBox(id != null ? itemManager.getImage(id) : navIcon(), this, item);
-				infoBoxes.put(item, box);
-				infoBoxManager.addInfoBox(box);
-			}
-			updateInfoBox(box);
-		}
-	}
-
-	private void updateInfoBox(DrynessInfoBox box)
-	{
-		ItemProgress p = tracker.progressFor(box.getItem());
-		box.setText(Format.infoBox(p.chanceToHaveByNow()));
-		box.setChance(p.chanceToHaveByNow());
-		box.setTitle(box.getItem());
-		box.setLines(infoBoxLines(p, tracker.rollNoun(p), tracker.isOwned(box.getItem())));
-	}
-
-	/** Tooltip: the item's totals, then where the rolls came from (up to 5 activities). */
-	private static List<String> infoBoxLines(ItemProgress p, String noun, boolean owned)
-	{
-		List<String> lines = new ArrayList<>();
-		lines.add(Format.count(p.rolls, noun) + " · " + (p.expected > 0 ? Format.approxOneIn(p.averageOneIn()) + " · " : "")
-			+ Format.percent(p.chanceToHaveByNow()) + (p.obtained > 0 || owned ? " would have another" : " would have it"));
-		Map<String, ActivityProgress> breakdown = p.breakdownForDisplay();
-		if (breakdown.size() < 2)
-		{
-			return lines;
-		}
-		List<Map.Entry<String, ActivityProgress>> sorted = new ArrayList<>(breakdown.entrySet());
-		sorted.sort((a, b) -> Long.compare(b.getValue().rolls, a.getValue().rolls));
-		for (int i = 0; i < sorted.size() && i < 5; i++)
-		{
-			ActivityProgress a = sorted.get(i).getValue();
-			lines.add("  " + sorted.get(i).getKey() + ": " + Format.rolls(a.rolls) + " ("
-				+ Format.oneIn(a.averageOneIn()) + ") · " + Format.percent(a.chanceToHaveByNow()));
-		}
-		if (sorted.size() > 5)
-		{
-			lines.add("  + " + (sorted.size() - 5) + " more");
-		}
-		return lines;
 	}
 
 	/** Rebuilds the panel model from the tracker (on the client thread) and renders it on the Swing thread. */
