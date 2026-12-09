@@ -225,7 +225,7 @@
 {"pattern":"^Your Zalcano kill count is","label":"Zalcano","rolls":{"Smolcano":{"oneIn":2250},"Crystal tool seed":{"oneIn":205.13},"Zalcano shard":{"oneIn":750},"Uncut onyx":{"oneIn":8000}}}
 ]},
 {"id":"guardians_of_the_rift","name":"Guardians of the Rift","category":"Minigame","items":["Abyssal protector","Catalytic talisman","Abyssal needle","Abyssal lantern","Abyssal red dye","Abyssal green dye","Abyssal blue dye","Intricate pouch","Lost bag","Tarnished locket","Abyssal pearls"],"triggers":[
-{"loot":"Guardians of the Rift","label":"Guardians of the Rift","rolls":{"Abyssal blue dye":{"oneIn":1200.0},"Abyssal green dye":{"oneIn":1200.0},"Abyssal lantern":{"oneIn":700.0},"Abyssal needle":{"oneIn":300.0},"Abyssal pearls":{"oneIn":7.78},"Abyssal protector":{"oneIn":4000.0},"Abyssal red dye":{"oneIn":1200.0},"Catalytic talisman":{"oneIn":200.0},"Intricate pouch":{"oneIn":28.0}}},
+{"loot":"Guardians of the Rift","label":"Guardians of the Rift","rolls":{"Abyssal blue dye":{"oneIn":1200.0},"Abyssal green dye":{"oneIn":1200.0},"Abyssal lantern":{"oneIn":700.0},"Abyssal needle":{"oneIn":300.0},"Abyssal pearls":{"oneIn":6.94},"Abyssal protector":{"oneIn":4000.0},"Abyssal red dye":{"oneIn":1200.0},"Catalytic talisman":{"oneIn":200.0},"Intricate pouch":{"oneIn":25.0}}},
 {"loot":"Intricate pouch","label":"Intricate pouch","rolls":{"Lost bag":{"oneIn":60.0},"Tarnished locket":{"oneIn":40.0}}}
 ]},
 {"id":"hallowed_sepulchre","name":"Hallowed Sepulchre","category":"Minigame","items":["Giant Squirrel","Ring of endurance","Strange old lockpick","Mysterious page"],"triggers":[

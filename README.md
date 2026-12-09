@@ -142,6 +142,8 @@ settings).
   - Sailing: bounty-task boosted rates, mixed shoals' own tables and group-boat damage shares aren't used; Soup from
     trawling is counted per catch (the wiki rolls it per attempt); port-task Soup uses a level-50 task's rate.
   - The Ruins of Camdozaal's Charm of Luck (5% better chances at rare items there) isn't used: base rates are.
+  - Guardians of the Rift's abyssal pearls and intricate pouch use the rates for players who own all essence pouches
+    (1/6.9 and 1/25; slightly lower before that).
   - Clue rates are converted from per draw to per casket.
   - Beginner clue uniques need 10 hours of play time on the account (wiki Reward casket (beginner)); caskets
     opened before that are still counted.
