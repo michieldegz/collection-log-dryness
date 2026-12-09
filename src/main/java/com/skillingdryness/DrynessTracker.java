@@ -1061,8 +1061,10 @@ public class DrynessTracker
 		Set<String> regional = new HashSet<>();
 		for (CompiledTrigger trigger : candidates)
 		{
-			if (trigger.definition.regions != null && trigger.definition.regions.contains(region))
+			if (trigger.definition.regions != null && trigger.definition.regions.contains(region)
+				&& (membersWorld || F2P_ACTIVITIES.contains(trigger.label)))
 			{
+				// Only a table that rolls here replaces the default one (a members' table on a free world doesn't)
 				regional.addAll(trigger.definition.rolls.keySet());
 				applyRolls(trigger, 1, tick, levels, rolled, notOnly(trigger, onlyItems, Collections.emptySet()));
 			}
@@ -1429,6 +1431,8 @@ public class DrynessTracker
 	/** The activities with collection log items on free-to-play worlds; nothing else rolls there. */
 	static final Set<String> F2P_ACTIVITIES = new HashSet<>(Arrays.asList("Obor", "Obor's chest", "Bryophyta",
 		"Bryophyta's chest", "Hill Giant", "Moss giant", "Clue Scroll (Beginner)", "Scurrius",
+		// The Lava Maze, Bone Yard and Wilderness Pond giants are free-to-play (wiki: members = No)
+		"Hill Giant (Wilderness)", "Moss giant (Wilderness)",
 		// The Ruins of Camdozaal are free-to-play (wiki: members = No)
 		"Barronite deposit", "Guppy", "Cavefish", "Tetra", "Catfish", "Mind Golem", "Flawed Golem", "Body Golem"));
 	/** Members' items on those tables: they can't drop on a free-to-play world. */
@@ -2304,6 +2308,8 @@ public class DrynessTracker
 						have, origin, unsure || trigger.definition.computed != null
 							|| (trigger.definition.contributionItems != null && trigger.definition.contributionItems.contains(item))
 							|| (trigger.definition.teamSizeOneIn != null && trigger.definition.teamSizeOneIn.containsKey(item))
+							|| (trigger.definition.varbitRolls != null && trigger.definition.varbitRolls.rolls != null
+							&& trigger.definition.varbitRolls.rolls.containsKey(item))
 							|| (trigger.definition.badLuckProtection != null
 							&& trigger.definition.badLuckProtection.containsKey(item)),
 						importedCounts.containsKey(item + "|" + trigger.label + DISMISSED));

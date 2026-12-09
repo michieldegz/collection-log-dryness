@@ -428,7 +428,9 @@ def location_regions(page, variant, base):
         regions -= overlap
         if not regions:
             return None, 'location regions overlap other spawns of %s' % base
-    regions |= set(KEEP_REGIONS.get(variant if page == base else qual_of(page), []))
+    if any("giants' den" in l['location'].lower() for l in locations.get(base, [])):
+        # Only NPCs that spawn in the Giants' Den: its region also holds the Shayzien Crypts (skeletons)
+        regions |= set(KEEP_REGIONS.get(variant if page == base else qual_of(page), []))
     return sorted(regions), None
 
 

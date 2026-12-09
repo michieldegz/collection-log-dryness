@@ -576,6 +576,28 @@ public class Batch2FixesTest
 	}
 
 	@Test
+	public void wildernessGiantKeysOnFreeWorlds() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.setMembersWorld(false);
+		t.handleNpcKill("Hill Giant", 1, 12348, new TestLevels());
+		assertEquals(1, t.progressFor("Giant key").rolls);
+		assertEquals(64, oneIn(t, "Giant key", "Hill Giant (Wilderness)"), 1e-6);
+		t.handleNpcKill("Moss giant", 2, 12603, new TestLevels());
+		assertEquals(1, t.progressFor("Mossy key").rolls);
+	}
+
+	@Test
+	public void shayzienCryptSkeletonsDontRollTheCatacombsTable() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleNpcKill("Skeleton", 1, 5786, new TestLevels());
+		assertEquals(0, t.progressFor("Ancient shard").rolls);
+		t.handleNpcKill("Hill Giant", 2, 5786, new TestLevels());
+		assertEquals(1, t.progressFor("Ancient shard").rolls);
+	}
+
+	@Test
 	public void diaryRewardRates() throws Exception
 	{
 		DrynessTracker t = tracker();
