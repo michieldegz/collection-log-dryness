@@ -160,6 +160,9 @@ settings).
     unique table misses).
   - The Nightmare's Jar of Dreams uses the MVP's 5% higher chance for everyone; the Slepey tablet is guaranteed on the
     25th Phosani's kill, which isn't used; Moons of Peril armour sacrificed at Eyatlalli (about 1/50) isn't counted.
+  - Tithe Farm rolls the Tangleroot once per harvest: the wiki gives the Tithe Farm chance but not the action.
+  - The Phantom Muspah's Venator shard and Ancient icon include the chance from its frozen caches, counted at the kill
+    and assuming you open every cache.
   - Pets: shark lures make the Heron 4-6x rarer (not used); the Rock golem from rubium rocks and the Giant squirrel
     from the Prison of Ræun and Colossal Wyrm courses aren't counted (no confirmed rate).
   - Clue rates are converted from per draw to per casket.

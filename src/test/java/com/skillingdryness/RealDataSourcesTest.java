@@ -234,6 +234,28 @@ public class RealDataSourcesTest extends TestSupport
 	}
 
 	@Test
+	public void titheFarmHarvestRollsTheTangleroot()
+	{
+		// Assumed one roll per harvest (wiki Tangleroot: Tithe Farm base 7,494,389, action not given)
+		DrynessTracker t = trackerUnchecked();
+		TestLevels levels = new TestLevels();
+		t.handleMenuClick("Harvest", "Logavano plant", -1, 1, levels);
+		t.handleXpDrop("FARMING", 2, 0, 0, levels);
+		assertEquals(1, t.progressFor("Tangleroot").breakdown.get("Tithe Farm (Logavano plant)").rolls);
+	}
+
+	@Test
+	public void muspahKillsIncludeTheFrozenCachesChances()
+	{
+		// wiki Frozen cache: 1/25 per kill, 1/500 Venator shard and 2/500 Ancient icon when opened
+		DrynessTracker t = trackerUnchecked();
+		t.handleNpcKill("Phantom Muspah", 1, 0, new TestLevels());
+		assertEquals(99.2, oneIn(t, "Venator shard", "Phantom Muspah"), 1e-6);
+		assertEquals(49.6, oneIn(t, "Ancient icon", "Phantom Muspah"), 1e-6);
+		assertEquals("a cache from a cache needs one first", 25, oneIn(t, "Frozen cache", "Phantom Muspah"), 1e-6);
+	}
+
+	@Test
 	public void bagFullOfGemsRollsTheUncutOnyx()
 	{
 		DrynessTracker t = trackerUnchecked();

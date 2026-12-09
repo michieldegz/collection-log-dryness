@@ -212,7 +212,10 @@
 {"label":"Bittercap mushrooms","pattern":"^The (?!herb patch|flower patch).+ is now empty","requiresRecentItem":["Mushroom"],"rolls":{"Tangleroot":{"base":7500,"skill":"FARMING"}}},
 {"label":"Belladonna","pattern":"^The (?!herb patch|flower patch).+ is now empty","requiresRecentItem":["Nightshade"],"rolls":{"Tangleroot":{"base":8000,"skill":"FARMING"}}},
 {"menuOption":"Check-health","menuTarget":"Grape vine","xp":"FARMING","rolls":{"Tangleroot":{"base":385426,"skill":"FARMING"}}},
-{"label":"Coral","pattern":"^The (?!herb patch|flower patch).+ is now empty","requiresRecentItem":["Elkhorn coral","Pillar coral","Umbral coral"],"rolls":{"Tangleroot":{"base":98364,"skill":"FARMING"}}}
+{"label":"Coral","pattern":"^The (?!herb patch|flower patch).+ is now empty","requiresRecentItem":["Elkhorn coral","Pillar coral","Umbral coral"],"rolls":{"Tangleroot":{"base":98364,"skill":"FARMING"}}},
+{"menuOption":"Harvest","menuTarget":"Golovanova plant","xp":"FARMING","label":"Tithe Farm (Golovanova plant)","rolls":{"Tangleroot":{"base":7494389,"skill":"FARMING"}}},
+{"menuOption":"Harvest","menuTarget":"Bologano plant","xp":"FARMING","label":"Tithe Farm (Bologano plant)","rolls":{"Tangleroot":{"base":7494389,"skill":"FARMING"}}},
+{"menuOption":"Harvest","menuTarget":"Logavano plant","xp":"FARMING","label":"Tithe Farm (Logavano plant)","rolls":{"Tangleroot":{"base":7494389,"skill":"FARMING"}}}
 ]},
 {"id":"wintertodt","name":"Wintertodt","category":"Minigame","items":["Phoenix","Dragon axe","Tome of Fire (empty)","Warm gloves","Bruma torch","Pyromancer garb","Pyromancer hood","Pyromancer robe","Pyromancer boots","Burnt page"],"triggers":[
 {"loot":"Reward cart (Wintertodt)","rolls":{"Bruma torch":{"oneIn":151.2},"Burnt page":{"oneIn":45.97},"Dragon axe":{"oneIn":10000.0},"Phoenix":{"oneIn":5000.0,"skill":"FIREMAKING"},"Pyromancer boots":{"oneIn":608.88},"Pyromancer garb":{"oneIn":608.88},"Pyromancer hood":{"oneIn":608.88},"Pyromancer robe":{"oneIn":608.88},"Tome of Fire (empty)":{"oneIn":1000.0},"Warm gloves":{"oneIn":150.2}},"pieceSets":[{"items":["Pyromancer garb","Pyromancer hood","Pyromancer robe","Pyromancer boots"],"oneIn":152.22,"anyUnowned":false}]},
@@ -543,7 +546,7 @@
 {"menuOption":"Open","menuTarget":"Chest","objectIds":[56380],"consumes":"Giant key","label":"Obor's chest","rolls":{"Hill giant club":{"oneIn":118.0}}}
 ]},
 {"id":"phantom_muspah","name":"Phantom Muspah","items":["Muphin","Venator shard","Ancient icon","Frozen cache","Ancient essence"],"category":"Boss","triggers":[
-{"npc":"Phantom Muspah","rolls":{"Ancient essence":{"oneIn":1.08},"Ancient icon":{"oneIn":50.0},"Frozen cache":{"oneIn":25.0},"Muphin":{"oneIn":2500.0},"Venator shard":{"oneIn":100.0}}}
+{"npc":"Phantom Muspah","rolls":{"Ancient essence":{"oneIn":1.08},"Ancient icon":{"oneIn":49.6},"Frozen cache":{"oneIn":25.0},"Muphin":{"oneIn":2500.0},"Venator shard":{"oneIn":99.2}}}
 ]},
 {"id":"royal_titans","name":"Royal Titans","items":["Bran","Deadeye prayer scroll","Mystic vigour prayer scroll","Giantsoul amulet (uncharged)","Ice element staff crown","Fire element staff crown"],"category":"Boss","triggers":[
 {"npc":"Branda the Fire Queen","rolls":{"Bran":{"oneIn":3000.0},"Fire element staff crown":{"oneIn":75.0},"Giantsoul amulet (uncharged)":{"oneIn":16.0},"Mystic vigour prayer scroll":{"oneIn":75.0}},"contributionItems":["Fire element staff crown","Mystic vigour prayer scroll","Giantsoul amulet (uncharged)"]},
