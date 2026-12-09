@@ -830,7 +830,7 @@ CONTRIBUTION_ITEMS = {
     'Nex': ['Ancient hilt', 'Nihil horn', 'Torva full helm (damaged)', 'Torva platebody (damaged)',
             'Torva platelegs (damaged)', 'Zaryte vambraces', 'Nexling'],
     'The Nightmare': ['Nightmare staff', "Inquisitor's great helm", "Inquisitor's hauberk", "Inquisitor's plateskirt",
-                      "Inquisitor's mace", 'Eldritch orb', 'Harmonised orb', 'Volatile orb', 'Little Nightmare'],
+                      "Inquisitor's mace", 'Eldritch orb', 'Harmonised orb', 'Volatile orb'],
     'The Hueycoatl': ['Dragon hunter wand', 'Tome of Earth (empty)', 'Hueycoatl hide', 'Huberte'],
     'Branda the Fire Queen': ['Fire element staff crown', 'Mystic vigour prayer scroll'],
     'Eldric the Ice King': ['Ice element staff crown', 'Deadeye prayer scroll'],
@@ -852,11 +852,17 @@ for _src in sources.values():
         _items = [i for i in CONTRIBUTION_ITEMS.get(_t.get('npc'), []) if i in _t['rolls']]
         if _items:
             _t['contributionItems'] = _items
-            if _t.get('npc') == 'The Nightmare' and 'Little Nightmare' in _items:
-                # wiki: the pet is 1/800 solo and 1/4,000 from 5 players up (800 x team size, at most 4,000)
-                _t['contributionMaxOneIn'] = {'Little Nightmare': 4000}
             _t['note'] = (_t.get('note') or '') + (' Rates shown are for doing all the damage: %s scale with your '
                                                    'share of the damage on the boss.' % ', '.join(_items))
+
+# wiki Little Nightmare: 1/800 solo, 1/1,600 duo ... 1/4,000 from 5 players up: by team size, not damage
+for _src in sources.values():
+    for _t in _src['triggers']:
+        if _t.get('npc') == 'The Nightmare' and 'Little Nightmare' in _t['rolls']:
+            _t['teamSizeOneIn'] = {'Little Nightmare': 800}
+            _t['contributionMaxOneIn'] = {'Little Nightmare': 4000}
+            _t['note'] = (_t.get('note') or '') + (' Little Nightmare: 1 in 800 per player at the start of the fight, '
+                                                   'at most 1 in 4,000.')
 
 # Desert Treasure II quartz: "drop rate scales from 1/200 to 1/50 as the player's kill count increases, where the
 # best rate is reached at 300 kill count", until the first one (wiki The Leviathan, The Whisperer, Vardorvis, Duke
@@ -1033,6 +1039,15 @@ for src in sources.values():
             for item in ('Huasca seed', 'Sunfire splinters'):
                 t['rolls'].pop(item, None)
     src['triggers'] = [t for t in src['triggers'] if t['rolls'] or t.get('loot') != 'Chest (Moon key)']
+
+# wiki Lunar Chest: the standard table (Atlatl darts 5/30) isn't rolled when a unique is hit (1/56 per Moon), and is
+# rolled 1, 3 or 6 times for 1, 2 or 3 Moons defeated (varbits PMOON_BOSS_*_DEAD)
+for src in sources.values():
+    for t in src['triggers']:
+        if t.get('loot') == 'Lunar Chest' and 'Atlatl dart' in t['rolls']:
+            by_moons = [round(1 / ((55 / 56) ** n * (1 - (25 / 30) ** k)), 3) for n, k in ((1, 1), (2, 3), (3, 6))]
+            t['rolls']['Atlatl dart'] = {'oneIn': by_moons[-1]}
+            t['varbitCountRolls'] = {'varbits': [9858, 9859, 9860], 'oneIn': {'Atlatl dart': by_moons}}
 
 # wiki TzRek-Jad / Jal-nib-rek: the pet is twice as likely on a TzTok-Jad task, 1/75 on a TzKal-Zuk task
 for src in sources.values():

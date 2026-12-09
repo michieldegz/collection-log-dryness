@@ -393,6 +393,8 @@ public class SkillingDrynessPlugin extends Plugin
 	private int petMessageTick = -1;
 	/** The pet message was the one for a pet already owned */
 	private boolean duplicatePet;
+	/** Pet messages on the tick of the last one */
+	private int petMessages;
 	/** Tracked item names that appeared in the inventory this tick, resolved at the end of the tick. */
 	private final List<String> inventoryGains = new ArrayList<>();
 	/** Lifetime counts seen in the game (kill-count messages, collection log headers), per NPC/event name. */
@@ -549,6 +551,12 @@ public class SkillingDrynessPlugin extends Plugin
 		public double contribution(String npc)
 		{
 			return runTracker.contribution(npc);
+		}
+
+		@Override
+		public int teamSize(String npc)
+		{
+			return runTracker.teamSize(npc);
 		}
 
 		@Override
@@ -1616,6 +1624,7 @@ public class SkillingDrynessPlugin extends Plugin
 
 		if (PET_MESSAGE.matcher(message).find())
 		{
+			petMessages = petMessageTick == tick ? petMessages + 1 : 1;
 			petMessageTick = tick;
 			// A pet you already have: the log gets no new item
 			duplicatePet = message.contains("would have been followed");
@@ -1885,7 +1894,8 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			// Everyone's hits count towards the damage share at group bosses and in the Fractured Archive
 			runTracker.onHit(((NPC) event.getActor()).getName(), event.getHitsplat().getAmount(),
-				event.getHitsplat().isMine(), event.getHitsplat().isOthers(), inFractured, client.getTickCount());
+				event.getHitsplat().isMine(), event.getHitsplat().isOthers(), inFractured, client.getTickCount(),
+				this::playersAround);
 		}
 		if (event.getActor() instanceof NPC && (event.getHitsplat().isMine() || event.getHitsplat().isOthers()))
 		{
@@ -1909,6 +1919,17 @@ public class SkillingDrynessPlugin extends Plugin
 			engaged.put(npc.getIndex(), client.getTickCount());
 			runTracker.onOwnHit(npc.getId(), npc.getName(), event.getHitsplat().getAmount());
 		}
+	}
+
+	/** Players in the scene (the boss's instance), the player included */
+	private int playersAround()
+	{
+		int n = 0;
+		for (Player ignored : client.getTopLevelWorldView().players())
+		{
+			n++;
+		}
+		return n;
 	}
 
 	/** Barracuda Trials: a completed trial raises its completion count varp. */
@@ -2021,6 +2042,8 @@ public class SkillingDrynessPlugin extends Plugin
 	private void resolveDrops()
 	{
 		int tick = client.getTickCount();
+		// Before the log's items are recorded below: a pet named by the log is recorded from that message
+		boolean petInLog = !duplicatePet && pendingClogItems.stream().anyMatch(tracker::isPet);
 		for (java.util.Iterator<String> it = pendingClogItems.iterator(); it.hasNext(); )
 		{
 			String item = it.next();
@@ -2043,7 +2066,7 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		if (petMessageTick >= 0)
 		{
-			if (!duplicatePet && pendingClogItems.stream().anyMatch(tracker::isPet))
+			if (petInLog)
 			{
 				// The collection log names the new pet: recorded from that message
 				petMessageTick = -1;
@@ -2051,14 +2074,11 @@ public class SkillingDrynessPlugin extends Plugin
 			else
 			{
 				// The roll can come shortly before the message, or after it when the kill's loot arrives later
-				List<String> pets = tracker.recentPets(tick, tick - petMessageTick + PET_ROLL_BEFORE_MESSAGE);
-				if (duplicatePet)
+				List<String> pets = petCandidates(tick);
+				if (pets.size() == 1 || (pets.size() > 1 && pets.size() == petMessages))
 				{
-					pets.removeIf(p -> !tracker.isOwned(p));
-				}
-				if (pets.size() == 1)
-				{
-					obtained(pets.get(0), tick);
+					// Two messages for the two pets one action rolled (Heron and Soup): both
+					pets.forEach(p -> obtained(p, tick));
 					petMessageTick = -1;
 				}
 				else if (tick - petMessageTick >= PET_MESSAGE_WINDOW)
@@ -2076,6 +2096,25 @@ public class SkillingDrynessPlugin extends Plugin
 			}
 		}
 		inventoryGains.clear();
+	}
+
+	/**
+	 * The pets the waiting pet message can be for. A new-pet message isn't for a pet you have, the duplicate message is:
+	 * that only chooses between several (owned isn't always known, e.g. the pets page not opened yet).
+	 */
+	private List<String> petCandidates(int tick)
+	{
+		List<String> pets = tracker.recentPets(tick, tick - petMessageTick + PET_ROLL_BEFORE_MESSAGE);
+		if (pets.size() > 1)
+		{
+			List<String> fitting = new ArrayList<>(pets);
+			fitting.removeIf(p -> tracker.isOwned(p) != duplicatePet);
+			if (!fitting.isEmpty())
+			{
+				return fitting;
+			}
+		}
+		return pets;
 	}
 
 	/** Whether a collection log message for this item is waiting for its roll (names compared as the log has them). */
@@ -2097,11 +2136,7 @@ public class SkillingDrynessPlugin extends Plugin
 		if (petMessageTick >= 0 && !petInLog)
 		{
 			// A pet message whose roll has come (the kills above were just counted)
-			List<String> pets = tracker.recentPets(tick, tick - petMessageTick + PET_ROLL_BEFORE_MESSAGE);
-			if (duplicatePet)
-			{
-				pets.removeIf(p -> !tracker.isOwned(p));
-			}
+			List<String> pets = petCandidates(tick);
 			if (pets.size() == 1)
 			{
 				obtained(pets.get(0), tick);

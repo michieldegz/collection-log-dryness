@@ -85,8 +85,11 @@ settings).
   - Doom of Mokhaiotl: every delve level up to the one you claim. Fortis Colosseum: every wave you completed.
   - Maggot King: Open-stomach for the uniques and the pet, and every egg you pop for the pet, by egg type.
   - The Fractured Archive: team size and your share of the damage.
-- **Group bosses:** Nex, The Nightmare, The Hueycoatl and Royal Titans uniques, Yama's uniques and dossier, and the Scurrius pet
-  (top damage only), scale with your share of the damage, measured from your own and everyone's hits on the boss.
+- **Group bosses:** Nex, The Nightmare, The Hueycoatl and Royal Titans uniques, and Yama's uniques and dossier (none
+  below 15% of the damage), scale with your share of the damage, measured from your own and everyone's hits on the
+  boss. Little Nightmare goes by the number of players at the start of the fight. The Scurrius pet is only for the top
+  damager: more than half the damage counts as top, in a duo less than half doesn't, and in bigger teams your share
+  is the estimate.
 - **Slayer:** on a Drakes, Wyrms, Hydras, Aquanites, Araxytes, Gryphons or Basilisks task, those monsters' on-task
   rates are used (read from the current task, like RuneLite's Slayer plugin).
 - **Ring of wealth:** worn, the Shield left half and Dragon spear (rare drop table) use the wiki's ring rates. A
@@ -125,7 +128,8 @@ settings).
   - `tools/UNTRACKED.md` lists every untracked item and why.
 - **Some rates are approximations:**
   - Group bosses use your share of the damage. Zalcano isn't scaled, so in a team its rates are overstated. Theatre
-    of Blood and Tombs of Amascut points are estimates.
+    of Blood and Tombs of Amascut points are estimates. The Nightmare's extra unique roll in masses over 5 players
+    and Nex's MVP bonus aren't used.
   - Barracuda paint is rolled at every Marlin-rank completion; the target time isn't checked.
   - Ascension rocks, the engorged bloodwood tree, stealing valuables and goat hunting count one roll per XP drop; at
     200m experience there are no XP drops, so they count one roll per click.

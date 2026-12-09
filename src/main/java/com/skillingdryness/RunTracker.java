@@ -91,6 +91,12 @@ class RunTracker
 	private final Map<String, long[]> fightDamage = new HashMap<>();
 	/** Fight -> tick its loot came; hits more than FIGHT_END_DELAY ticks later are a new fight. */
 	private final Map<String, Integer> fightEnded = new HashMap<>();
+	/** Fight -> players seen around its start, and the tick it started (only fights where the team size matters) */
+	private final Map<String, Integer> fightTeam = new HashMap<>();
+	private final Map<String, Integer> fightStart = new HashMap<>();
+	/** wiki: Little Nightmare by team size at the start; Scurry only for the top damager */
+	private static final Set<String> TEAM_FIGHTS = new HashSet<>(Arrays.asList("the nightmare", "scurrius"));
+	private static final int TEAM_COUNT_TICKS = 20;
 	private static final int FIGHT_END_DELAY = 10;
 	/** The Fractured Archive: own and all damage on NPCs during the raid. */
 	private final long[] tfaDamage = new long[2];
@@ -254,8 +260,7 @@ class RunTracker
 	void reset()
 	{
 		sepulchreFloor = 0;
-		fightDamage.clear();
-		fightEnded.clear();
+		clearFights();
 		// Raid state (ToB, ToA, TFA) is kept over a logout or hop: a rejoined raid or a reclaim is the same raid
 		coxDurationSec = -1;
 		fortisWaveStarted = 0;
@@ -422,6 +427,13 @@ class RunTracker
 	 */
 	void onHit(String npcName, int amount, boolean mine, boolean others, boolean inFractured, int tick)
 	{
+		onHit(npcName, amount, mine, others, inFractured, tick, null);
+	}
+
+	/** @param players the number of players around (counted only at the start of fights where the team matters) */
+	void onHit(String npcName, int amount, boolean mine, boolean others, boolean inFractured, int tick,
+		java.util.function.IntSupplier players)
+	{
 		// Only players' hits: heals, venom, poison and burn splats aren't anyone's share
 		if (amount <= 0 || npcName == null || (!mine && !others))
 		{
@@ -434,10 +446,15 @@ class RunTracker
 			if (ended != null && tick - ended > FIGHT_END_DELAY)
 			{
 				// A new fight
-				fightEnded.remove(fight);
-				fightDamage.remove(fight);
+				clearFight(fight);
 			}
 			long[] d = fightDamage.computeIfAbsent(fight, k -> new long[2]);
+			int start = fightStart.computeIfAbsent(fight, k -> tick);
+			if (players != null && TEAM_FIGHTS.contains(fight) && tick - start <= TEAM_COUNT_TICKS)
+			{
+				// The most players seen as the fight starts (some arrive a little later)
+				fightTeam.merge(fight, Math.max(1, players.getAsInt()), Math::max);
+			}
 			d[1] += amount;
 			if (mine)
 			{
@@ -459,7 +476,32 @@ class RunTracker
 	{
 		String fight = npcName == null ? null : CONTRIBUTION_FIGHTS.get(npcName.toLowerCase(java.util.Locale.ROOT));
 		long[] d = fight == null ? null : fightDamage.get(fight);
-		return d == null || d[1] <= 0 ? 1 : (double) d[0] / d[1];
+		double share = d == null || d[1] <= 0 ? 1 : (double) d[0] / d[1];
+		if ("scurrius".equals(fight))
+		{
+			// wiki Scurrius: only the top damager rolls the pet. More than half the damage is always the most; in a
+			// duo less than half never is; in bigger teams who did the most isn't known, so the share is the estimate
+			if (share > 0.5)
+			{
+				return 1;
+			}
+			return teamSize(npcName) <= 2 ? 0 : share;
+		}
+		if ("yama".equals(fight) && share < YAMA_MIN_SHARE)
+		{
+			// wiki Yama: "Minimum contribution: 15%"; below it only the junk table
+			return 0;
+		}
+		return share;
+	}
+
+	private static final double YAMA_MIN_SHARE = 0.15;
+
+	/** Players in the fight at its start (1 when not counted) */
+	int teamSize(String npcName)
+	{
+		String fight = npcName == null ? null : CONTRIBUTION_FIGHTS.get(npcName.toLowerCase(java.util.Locale.ROOT));
+		return fight == null ? 1 : fightTeam.getOrDefault(fight, 1);
 	}
 
 	/**
@@ -478,8 +520,23 @@ class RunTracker
 	/** The player died, or a boss left without dying: that fight's damage doesn't belong to the next one. */
 	void endFights()
 	{
+		clearFights();
+	}
+
+	private void clearFights()
+	{
 		fightDamage.clear();
 		fightEnded.clear();
+		fightTeam.clear();
+		fightStart.clear();
+	}
+
+	private void clearFight(String fight)
+	{
+		fightDamage.remove(fight);
+		fightEnded.remove(fight);
+		fightTeam.remove(fight);
+		fightStart.remove(fight);
 	}
 
 	/** NPCs that count towards a fight but die or leave during it (Nex's mages, Hueycoatl segments). */
@@ -498,7 +555,7 @@ class RunTracker
 		String fight = npcName == null ? null : CONTRIBUTION_FIGHTS.get(npcName.toLowerCase(java.util.Locale.ROOT));
 		if (fight != null && !fightEnded.containsKey(fight))
 		{
-			fightDamage.remove(fight);
+			clearFight(fight);
 		}
 	}
 

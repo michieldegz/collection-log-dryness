@@ -84,6 +84,12 @@ public class DrynessTracker
 			return false;
 		}
 
+		/** Players in the fight with this boss at its start (1 when not known). */
+		default int teamSize(String npc)
+		{
+			return 1;
+		}
+
 		/** Whether the player wears a ring of wealth (charged or not). */
 		default boolean ringOfWealth()
 		{
@@ -795,7 +801,9 @@ public class DrynessTracker
 		double best = -1;
 		for (Map.Entry<String, ItemProgress> e : progress.entrySet())
 		{
-			if (e.getValue().rolls > 0 && !isOwned(e.getKey()) && e.getValue().chanceToHaveByNow() > best)
+			// Items no longer tracked (saved by an older version) aren't offered
+			if (e.getValue().rolls > 0 && canonicalName(e.getKey()) != null && !isOwned(e.getKey())
+				&& e.getValue().chanceToHaveByNow() > best)
 			{
 				best = e.getValue().chanceToHaveByNow();
 				driest = e.getKey();
@@ -1510,6 +1518,32 @@ public class DrynessTracker
 			onTask.putAll(d.onTaskRolls);
 			rolls = onTask;
 		}
+		if (d.varbitCountRolls != null && d.varbitCountRolls.varbits != null && d.varbitCountRolls.oneIn != null)
+		{
+			int set = 0;
+			for (Integer v : d.varbitCountRolls.varbits)
+			{
+				if (v != null && levels.varbit(v) != 0)
+				{
+					set++;
+				}
+			}
+			if (set > 0)
+			{
+				Map<String, RollDefinition> counted = new LinkedHashMap<>(rolls);
+				for (Map.Entry<String, List<Double>> e : d.varbitCountRolls.oneIn.entrySet())
+				{
+					List<Double> byCount = e.getValue();
+					if (rolls.containsKey(e.getKey()) && byCount != null && !byCount.isEmpty())
+					{
+						RollDefinition r = new RollDefinition();
+						r.oneIn = byCount.get(Math.min(set, byCount.size()) - 1);
+						counted.put(e.getKey(), r);
+					}
+				}
+				rolls = counted;
+			}
+		}
 		if (d.ringOfWealthRolls != null && levels.ringOfWealth())
 		{
 			Map<String, RollDefinition> ring = new LinkedHashMap<>(rolls);
@@ -1576,6 +1610,26 @@ public class DrynessTracker
 				}
 				rolls = scaled;
 			}
+		}
+		if (d.teamSizeOneIn != null && d.npc != null)
+		{
+			int team = Math.max(1, levels.teamSize(d.npc));
+			Map<String, RollDefinition> byTeam = new LinkedHashMap<>(rolls);
+			for (Map.Entry<String, Double> e : d.teamSizeOneIn.entrySet())
+			{
+				if (rolls.containsKey(e.getKey()) && e.getValue() != null && e.getValue() > 0)
+				{
+					RollDefinition r = new RollDefinition();
+					r.oneIn = e.getValue() * team;
+					Double cap = d.contributionMaxOneIn == null ? null : d.contributionMaxOneIn.get(e.getKey());
+					if (cap != null)
+					{
+						r.oneIn = Math.min(r.oneIn, cap);
+					}
+					byTeam.put(e.getKey(), r);
+				}
+			}
+			rolls = byTeam;
 		}
 		if (d.pieceSets != null)
 		{
@@ -1944,6 +1998,10 @@ public class DrynessTracker
 	{
 		RENAMED_LABELS.put("Magic axe", "Magic axe (Catacombs of Kourend)");
 		RENAMED_LABELS.put("Floor 5 run", "Floor 5");
+		RENAMED_LABELS.put("Extra supply crate", "Supply crate (Wintertodt)");
+		RENAMED_LABELS.put("Bakery stall", "Baker's stall");
+		RENAMED_LABELS.put("Vegetable stall", "Veg stall");
+		RENAMED_LABELS.put("Bloodwood logs", "Bloodwood tree");
 	}
 
 	static String currentLabel(String label)

@@ -69,6 +69,16 @@ public class TriggerDefinition
 	public java.util.Map<String, Double> skulledFactor;
 	public String slayerTask;
 	public java.util.Map<String, RollDefinition> onTaskRolls;
+	/** Rates by how many of these varbits are set (Lunar Chest: Moons defeated): item -> 1 in, for 1, 2, ... set */
+	public VarbitCountRolls varbitCountRolls;
+
+	public static final class VarbitCountRolls
+	{
+		public java.util.List<Integer> varbits;
+		public java.util.Map<String, java.util.List<Double>> oneIn;
+	}
+	/** 1 in this many per player in the team (Little Nightmare), capped by contributionMaxOneIn */
+	public java.util.Map<String, Double> teamSizeOneIn;
 	/** Rates with a ring of wealth worn (the rare drop table's mega-rare items) */
 	public java.util.Map<String, RollDefinition> ringOfWealthRolls;
 	/** Imported and caught-up kills use the base rates, not the on-task ones (most kills are done off task) */

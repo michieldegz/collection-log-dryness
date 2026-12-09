@@ -22,6 +22,13 @@ public class Batch2FixesTest
 		String awakened;
 		boolean skulled;
 		boolean ring;
+		int team = 1;
+
+		@Override
+		public int teamSize(String npc)
+		{
+			return team;
+		}
 
 		@Override
 		public boolean skulled()
@@ -509,6 +516,48 @@ public class Batch2FixesTest
 		t.handleNpcKill("Zulrah", 1, 0, levels);
 		// wiki: 1/780.78 per roll with the ring, two rolls per kill
 		assertEquals(1 / (1 - Math.pow(1 - 1 / 780.78, 2)), oneIn(t, "Shield left half", "Zulrah"), 1);
+	}
+
+	@Test
+	public void littleNightmareGoesByTeamSize() throws Exception
+	{
+		for (int team : new int[]{1, 2, 7})
+		{
+			DrynessTracker t = tracker();
+			TestLevels levels = new TestLevels();
+			levels.team = team;
+			t.handleNpcKill("The Nightmare", 1, 0, levels);
+			assertEquals(Math.min(800.0 * team, 4000), oneIn(t, "Little Nightmare", "The Nightmare"), 1e-6);
+		}
+	}
+
+	@Test
+	public void scurryOnlyForTheTopDamagerAndYamaNeedsFifteenPercent()
+	{
+		RunTracker rt = new RunTracker();
+		// A duo: 60% is always the most damage, 40% never
+		rt.onHit("Scurrius", 60, true, false, false, 1, () -> 2);
+		rt.onHit("Scurrius", 40, false, true, false, 2, () -> 2);
+		assertEquals(1, rt.contribution("Scurrius"), 1e-9);
+		rt.endFights();
+		rt.onHit("Scurrius", 40, true, false, false, 1, () -> 2);
+		rt.onHit("Scurrius", 60, false, true, false, 2, () -> 2);
+		assertEquals(0, rt.contribution("Scurrius"), 1e-9);
+		rt.onHit("Yama", 10, true, false, false, 1);
+		rt.onHit("Yama", 90, false, true, false, 2);
+		assertEquals(0, rt.contribution("Yama"), 1e-9);
+		rt.onHit("Yama", 20, true, false, false, 3);
+		assertEquals(30 / 120.0, rt.contribution("Yama"), 1e-9);
+	}
+
+	@Test
+	public void atlatlDartsByMoonsDefeated() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.varbits.put(9858, 1);
+		t.handleLoot("Lunar Chest", 1, 1, levels);
+		assertEquals(6.109, oneIn(t, "Atlatl dart", "Lunar Chest"), 0.01);
 	}
 
 	@Test

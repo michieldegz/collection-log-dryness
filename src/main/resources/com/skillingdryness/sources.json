@@ -8303,7 +8303,7 @@
      "label": "Lunar Chest",
      "rolls": {
       "Atlatl dart": {
-       "oneIn": 1.5
+       "oneIn": 1.587
       },
       "Blood Moon chestplate": {
        "oneIn": 224
@@ -8344,6 +8344,20 @@
      },
      "verified": true,
      "note": "Rates from the OSRS Wiki drop tables. Moons of Peril reward chest (LootTrackerPlugin: InterfaceID.PMOON_REWARD). Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "varbitCountRolls": {
+      "varbits": [
+       9858,
+       9859,
+       9860
+      ],
+      "oneIn": {
+       "Atlatl dart": [
+        6.109,
+        2.461,
+        1.587
+       ]
+      }
+     },
      "pieceSets": [
       {
        "items": [
@@ -8597,7 +8611,7 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Shared-loot boss. Unique rates are per kill (rolled for the team, then given to one player weighted by damage), so in a team your own chance is roughly your damage share of these rates; from 6 players up there is also a (party size - 5)% chance of a second unique roll. Little Nightmare is 1/800 solo, 1/1,600 duo, 1/2,400 trio, 1/3,200 for 4 and 1/4,000 for 5+ (team size at the start): the 1/800 used here is the solo rate. Rates shown are for doing all the damage: Nightmare staff, Inquisitor's great helm, Inquisitor's hauberk, Inquisitor's plateskirt, Inquisitor's mace, Eldritch orb, Harmonised orb, Volatile orb, Little Nightmare scale with your share of the damage on the boss.",
+     "note": "Rates from the OSRS Wiki drop tables. Shared-loot boss. Unique rates are per kill (rolled for the team, then given to one player weighted by damage), so in a team your own chance is roughly your damage share of these rates; from 6 players up there is also a (party size - 5)% chance of a second unique roll. Little Nightmare is 1/800 solo, 1/1,600 duo, 1/2,400 trio, 1/3,200 for 4 and 1/4,000 for 5+ (team size at the start): the 1/800 used here is the solo rate. Rates shown are for doing all the damage: Nightmare staff, Inquisitor's great helm, Inquisitor's hauberk, Inquisitor's plateskirt, Inquisitor's mace, Eldritch orb, Harmonised orb, Volatile orb scale with your share of the damage on the boss. Little Nightmare: 1 in 800 per player at the start of the fight, at most 1 in 4,000.",
      "contributionItems": [
       "Nightmare staff",
       "Inquisitor's great helm",
@@ -8606,9 +8620,11 @@
       "Inquisitor's mace",
       "Eldritch orb",
       "Harmonised orb",
-      "Volatile orb",
-      "Little Nightmare"
+      "Volatile orb"
      ],
+     "teamSizeOneIn": {
+      "Little Nightmare": 800
+     },
      "contributionMaxOneIn": {
       "Little Nightmare": 4000
      }
