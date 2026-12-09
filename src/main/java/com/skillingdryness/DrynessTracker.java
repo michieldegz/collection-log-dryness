@@ -1574,6 +1574,12 @@ public class DrynessTracker
 		lastActivity = trigger.label;
 	}
 
+	/** Every activity name a count can be imported under (lower-case). */
+	Set<String> activityNames()
+	{
+		return Collections.unmodifiableSet(byLabel.keySet());
+	}
+
 	/** Whether any trigger counts this NPC or Loot Tracker event name. */
 	public boolean hasActivity(String name)
 	{

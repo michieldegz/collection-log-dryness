@@ -11,7 +11,7 @@ import static org.junit.Assert.assertNull;
 import org.junit.Test;
 
 /** Replays the triggers added for wider collection log coverage against the bundled sources.json. */
-public class RealDataCoverageTest
+public class RealDataSkillingTest
 {
 	private static final int LEVEL = 80;
 

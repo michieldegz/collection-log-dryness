@@ -6,12 +6,79 @@ import java.util.*;
 import static org.junit.Assert.*;
 import org.junit.Test;
 
-public class EdgeProbe3Test
+/** Raids and runs: raid state, reward chances against the bundled run data, completion messages. */
+public class RunTrackerTest extends TestSupport
 {
+	@Test
+	public void raidModelFixes()
+	{
+		java.util.Set<String> none = java.util.Collections.emptySet();
+		// TFA: no fragments once all four are owned
+		java.util.Set<String> fragments = new java.util.HashSet<>(RunRewards.TFA_FRAGMENTS);
+		for (String f : RunRewards.TFA_FRAGMENTS)
+		{
+			assertNull(RunRewards.tfa(4, 0.25, fragments).get(f));
+		}
+		// Fortis: missing armour pieces first
+		java.util.Set<String> twoPieces = new java.util.HashSet<>(java.util.Arrays.asList("Sunfire fanatic helm",
+			"Sunfire fanatic cuirass"));
+		double missingOne = RunRewards.fortis(12, twoPieces).get("Sunfire fanatic chausses");
+		double split = RunRewards.fortis(12, none).get("Sunfire fanatic chausses");
+		assertEquals(true, missingOne > 2.5 * split);
+		assertNull(RunRewards.fortis(12, twoPieces).get("Sunfire fanatic helm"));
+		assertEquals(110.0 / 4800, RunRewards.fortis(12, none).get("Uncut onyx"), 1e-12);
+		// ToA without points: thread and jewels still roll
+		Map<String, Double> toa = RunRewards.toa(300, 1, 0, 0, none);
+		assertEquals(0.1, toa.get("Thread of Elidinis"), 1e-12);
+		assertNull(toa.get("Tumeken's guardian"));
+		// CoX: two different common drops out of 33
+		Map<String, Double> cox = RunRewards.cox(30_000, 30_000, false, 1, -1);
+		assertEquals((1 - cox.get("Olmlet") * 53) * 2.0 / 33, cox.get("Dark relic"), 1e-12);
+	}
+
+	@Test
+	public void toaProtectionCountsEveryMode()
+	{
+		RunTracker rt = new RunTracker();
+		rt.onChat("Your completed Tombs of Amascut count is: 10.");
+		rt.onChat("Your completed Tombs of Amascut: Expert Mode count is: 5.");
+		java.util.function.IntUnaryOperator none = id -> 0;
+		// 15 completions: the thread's chance is at its best (3/10)
+		assertEquals(0.3, rt.chances(RunTracker.TOA, none, none, java.util.Collections.emptySet())
+			.get("Thread of Elidinis"), 1e-12);
+	}
+
+	@Test
+	public void tobRewardClaimedAgainIsTheSameRaid()
+	{
+		RunTracker rt = new RunTracker();
+		rt.onTobParty(5);
+		rt.onRewardRolled(RunTracker.TOB);
+		assertEquals(true, rt.alreadyRolled(RunTracker.TOB));
+		java.util.function.IntUnaryOperator none = id -> 0;
+		rt.onRegion(12613);
+		assertEquals(false, rt.alreadyRolled(RunTracker.TOB));
+	}
+
+	@Test
+	public void sepulchreCoffinUsesTheFloorFromTheCompletionMessages()
+	{
+		RunTracker rt = new RunTracker();
+		java.util.function.IntUnaryOperator none = id -> 0;
+		assertEquals(1 / 40.0, rt.chances(RunTracker.SEPULCHRE_COFFIN, none, none, java.util.Collections.emptySet())
+			.get("Strange old lockpick"), 1e-12);
+		rt.onRegion(9565);
+		assertEquals(1 / 200.0, rt.chances(RunTracker.SEPULCHRE_COFFIN, none, none, java.util.Collections.emptySet())
+			.get("Strange old lockpick"), 1e-12);
+		rt.onChat("You have completed Floor 2 of the Hallowed Sepulchre! Total completions: 12.");
+		assertEquals(1 / 90.0, rt.chances(RunTracker.SEPULCHRE_COFFIN, none, none, java.util.Collections.emptySet())
+			.get("Strange old lockpick"), 1e-12);
+	}
+
 	@Test
 	public void r01_runRewardKeysAreAllRolledByTheirTrigger() throws Exception
 	{
-		DrynessTracker t = EdgeProbeTest.real();
+		DrynessTracker t = real();
 		Map<String, Set<String>> rollsByModel = new HashMap<>();
 		for (SourceDefinition s : t.getSources())
 			for (TriggerDefinition d : s.triggers)
@@ -36,15 +103,6 @@ public class EdgeProbe3Test
 		for (String note : RunRewards.FOSSIL_NOTES)
 			if (!rollsByModel.get("house_on_the_hill").contains(note)) missing.add("house:" + note);
 		assertEquals(missing.toString(), 0, missing.size());
-	}
-
-	@Test
-	public void r02_lootAmountZeroStillOneRoll()
-	{
-		DrynessTracker t = EdgeProbeTest.synth();
-		t.handleLoot("Small salvage", 0, 1, EdgeProbeTest.L);
-		t.handleLoot("Small salvage", -3, 2, EdgeProbeTest.L);
-		assertEquals(2, t.progressFor("Hand").rolls);
 	}
 
 	@Test

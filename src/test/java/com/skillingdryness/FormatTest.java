@@ -1,6 +1,7 @@
 package com.skillingdryness;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import org.junit.Test;
 
 public class FormatTest
@@ -64,5 +65,26 @@ public class FormatTest
 		assertEquals("1 roll", Format.count(1, "roll"));
 		assertEquals("0 rolls", Format.count(0, "roll"));
 		assertEquals("11,120 kills", Format.count(11120, "kill"));
+	}
+
+	@Test
+	public void p08_percentJustBelowCapNotShownAs100()
+	{
+		assertNotEquals("100.0%", Format.percent(0.99955));
+	}
+
+	@Test
+	public void p09_rateJustBelowTenKeepsFormat()
+	{
+		assertNotEquals("10.00x", Format.rate(9.996));
+	}
+
+	@Test
+	public void p20_formatEdges()
+	{
+		assertEquals("?", Format.percent(Double.NaN));
+		assertEquals("0x", Format.rate(-1));
+		assertEquals("9.9k", Format.compact(9999));
+		assertEquals("1 in 0", Format.oneIn(Double.NaN));
 	}
 }

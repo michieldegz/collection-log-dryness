@@ -1,0 +1,333 @@
+package com.skillingdryness;
+
+import java.util.*;
+import static org.junit.Assert.*;
+import org.junit.Test;
+
+/** Rates that change with the game state: Slayer task, skull, ring of wealth, diaries, awakened bosses, team size and damage share, outfit pieces. */
+public class RollModifierTest extends TestSupport
+{
+	@Test
+	public void pyromancerRollsOnlyTheNextPieceInOrder() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		t.handleLoot("Reward cart (Wintertodt)", 1, 1, levels);
+		assertEquals(150, oneIn(t, "Pyromancer garb", "Reward cart (Wintertodt)"), 1e-6);
+		assertEquals(0, t.progressFor("Pyromancer hood").rolls);
+
+		t.updateOwned("Pyromancer garb", true);
+		t.handleLoot("Reward cart (Wintertodt)", 1, 10, levels);
+		assertEquals(1, t.progressFor("Pyromancer hood").rolls);
+		assertEquals(150, oneIn(t, "Pyromancer hood", "Reward cart (Wintertodt)"), 1e-6);
+		assertEquals(0, t.progressFor("Pyromancer boots").rolls);
+	}
+
+	@Test
+	public void anglerSplitsTheChanceOverMissingPieces() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		t.handleLoot("Fishing Trawler", 1, 1, levels);
+		assertEquals(48, oneIn(t, "Angler boots", "Fishing Trawler"), 1e-6);
+
+		t.updateOwned("Angler hat", true);
+		t.updateOwned("Angler top", true);
+		t.handleLoot("Fishing Trawler", 1, 10, levels);
+		// 1/12 over the two missing pieces; the average of 1/48 and 1/24
+		assertEquals(2, t.progressFor("Angler boots").rolls);
+		assertEquals(1 / (1 - (1 - 1.0 / 48) * (1 - 1.0 / 24)) , 1 / t.progressFor("Angler boots")
+			.breakdown.get("Fishing Trawler").chanceToHaveByNow(), 1e-6);
+	}
+
+	@Test
+	public void lunarChestRollsOnlyTheDefeatedMoonsSets() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.varbits.put(9858, 1);
+		t.handleLoot("Lunar Chest", 1, 1, levels);
+		assertEquals(224, oneIn(t, "Blood Moon helm", "Lunar Chest"), 1e-6);
+		assertEquals(0, t.progressFor("Blue Moon helm").rolls);
+		assertEquals(0, t.progressFor("Eclipse atlatl").rolls);
+
+		// Nothing known: all three sets
+		levels.varbits.clear();
+		t.handleLoot("Lunar Chest", 1, 10, levels);
+		assertEquals(1, t.progressFor("Eclipse atlatl").rolls);
+	}
+
+	@Test
+	public void defendersComeInOrder() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleNpcKill("Cyclops", 1, 11319, new TestLevels());
+		assertEquals(1, t.progressFor("Bronze defender").rolls);
+		assertEquals(0, t.progressFor("Rune defender").rolls);
+		// Only a rune defender in the log: the rune one again, at 1/50
+		DrynessTracker t2 = tracker();
+		t2.updateOwned("Rune defender", true);
+		t2.handleNpcKill("Cyclops", 1, 11319, new TestLevels());
+		assertEquals(0, t2.progressFor("Bronze defender").rolls);
+		assertEquals(50, oneIn(t2, "Rune defender", "Cyclops (Warriors' Guild Rooftop)"), 1e-6);
+	}
+
+	@Test
+	public void hydraRingPiecesComeInOrder() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleNpcKill("Alchemical Hydra", 1, 0, new TestLevels());
+		assertEquals(181.1, oneIn(t, "Hydra's eye", "Alchemical Hydra"), 0.1);
+		assertEquals(0, t.progressFor("Hydra's heart").rolls);
+		t.updateOwned("Hydra's eye", true);
+		t.handleNpcKill("Alchemical Hydra", 20, 0, new TestLevels());
+		assertEquals(1, t.progressFor("Hydra's fang").rolls);
+	}
+
+	@Test
+	public void drakeUsesTheOnTaskRateOnlyOnTask() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		t.handleNpcKill("Drake", 1, 0, levels);
+		assertEquals(2560, oneIn(t, "Drake's claw", "Drake"), 1e-6);
+		levels.task = "Drakes";
+		t.handleNpcKill("Drake", 20, 0, levels);
+		assertEquals(2, t.progressFor("Drake's claw").rolls);
+		assertEquals(1 / (1 - (1 - 1.0 / 2560) * (1 - 1.0 / 512)), 1 / t.progressFor("Drake's claw")
+			.breakdown.get("Drake").chanceToHaveByNow(), 1e-6);
+	}
+
+	@Test
+	public void jadAndZukPetsOnTask() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.task = "TzTok-Jad";
+		t.handleMessage("Your TzTok-Jad kill count is: 5.", 1, levels);
+		assertEquals(100, oneIn(t, "TzRek-Jad", "Fight Caves"), 1e-6);
+		levels.task = "TzKal-Zuk";
+		t.handleMessage("Your TzKal-Zuk kill count is: 5.", 50, levels);
+		assertEquals(75, oneIn(t, "Jal-Nib-Rek", "Inferno"), 1e-6);
+		levels.task = null;
+		t.handleMessage("Your TzKal-Zuk kill count is: 6.", 100, levels);
+		assertEquals(2 / (1 / 75.0 + 1 / 100.0), oneIn(t, "Jal-Nib-Rek", "Inferno"), 1e-6);
+	}
+
+	@Test
+	public void revenantsUseTheSkullAndTaskRates() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		t.handleNpcKill("Revenant knight", 1, 0, levels);
+		double base = oneIn(t, "Craw's bow (u)", "Revenant knight");
+		double emblem = oneIn(t, "Ancient emblem", "Revenant knight");
+		DrynessTracker t2 = tracker();
+		levels.task = "Revenants";
+		levels.skulled = true;
+		t2.handleNpcKill("Revenant knight", 1, 0, levels);
+		assertEquals(base * 0.2 * 0.55, oneIn(t2, "Craw's bow (u)", "Revenant knight"), base * 0.01);
+		// Skulled, the emblem is rarer
+		assertEquals(emblem * 3.3, oneIn(t2, "Ancient emblem", "Revenant knight"), emblem * 0.01);
+	}
+
+	@Test
+	public void skulledMaledictusKeepsTheGuaranteedEmblemOrTotem() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.skulled = true;
+		t.handleNpcKill("Revenant maledictus", 1, 0, levels);
+		// The skull only changes the two table rolls: the emblem or totem stays about one in two
+		assertEquals(2.0, oneIn(t, "Ancient emblem", "Revenant maledictus"), 0.05);
+		assertEquals(2.0, oneIn(t, "Ancient totem", "Revenant maledictus"), 0.05);
+	}
+
+	@Test
+	public void chompyChickNeedsTheEliteDiaryAndSkullHalvesTheStronghold() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		t.handleNpcKill("Chompy bird", 1, 0, levels);
+		assertEquals(0, t.progressFor("Chompy chick").rolls);
+		levels.varbits.put(4474, 1);
+		t.handleNpcKill("Chompy bird", 2, 0, levels);
+		assertEquals(1, t.progressFor("Chompy chick").rolls);
+		t.handleNpcKill("Ankou", 3, 6556, new TestLevels());
+		assertEquals(0, t.progressFor("Left skull half").rolls);
+		t.handleNpcKill("Ankou", 4, 7757, new TestLevels());
+		assertEquals(1, t.progressFor("Left skull half").rolls);
+		// The Sepulchre of Death's south-west room
+		t.handleNpcKill("Ankou", 5, 7756, new TestLevels());
+		assertEquals(2, t.progressFor("Left skull half").rolls);
+	}
+
+	@Test
+	public void ringOfWealthUsesTheRareDropTableRingRate() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		t.handleNpcKill("Abyssal demon", 1, 0, levels);
+		double base = oneIn(t, "Shield left half", "Abyssal demon");
+		DrynessTracker t2 = tracker();
+		levels.ring = true;
+		t2.handleNpcKill("Abyssal demon", 1, 0, levels);
+		// The ring removes 113 of the mega-rare table's 128 slots: about 8.5 times as likely
+		assertEquals(base * 15 / 128, oneIn(t2, "Shield left half", "Abyssal demon"), base * 0.02);
+	}
+
+	@Test
+	public void ringOfWealthAtMonstersThatRollTwice() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.ring = true;
+		t.handleNpcKill("Zulrah", 1, 0, levels);
+		// wiki: 1/780.78 per roll with the ring, two rolls per kill
+		assertEquals(1 / (1 - Math.pow(1 - 1 / 780.78, 2)), oneIn(t, "Shield left half", "Zulrah"), 1);
+	}
+
+	@Test
+	public void ringOfWealthForCombinedTablesAndLocationTables() throws Exception
+	{
+		TestLevels levels = new TestLevels();
+		levels.ring = true;
+		DrynessTracker t = tracker();
+		t.handleNpcKill("Brutal black dragon", 1, 0, levels);
+		assertEquals(417.0, oneIn(t, "Dragon spear", "Brutal black dragon"), 1);
+		DrynessTracker t2 = tracker();
+		t2.handleNpcKill("Skeleton", 1, 6043, levels);
+		assertEquals(3333.93, oneIn(t2, "Shield left half", "Skeleton (Shayzien Crypts)"), 1);
+	}
+
+	@Test
+	public void awakenedKillsTripleTheUniqueTable() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.awakened = "Vardorvis";
+		t.handleNpcKill("Vardorvis", 1, 0, levels);
+		assertEquals(1088 / 3.0, oneIn(t, "Ultor vestige", "Vardorvis"), 1e-6);
+		// The pet and the secondary table are unchanged
+		assertEquals(3000, oneIn(t, "Butch", "Vardorvis"), 1e-6);
+	}
+
+	@Test
+	public void littleNightmareGoesByTeamSize() throws Exception
+	{
+		for (int team : new int[]{1, 2, 7})
+		{
+			DrynessTracker t = tracker();
+			TestLevels levels = new TestLevels();
+			levels.team = team;
+			t.handleNpcKill("The Nightmare", 1, 0, levels);
+			assertEquals(Math.min(800.0 * team, 4000), oneIn(t, "Little Nightmare", "The Nightmare"), 1e-6);
+		}
+	}
+
+	@Test
+	public void scurryOnlyForTheTopDamagerAndYamaNeedsFifteenPercent()
+	{
+		RunTracker rt = new RunTracker();
+		// A duo: 60% is always the most damage, 40% never
+		rt.onHit("Scurrius", 60, true, false, false, 1, () -> 2);
+		rt.onHit("Scurrius", 40, false, true, false, 2, () -> 2);
+		assertEquals(1, rt.contribution("Scurrius"), 1e-9);
+		rt.endFights();
+		rt.onHit("Scurrius", 40, true, false, false, 1, () -> 2);
+		rt.onHit("Scurrius", 60, false, true, false, 2, () -> 2);
+		assertEquals(0, rt.contribution("Scurrius"), 1e-9);
+		// A third player joining later: in a trio less than half is only an estimate, not zero
+		rt.endFights();
+		rt.onHit("Scurrius", 45, true, false, false, 1, () -> 2);
+		rt.onHit("Scurrius", 35, false, true, false, 2, () -> 2);
+		rt.onHit("Scurrius", 20, false, true, false, 40, () -> 3);
+		assertEquals(0.45, rt.contribution("Scurrius"), 1e-9);
+	}
+
+	@Test
+	public void yamaBelowFifteenPercentRollsNothing() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels()
+		{
+			@Override
+			public double contribution(String npc)
+			{
+				return 0.1;
+			}
+		};
+		t.handleNpcKill("Yama", 1, 0, levels);
+		assertEquals(0, t.progressFor("Yami").rolls);
+		assertEquals(0, t.progressFor("Soulflame horn").rolls);
+	}
+
+	@Test
+	public void frozenTearOnlyInTheRuinsAndNoxiousPiecesShareOneChance() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleNpcKill("Blue dragon", 1, 11673, new TestLevels());
+		assertEquals(0, t.progressFor("Frozen tear").rolls);
+		t.handleNpcKill("Blue dragon", 2, 6550, new TestLevels());
+		assertEquals(1, t.progressFor("Frozen tear").rolls);
+		t.handleNpcKill("Araxxor", 3, 14489, new TestLevels());
+		double any = 0;
+		for (String piece : new String[]{"Noxious point", "Noxious blade", "Noxious pommel"})
+		{
+			any += 1 / oneIn(t, piece, "Araxxor");
+		}
+		assertEquals(1 / 200.0, any, 1e-9);
+	}
+
+	@Test
+	public void diaryRewardRates() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		t.handleNpcKill("Lizardman", 1, 0, levels);
+		assertEquals(250, oneIn(t, "Xeric's talisman (inert)", "Lizardman"), 1e-6);
+		DrynessTracker t2 = tracker();
+		levels.varbits.put(7925, 1);
+		t2.handleNpcKill("Lizardman", 1, 0, levels);
+		assertEquals(125, oneIn(t2, "Xeric's talisman (inert)", "Lizardman"), 1e-6);
+	}
+
+	@Test
+	public void atlatlDartsByMoonsDefeated() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.varbits.put(9858, 1);
+		t.handleLoot("Lunar Chest", 1, 1, levels);
+		assertEquals(6.109, oneIn(t, "Atlatl dart", "Lunar Chest"), 0.01);
+	}
+
+	@Test
+	public void p11_computedP1AndNaNAreSafe()
+	{
+		DrynessTracker t = synth();
+		t.handleComputed("m", 1, with(Collections.singletonMap("Hand", 1.0), 1, -1));
+		assertTrue(Double.isFinite(t.progressFor("Hand").logNone));
+		t.handleComputed("m", 2, with(Collections.singletonMap("Hand", Double.NaN), 1, -1));
+		assertEquals(1, t.progressFor("Hand").rolls);
+		assertTrue(Double.isFinite(t.progressFor("Hand").expected));
+	}
+
+	@Test
+	public void p12_zeroAndNaNContribution()
+	{
+		DrynessTracker t = synth();
+		t.handleNpcKill("Boss", 1, 0, with(null, 0, -1));
+		assertEquals(0, t.progressFor("Hand").rolls);
+		t.handleNpcKill("Boss", 2, 0, with(null, Double.NaN, -1));
+		assertTrue(Double.isFinite(t.progressFor("Hand").expected));
+	}
+
+	@Test
+	public void p13_badLuckProtectionCapsAtBestRate() throws Exception
+	{
+		DrynessTracker t = real();
+		t.handleNpcKill("Duke Sucellus", 1, 0, with(null, 1, 5000));
+		assertEquals(1.0 / 50, t.progressFor("Ice quartz").expected, 1e-12);
+	}
+}
