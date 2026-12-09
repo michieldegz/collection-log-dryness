@@ -141,6 +141,8 @@ settings).
   - Sailing: bounty-task boosted rates, mixed shoals' own tables and group-boat damage shares aren't used; Soup from
     trawling is counted per catch (the wiki rolls it per attempt); port-task Soup uses a level-50 task's rate.
   - Clue rates are converted from per draw to per casket.
+  - Beginner clue uniques need 10 hours of play time on the account (wiki Reward casket (beginner)); caskets
+    opened before that are still counted.
   - The Hallowed Sepulchre lockpick uses the floor from the floor-completion messages (floor 5 when the plugin
     started mid-run).
   - Elite Mimic kills are counted at the master Mimic's rates (the two can't be told apart).
