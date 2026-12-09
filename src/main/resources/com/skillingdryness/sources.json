@@ -8927,6 +8927,7 @@
      "npc": "Abyssal demon",
      "label": "Abyssal demon (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -8944,6 +8945,7 @@
      "npc": "Ankou",
      "label": "Ankou (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -8961,6 +8963,7 @@
      "npc": "Black demon",
      "label": "Black demon (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -8978,6 +8981,7 @@
      "npc": "Bronze dragon",
      "label": "Bronze dragon (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -9067,6 +9071,7 @@
      "npc": "Cyclops",
      "label": "Cyclops (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -9084,6 +9089,7 @@
      "npc": "Dagannoth",
      "label": "Dagannoth (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -9155,6 +9161,7 @@
      "npc": "Greater Nechryael",
      "label": "Greater Nechryael (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -9190,6 +9197,7 @@
      "npc": "Greater demon",
      "label": "Greater demon (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -9207,6 +9215,7 @@
      "npc": "Hellhound",
      "label": "Hellhound (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -9224,6 +9233,7 @@
      "npc": "Hill Giant",
      "label": "Hill Giant (Catacombs)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -9259,6 +9269,7 @@
      "npc": "Iron dragon",
      "label": "Iron dragon (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -9294,6 +9305,7 @@
      "npc": "Lesser demon",
      "label": "Lesser demon (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -9330,6 +9342,7 @@
      "npc": "Moss giant",
      "label": "Moss giant (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -9383,6 +9396,7 @@
      "npc": "Possessed pickaxe",
      "label": "Possessed pickaxe (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -9436,6 +9450,7 @@
      "npc": "Shade",
      "label": "Shade (Catacombs of Kourend)",
      "regions": [
+      5786,
       6300,
       6301,
       6556,
@@ -9455,6 +9470,7 @@
      "npc": "Skeleton",
      "label": "Skeleton (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -9495,6 +9511,7 @@
      "npc": "Steel dragon",
      "label": "Steel dragon (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -10064,7 +10081,8 @@
       "Oathplate chest",
       "Oathplate legs",
       "Dossier"
-     ]
+     ],
+     "minContribution": 0.15
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -18154,7 +18172,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Zombie pirate#Regular): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Zombie pirate#Regular): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. With the achievement diary reward: Teleport anchoring scroll 1/20,000.",
+     "varbitRolls": {
+      "varbit": 4467,
+      "rolls": {
+       "Teleport anchoring scroll": {
+        "oneIn": 20000
+       }
+      }
+     }
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -18564,6 +18590,7 @@
      "npc": "Abyssal demon",
      "label": "Abyssal demon (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -18880,6 +18907,7 @@
      "npc": "Ankou",
      "label": "Ankou (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -19486,6 +19514,7 @@
      "npc": "Black demon",
      "label": "Black demon (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -19758,6 +19787,7 @@
      "npc": "Bronze dragon",
      "label": "Bronze dragon (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -20635,6 +20665,7 @@
      "npc": "Cyclops",
      "label": "Cyclops (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -20847,6 +20878,7 @@
      "npc": "Dagannoth",
      "label": "Dagannoth (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -22480,6 +22512,7 @@
      "npc": "Greater Nechryael",
      "label": "Greater Nechryael (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -22585,6 +22618,7 @@
      "npc": "Greater demon",
      "label": "Greater demon (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -22835,6 +22869,7 @@
      "npc": "Hellhound",
      "label": "Hellhound (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -22908,13 +22943,7 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. On a Hill Giants Slayer task the wiki's on-task rates are used.",
-     "slayerTask": "Hill Giants",
-     "onTaskRolls": {
-      "Giant key": {
-       "oneIn": 64.0
-      }
-     },
+     "note": "Rates from the OSRS Wiki drop tables.",
      "ringOfWealthRolls": {
       "Dragon spear": {
        "oneIn": 13866.67
@@ -22928,6 +22957,7 @@
      "npc": "Hill Giant",
      "label": "Hill Giant (Catacombs)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -23481,6 +23511,7 @@
      "npc": "Iron dragon",
      "label": "Iron dragon (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -24134,6 +24165,7 @@
      "npc": "Lesser demon",
      "label": "Lesser demon (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -24272,7 +24304,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. With the achievement diary reward: Xeric's talisman (inert) 1/125.",
+     "varbitRolls": {
+      "varbit": 7925,
+      "rolls": {
+       "Xeric's talisman (inert)": {
+        "oneIn": 125
+       }
+      }
+     }
     },
     {
      "npc": "Lizardman brute",
@@ -24283,7 +24323,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables."
+     "note": "Rates from the OSRS Wiki drop tables. With the achievement diary reward: Xeric's talisman (inert) 1/125.",
+     "varbitRolls": {
+      "varbit": 7925,
+      "rolls": {
+       "Xeric's talisman (inert)": {
+        "oneIn": 125
+       }
+      }
+     }
     },
     {
      "npc": "Lizardman shaman",
@@ -24309,7 +24357,15 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables.",
+     "note": "Rates from the OSRS Wiki drop tables. With the achievement diary reward: Xeric's talisman (inert) 1/125.",
+     "varbitRolls": {
+      "varbit": 7925,
+      "rolls": {
+       "Xeric's talisman (inert)": {
+        "oneIn": 125
+       }
+      }
+     },
      "ringOfWealthRolls": {
       "Dragon spear": {
        "oneIn": 1045.23
@@ -24730,6 +24786,7 @@
      "npc": "Moss giant",
      "label": "Moss giant (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -24775,7 +24832,13 @@
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Moss Giant (Iorwerth Dungeon)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Moss Giant (Iorwerth Dungeon)): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. On a Moss Giants Slayer task the wiki's on-task rates are used.",
+     "slayerTask": "Moss Giants",
+     "onTaskRolls": {
+      "Mossy key": {
+       "oneIn": 40.0
+      }
+     }
     },
     {
      "npc": "Mountain troll",
@@ -25410,6 +25473,7 @@
      "npc": "Possessed pickaxe",
      "label": "Possessed pickaxe (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -25906,6 +25970,7 @@
      "npc": "Shade",
      "label": "Shade (Catacombs of Kourend)",
      "regions": [
+      5786,
       6300,
       6301,
       6556,
@@ -26186,6 +26251,7 @@
      "npc": "Skeleton",
      "label": "Skeleton (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -26823,6 +26889,7 @@
      "npc": "Steel dragon",
      "label": "Steel dragon (Catacombs of Kourend)",
      "regions": [
+      5786,
       6556,
       6557,
       6812,
@@ -28240,6 +28307,45 @@
      },
      "verified": false,
      "note": "Rates from the OSRS Wiki drop tables. One roll per Mystery box opened: an \"Open\" click on the item, confirmed by the item leaving the inventory."
+    },
+    {
+     "npc": "Hill Giant",
+     "label": "Hill Giant (Wilderness)",
+     "regions": [
+      12192,
+      12193,
+      12348,
+      13112,
+      13113
+     ],
+     "rolls": {
+      "Giant key": {
+       "oneIn": 64
+      }
+     },
+     "verified": false,
+     "note": "Rates from the OSRS Wiki (Giant key): the Wilderness rate, in the regions of the wiki spawns there."
+    },
+    {
+     "npc": "Moss giant",
+     "label": "Moss giant (Wilderness)",
+     "regions": [
+      12347,
+      12603
+     ],
+     "rolls": {
+      "Mossy key": {
+       "oneIn": 100
+      }
+     },
+     "verified": false,
+     "note": "Rates from the OSRS Wiki (Mossy key): the Wilderness rate, in the regions of the wiki spawns there.",
+     "slayerTask": "Moss Giants",
+     "onTaskRolls": {
+      "Mossy key": {
+       "oneIn": 75
+      }
+     }
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",

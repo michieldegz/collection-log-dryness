@@ -69,6 +69,16 @@ public class TriggerDefinition
 	public java.util.Map<String, Double> skulledFactor;
 	public String slayerTask;
 	public java.util.Map<String, RollDefinition> onTaskRolls;
+	/** Rates while this varbit is set (an achievement diary reward) */
+	public VarbitRolls varbitRolls;
+
+	public static final class VarbitRolls
+	{
+		public int varbit;
+		public java.util.Map<String, RollDefinition> rolls;
+	}
+	/** Below this share of the damage nothing tracked rolls (Yama: 15%) */
+	public Double minContribution;
 	/** Rates by how many of these varbits are set (Lunar Chest: Moons defeated): item -> 1 in, for 1, 2, ... set */
 	public VarbitCountRolls varbitCountRolls;
 

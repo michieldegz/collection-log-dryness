@@ -15,7 +15,7 @@ import org.junit.Test;
 /** Replays the fixes from the minigames, bosses, clue and unusual-setup reviews against the bundled sources.json. */
 public class Batch2FixesTest
 {
-	private static final class TestLevels implements DrynessTracker.Levels
+	private static class TestLevels implements DrynessTracker.Levels
 	{
 		final Map<Integer, Integer> varbits = new HashMap<>();
 		String task;
@@ -543,11 +543,49 @@ public class Batch2FixesTest
 		rt.onHit("Scurrius", 40, true, false, false, 1, () -> 2);
 		rt.onHit("Scurrius", 60, false, true, false, 2, () -> 2);
 		assertEquals(0, rt.contribution("Scurrius"), 1e-9);
-		rt.onHit("Yama", 10, true, false, false, 1);
-		rt.onHit("Yama", 90, false, true, false, 2);
-		assertEquals(0, rt.contribution("Yama"), 1e-9);
-		rt.onHit("Yama", 20, true, false, false, 3);
-		assertEquals(30 / 120.0, rt.contribution("Yama"), 1e-9);
+		// A third player joining later: in a trio less than half is only an estimate, not zero
+		rt.endFights();
+		rt.onHit("Scurrius", 45, true, false, false, 1, () -> 2);
+		rt.onHit("Scurrius", 35, false, true, false, 2, () -> 2);
+		rt.onHit("Scurrius", 20, false, true, false, 40, () -> 3);
+		assertEquals(0.45, rt.contribution("Scurrius"), 1e-9);
+	}
+
+	@Test
+	public void yamaBelowFifteenPercentRollsNothing() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels()
+		{
+			@Override
+			public double contribution(String npc)
+			{
+				return 0.1;
+			}
+		};
+		t.handleNpcKill("Yama", 1, 0, levels);
+		assertEquals(0, t.progressFor("Yami").rolls);
+		assertEquals(0, t.progressFor("Soulflame horn").rolls);
+	}
+
+	@Test
+	public void littleNightmarePastKillsAreEstimated() throws Exception
+	{
+		DrynessTracker t = tracker();
+		assertTrue(line(importOf(t, "The Nightmare", 500), "Little Nightmare").isTypicalRate());
+	}
+
+	@Test
+	public void diaryRewardRates() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		t.handleNpcKill("Lizardman", 1, 0, levels);
+		assertEquals(250, oneIn(t, "Xeric's talisman (inert)", "Lizardman"), 1e-6);
+		DrynessTracker t2 = tracker();
+		levels.varbits.put(7925, 1);
+		t2.handleNpcKill("Lizardman", 1, 0, levels);
+		assertEquals(125, oneIn(t2, "Xeric's talisman (inert)", "Lizardman"), 1e-6);
 	}
 
 	@Test

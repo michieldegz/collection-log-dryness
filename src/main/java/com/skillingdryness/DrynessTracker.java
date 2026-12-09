@@ -1544,6 +1544,12 @@ public class DrynessTracker
 				rolls = counted;
 			}
 		}
+		if (d.varbitRolls != null && d.varbitRolls.rolls != null && levels.varbit(d.varbitRolls.varbit) != 0)
+		{
+			Map<String, RollDefinition> diary = new LinkedHashMap<>(rolls);
+			diary.putAll(d.varbitRolls.rolls);
+			rolls = diary;
+		}
 		if (d.ringOfWealthRolls != null && levels.ringOfWealth())
 		{
 			Map<String, RollDefinition> ring = new LinkedHashMap<>(rolls);
@@ -1585,6 +1591,11 @@ public class DrynessTracker
 				scaled.put(e.getKey(), s);
 			}
 			rolls = scaled;
+		}
+		if (d.minContribution != null && d.npc != null && levels.contribution(d.npc) < d.minContribution)
+		{
+			// Below the minimum contribution only a junk table instead of all the others (wiki Yama)
+			return new LinkedHashMap<>();
 		}
 		if (d.contributionItems != null && d.npc != null)
 		{
@@ -2292,6 +2303,7 @@ public class DrynessTracker
 						// Group bosses (team kills) and kill-count scaled rates can't be known for past kills either
 						have, origin, unsure || trigger.definition.computed != null
 							|| (trigger.definition.contributionItems != null && trigger.definition.contributionItems.contains(item))
+							|| (trigger.definition.teamSizeOneIn != null && trigger.definition.teamSizeOneIn.containsKey(item))
 							|| (trigger.definition.badLuckProtection != null
 							&& trigger.definition.badLuckProtection.containsKey(item)),
 						importedCounts.containsKey(item + "|" + trigger.label + DISMISSED));

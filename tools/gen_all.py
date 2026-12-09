@@ -274,6 +274,9 @@ NO_REGION_QUALIFIERS = {
 }
 # Non-location variants to prefer when an NPC has several and the item drops from more than one
 PREFERRED_VARIANTS = ['', 'Regular', 'Standard', 'Normal', 'Post-quest', 'Members', 'Off-task']
+# Regions that keep a location table even where the NPC's default spawns are too: wiki Giants' Den, "Giants in the
+# den have access to the Catacombs of Kourend drop table" (its spawns are marked as the default table)
+KEEP_REGIONS = {'Catacombs': [5786], 'Catacombs of Kourend': [5786]}
 # Regions RuneLite itself uses for these places (DiscordGameEventType.java), added to the wiki-derived ones
 RUNELITE_REGIONS = {
     'Catacombs of Kourend': [6556, 6557, 6812, 6813],        # DUNGEON_CATACOMBS_OF_KOUREND
@@ -306,8 +309,9 @@ ITEM_ONLY_IN = {
 ON_TASK_ALT = {'Drake': 'Drakes', 'Wyrm': 'Wyrms', 'Hydra': 'Hydras', 'Aquanite': 'Aquanites',
                # wiki Araxyte: "while on an araxyte or spider Slayer task" (RuneLite Task.SPIDERS lists Araxyte)
                'Araxyte': 'Araxytes|Spiders', 'Gryphon': 'Gryphons', 'Basilisk Knight': 'Basilisks',
-               # wiki Bryophyta / Mossy key / Giant key: the key chance doubles on a moss or hill giant task
-               'Bryophyta': 'Moss Giants', 'Moss giant': 'Moss Giants', 'Hill Giant': 'Hill Giants',
+               # wiki Bryophyta / Mossy key: the key chance doubles on a moss giant task
+               # (Hill giants: the wiki's other rate is the Wilderness one, not a task: see WILDERNESS_KEY_RATES)
+               'Bryophyta': 'Moss Giants', 'Moss giant': 'Moss Giants',
                # Dragon metal sheet on task (update "New Regional Worlds Launch TODAY!", 3 Jun 2026); Strykewyrms are on
                # wyrm tasks since 19 Nov 2025
                'Frost dragon': 'Frost dragons', 'Lava Strykewyrm': 'Wyrms'}
@@ -422,6 +426,7 @@ def location_regions(page, variant, base):
         regions -= overlap
         if not regions:
             return None, 'location regions overlap other spawns of %s' % base
+    regions |= set(KEEP_REGIONS.get(variant if page == base else qual_of(page), []))
     return sorted(regions), None
 
 
@@ -855,6 +860,12 @@ for _src in sources.values():
             _t['note'] = (_t.get('note') or '') + (' Rates shown are for doing all the damage: %s scale with your '
                                                    'share of the damage on the boss.' % ', '.join(_items))
 
+# wiki Yama: "Minimum contribution: 15%"; below it the junk table is rolled "instead of all the others" (Yami too)
+for _src in sources.values():
+    for _t in _src['triggers']:
+        if _t.get('npc') == 'Yama':
+            _t['minContribution'] = 0.15
+
 # wiki Little Nightmare: 1/800 solo, 1/1,600 duo ... 1/4,000 from 5 players up: by team size, not damage
 for _src in sources.values():
     for _t in _src['triggers']:
@@ -998,7 +1009,10 @@ for src in sources.values():
             if item in RARE_DROP_TABLE_ITEMS:
                 continue
             for row in cache.get(ITEM_ALIASES.get(item, item), []):
-                if split_source(row.get('Dropped from') or '')[0] != t['npc'] or not row.get('Alt Rarity'):
+                src_name = row.get('Dropped from') or ''
+                # A location table's own page (e.g. "Moss Giant (Iorwerth Dungeon)") for its region trigger
+                own_page = src_name.lower() == str(t.get('label', '')).lower()
+                if (split_source(src_name)[0] != t['npc'] and not own_page) or not row.get('Alt Rarity'):
                     continue
                 p, _ = parse_rarity(row.get('Rarity'))
                 alt, _ = parse_rarity(row.get('Alt Rarity'))
@@ -1010,6 +1024,50 @@ for src in sources.values():
             t['slayerTask'] = task
             t['onTaskRolls'] = on_task
             t['note'] = (t.get('note', '') + ' On a %s Slayer task the wiki\'s on-task rates are used.' % task).strip()
+
+# wiki Giant key: "For hill giants located in the Wilderness, the drop rate is doubled to 1/64"; wiki Mossy key: "1/100
+# from Wilderness moss giants", 1/75 on task ("Boosts to the drop rate do not stack")
+WILDERNESS_KEY_RATES = {'Hill Giant': ('Giant key', 64, None), 'Moss giant': ('Mossy key', 100, 75)}
+
+
+def in_wilderness(x, y):
+    return 2944 <= x < 3392 and (3520 <= y < 3968 or 9920 <= y < 10368)
+
+
+for npc, (item, one_in, task_one_in) in WILDERNESS_KEY_RATES.items():
+    coords = [(x, y) for l in locations.get(npc, []) for x, y in l['coords'] if in_wilderness(x, y)]
+    regions = sorted(regions_of_loclines([{'coords': coords}]))
+    for src in sources.values():
+        base = [t for t in src['triggers'] if t.get('npc') == npc and not t.get('regions') and item in t['rolls']]
+        if not base or not regions:
+            continue
+        wild = {'npc': npc, 'label': npc + ' (Wilderness)', 'regions': regions,
+                'rolls': {item: {'oneIn': one_in}}, 'verified': False,
+                'note': 'Rates from the OSRS Wiki (%s): the Wilderness rate, in the regions of the wiki spawns there.'
+                        % item}
+        if task_one_in and base[0].get('slayerTask'):
+            wild['slayerTask'] = base[0]['slayerTask']
+            wild['onTaskRolls'] = {item: {'oneIn': task_one_in}}
+        src['triggers'].append(wild)
+        break
+
+# Achievement diary rewards that raise a drop rate (the wiki's Alt Rarity / "#Diary" rows): varbit, rates
+DIARY_RATES = [
+    # wiki Xeric's talisman: 1/125 from lizardmen with the easy Kourend & Kebos diary (KOUREND_DIARY_EASY_COMPLETE)
+    ({'Lizardman', 'Lizardman brute', 'Lizardman shaman'}, 7925, {"Xeric's talisman (inert)": 125}),
+    # wiki Teleport anchoring scroll: 1/20,000 from zombie pirates with the medium Wilderness diary
+    # (WILDERNESS_DIARY_MEDIUM_COMPLETE)
+    ({'Zombie pirate'}, 4467, {'Teleport anchoring scroll': 20000}),
+]
+for src in sources.values():
+    for t in src['triggers']:
+        for npcs, varbit, rates in DIARY_RATES:
+            if t.get('npc') in npcs:
+                rolls = {i: {'oneIn': n} for i, n in rates.items() if i in t['rolls']}
+                if rolls:
+                    t['varbitRolls'] = {'varbit': varbit, 'rolls': rolls}
+                    t['note'] = (t.get('note', '') + ' With the achievement diary reward: %s.' % ', '.join(
+                        '%s 1/%s' % (i, '{:,}'.format(n)) for i, n in rates.items())).strip()
 
 # Rare drop table: with a ring of wealth worn, the wiki's Alt Rarity (the ring removes the mega-rare table's empty slots)
 for src in sources.values():

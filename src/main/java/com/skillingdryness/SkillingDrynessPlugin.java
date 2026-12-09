@@ -796,9 +796,9 @@ public class SkillingDrynessPlugin extends Plugin
 			ID_ALIASES.put(glory, ItemID.TRAIL_AMULET_OF_GLORY_6);
 		}
 		// item_ids.json used these ids for the pets before the log's own ids: still the same item
-		ID_ALIASES.put(25749, 22473);
-		ID_ALIASES.put(22382, 20851);
-		ID_ALIASES.put(27387, 27352);
+		ID_ALIASES.put(ItemID.BLOATPET, ItemID.VERZIKPET);
+		ID_ALIASES.put(ItemID.VASAPET, ItemID.OLMPET);
+		ID_ALIASES.put(ItemID.WARDENPET_ELIDINIS_DESTROYED, ItemID.WARDENPET_TUMEKEN);
 	}
 
 	/** Item id -> tracked item name, from item_ids.json (the reverse of itemIds). */

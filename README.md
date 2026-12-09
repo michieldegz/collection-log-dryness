@@ -146,6 +146,7 @@ settings).
   - The Hallowed Sepulchre's Mysterious pages count as one item: shown as in your log once you have all five, and
     every coffin rolls for a page, also on floors whose page you have.
   - Wintertodt supply crates from before the rework count one roll each (they have several).
+  - Monsters with several level versions whose rates differ (e.g. crabs, Mogres) use the rarest version's rate.
   - Fishing Trawler's Heron chance assumes full contribution (1/2,500; as low as 1/5,000 with little contribution).
   - Pet gambles aren't counted: a fire or infernal cape for a TzRek-Jad or Jal-nib-rek chance, or Dizana's quiver
     for another Smol heredit chance.

@@ -450,7 +450,9 @@ class RunTracker
 			}
 			long[] d = fightDamage.computeIfAbsent(fight, k -> new long[2]);
 			int start = fightStart.computeIfAbsent(fight, k -> tick);
-			if (players != null && TEAM_FIGHTS.contains(fight) && tick - start <= TEAM_COUNT_TICKS)
+			// Scurrius's room is open: players can join during the fight, so the most seen in the whole fight
+			if (players != null && TEAM_FIGHTS.contains(fight)
+				&& (tick - start <= TEAM_COUNT_TICKS || "scurrius".equals(fight)))
 			{
 				// The most players seen as the fight starts (some arrive a little later)
 				fightTeam.merge(fight, Math.max(1, players.getAsInt()), Math::max);
@@ -487,15 +489,8 @@ class RunTracker
 			}
 			return teamSize(npcName) <= 2 ? 0 : share;
 		}
-		if ("yama".equals(fight) && share < YAMA_MIN_SHARE)
-		{
-			// wiki Yama: "Minimum contribution: 15%"; below it only the junk table
-			return 0;
-		}
 		return share;
 	}
-
-	private static final double YAMA_MIN_SHARE = 0.15;
 
 	/** Players in the fight at its start (1 when not counted) */
 	int teamSize(String npcName)

@@ -145,6 +145,8 @@ Priority: **A** = core, test first · **B** = specific sources · **C** = only i
 | E55 | Little Nightmare team | Do the Nightmare in a team of 3 | Little Nightmare's roll is 1/2,400 (1/800 solo, 1/4,000 from 5) |
 | E56 | Scurrius duo | Duo Scurrius doing less than half the damage | No Scurry roll; with more than half, 1/3,000 |
 | E57 | Lunar Chest, one Moon | Defeat only one Moon, open the chest | Atlatl dart roll about 1/6 (1/1.6 with all three) |
+| E58 | Diary rates | With the easy Kourend & Kebos diary, kill a lizardman | Xeric's talisman roll is 1/125 (1/250 without) |
+| E59 | Giants | Kill a hill giant in the Wilderness, and a moss giant in the Giants' Den | Giant key 1/64 in the Wilderness; Den giants also roll ancient shards and dark totems |
 
 ## Found in testing
 
