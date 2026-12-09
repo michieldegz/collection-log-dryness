@@ -168,6 +168,11 @@ public class SkillingDrynessPlugin extends Plugin
 	 * the wait for a kill counted from the game's loot report alone.
 	 */
 	private static final int PET_MESSAGE_WINDOW = 20;
+	/**
+	 * A pet's roll comes at most a tick before its message (a skilling action's XP drop is the same tick): an earlier
+	 * pet roll is another kill's (e.g. Supreme's, at the Dagannoth Kings).
+	 */
+	private static final int PET_ROLL_BEFORE_MESSAGE = 1;
 	private static final Type OWNED_TYPE = new TypeToken<HashSet<String>>()
 	{
 	}.getType();
@@ -591,7 +596,8 @@ public class SkillingDrynessPlugin extends Plugin
 			// load is queued after this task
 			if (tracker == stopping && stopping != null)
 			{
-				resolveWaitingDrops();
+				// Kills still waiting for loot, then drops waiting for their roll
+				flushPendingDeaths();
 			}
 			saveProgress(stopping);
 			if (loadedTracker == stopping)
@@ -1898,7 +1904,13 @@ public class SkillingDrynessPlugin extends Plugin
 			int seen = clogSeenTick.computeIfAbsent(item, k -> tick);
 			String name = tracker.canonicalName(item);
 			// A pet's or a boss drop's message comes as the boss dies; its roll when the loot appears a few ticks later
-			if (name == null || tracker.rolledRecently(name, tick, tick - seen + ROLL_WINDOW)
+			if (name != null && tracker.obtainedWithin(item, tick, tick - seen + DEDUPE_WINDOW))
+			{
+				// Recorded meanwhile from the loot: the same drop
+				it.remove();
+				clogSeenTick.remove(item);
+			}
+			else if (name == null || tracker.rolledRecently(name, tick, tick - seen + ROLL_WINDOW)
 				|| tick - seen >= PET_MESSAGE_WINDOW)
 			{
 				obtained(item, tick);
@@ -1909,7 +1921,7 @@ public class SkillingDrynessPlugin extends Plugin
 		if (petMessageTick >= 0)
 		{
 			// The roll can come shortly before the message, or after it when the kill's loot arrives later
-			String pet = tracker.recentPet(tick, tick - petMessageTick + ROLL_WINDOW);
+			String pet = tracker.recentPet(tick, tick - petMessageTick + PET_ROLL_BEFORE_MESSAGE);
 			if (pet != null)
 			{
 				obtained(pet, tick);
@@ -1948,7 +1960,7 @@ public class SkillingDrynessPlugin extends Plugin
 		if (petMessageTick >= 0)
 		{
 			// A pet message whose roll has come (the kills above were just counted)
-			String pet = tracker.recentPet(tick, tick - petMessageTick + ROLL_WINDOW);
+			String pet = tracker.recentPet(tick, tick - petMessageTick + PET_ROLL_BEFORE_MESSAGE);
 			if (pet != null)
 			{
 				obtained(pet, tick);
@@ -1995,7 +2007,7 @@ public class SkillingDrynessPlugin extends Plugin
 			{
 				if (tracker != null)
 				{
-					resolveWaitingDrops();
+					flushPendingDeaths();
 					saveProgress();
 				}
 			}
@@ -2080,9 +2092,8 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			if (it.next().name.equals(event.getName()))
 			{
-				// Rolled from its message already (counts of 1,000+): only its drops
+				// Rolled from its message already (counts of 1,000+), and its drops read from the reward window
 				it.remove();
-				obtainedFromLoot(event.getItems(), client.getTickCount());
 				return;
 			}
 		}
@@ -2154,6 +2165,10 @@ public class SkillingDrynessPlugin extends Plugin
 	private static final int EVENT_LOOT = 0;
 	private static final int GROUND_LOOT = 1;
 	private static final int SERVER_LOOT = 2;
+	/** A 1,000+ casket's drops, from its reward window and from the inventory: two reports of one drop. */
+	private static final int CASKET_WINDOW = GROUND_LOOT;
+	private static final int CASKET_INVENTORY = SERVER_LOOT;
+	private final List<net.runelite.client.game.ItemStack> casketGains = new ArrayList<>();
 	/** Longer than the wait for a game report alone plus The Nightmare's late ground loot. */
 	private static final int LOOT_COPY_WINDOW = 30;
 	/** Item -> {tick, source} of copies read from one kill report, waiting for the other report. */
@@ -2195,6 +2210,21 @@ public class SkillingDrynessPlugin extends Plugin
 	{
 		if (!tracksThisWorld())
 		{
+			return;
+		}
+		if (event.getContainerId() == InventoryID.TRAIL_REWARDINV && !pendingClueEvents.isEmpty()
+			&& event.getItemContainer() != null)
+		{
+			// The Loot Tracker reads this container only for counts it matched: at 1,000+ the drops come from here
+			List<net.runelite.client.game.ItemStack> stacks = new ArrayList<>();
+			for (net.runelite.api.Item i : event.getItemContainer().getItems())
+			{
+				if (i.getId() > 0)
+				{
+					stacks.add(new net.runelite.client.game.ItemStack(i.getId(), i.getQuantity()));
+				}
+			}
+			obtainedFromLoot(stacks, client.getTickCount(), CASKET_WINDOW);
 			return;
 		}
 		if (event.getContainerId() != InventoryID.INV)
@@ -2254,9 +2284,20 @@ public class SkillingDrynessPlugin extends Plugin
 			if (tracker.isTracked(name) && !tracker.isPet(name))
 			{
 				inventoryGains.add(name);
+				if (!pendingClueEvents.isEmpty())
+				{
+					// A casket at 1,000+ completions: no Loot Tracker event will bring its drops
+					casketGains.add(new net.runelite.client.game.ItemStack(entry.getKey(), 1));
+				}
 			}
 		}
 		tracker.noteItemsGained(gainedNames, tick);
+		if (!casketGains.isEmpty())
+		{
+			// Matched per item with the reward window's copy, if that came too
+			obtainedFromLoot(new ArrayList<>(casketGains), tick, CASKET_INVENTORY);
+			casketGains.clear();
+		}
 		if (!gainedNames.isEmpty())
 		{
 			// e.g. the Sandwich lady's food after Talk-to
@@ -2300,11 +2341,12 @@ public class SkillingDrynessPlugin extends Plugin
 		String item = text.substring(CLOG_POPUP_PREFIX.length()).trim();
 		int tick = client.getTickCount();
 		// Already recorded from the chat message, the loot or the inventory
-		if (tracker.obtainedWithin(item, tick, CLOG_POPUP_WINDOW))
+		if (tracker.obtainedWithin(item, tick, CLOG_POPUP_WINDOW) || awaitingRoll(item))
 		{
 			return;
 		}
-		obtained(item, tick);
+		// Like the chat message: it can come as the boss dies, before the kill's roll
+		pendingClogItems.add(item);
 	}
 
 	/**

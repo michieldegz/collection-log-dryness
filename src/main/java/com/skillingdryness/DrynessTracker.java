@@ -2343,6 +2343,8 @@ public class DrynessTracker
 		before.breakdown = new LinkedHashMap<>(itemProgress.breakdown);
 		itemProgress.markObtained();
 		owned.add(item);
+		// Owned is only known from the log or a drop: a drop counts as seen
+		logSeen.add(item);
 		return before;
 	}
 
