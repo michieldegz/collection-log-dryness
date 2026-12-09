@@ -101,8 +101,9 @@ settings).
 - **Reward searches:** a Big-search at Wintertodt, Tempoross or Guardians of the Rift counts every reward it gives.
 - **Pyramid Plunder:** chests and sarcophagi at the rate of the room you're in.
 - Nothing is counted on Leagues, Deadman, tournament, beta and other special worlds. On free-to-play worlds only
-  Obor, Bryophyta, Scurrius, their chests, Hill and Moss giants and beginner clues count, without members' items (pets
-  need membership).
+  Obor, Bryophyta, Scurrius, their chests, Hill and Moss giants, the Ruins of Camdozaal (crusher, fishing and the
+  Flawed, Mind and Body Golems) and beginner clues count, without members' items (pets and the Imcando hammer need
+  membership).
 
 - **Two clients:** each RuneLite keeps its own copy of the saved progress. Close the other client before logging the
   same account in elsewhere: otherwise the older copy's counts are saved over the newer ones, and a later catch-up can
@@ -140,6 +141,7 @@ settings).
     silk, added to Sarachnis on 25 February 2026).
   - Sailing: bounty-task boosted rates, mixed shoals' own tables and group-boat damage shares aren't used; Soup from
     trawling is counted per catch (the wiki rolls it per attempt); port-task Soup uses a level-50 task's rate.
+  - The Ruins of Camdozaal's Charm of Luck (5% better chances at rare items there) isn't used: base rates are.
   - Clue rates are converted from per draw to per casket.
   - Beginner clue uniques need 10 hours of play time on the account (wiki Reward casket (beginner)); caskets
     opened before that are still counted.
