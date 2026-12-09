@@ -6740,7 +6740,10 @@
      "npc": "Hellhound",
      "label": "Hellhound (Wilderness Slayer Cave)",
      "regions": [
-      13725
+      13469,
+      13470,
+      13725,
+      13726
      ],
      "rolls": {
       "Smouldering stone": {
@@ -7691,6 +7694,8 @@
      "npc": "Dust devil",
      "label": "Dust devil (Wilderness Slayer Cave)",
      "regions": [
+      13469,
+      13470,
       13725,
       13726
      ],
@@ -7768,7 +7773,10 @@
      "npc": "Black dragon",
      "label": "Black dragon (Wilderness Slayer Cave)",
      "regions": [
-      13470
+      13469,
+      13470,
+      13725,
+      13726
      ],
      "rolls": {
       "Draconic visage": {
@@ -14404,29 +14412,44 @@
      ],
      "rolls": {
       "Adamant defender": {
-       "oneIn": 50.0
+       "oneIn": 350
       },
       "Black defender": {
-       "oneIn": 50.0
+       "oneIn": 350
       },
       "Bronze defender": {
-       "oneIn": 50.0
+       "oneIn": 350
       },
       "Iron defender": {
-       "oneIn": 50.0
+       "oneIn": 350
       },
       "Mithril defender": {
-       "oneIn": 50.0
+       "oneIn": 350
       },
       "Rune defender": {
-       "oneIn": 50.0
+       "oneIn": 350
       },
       "Steel defender": {
-       "oneIn": 50.0
+       "oneIn": 350
       }
      },
      "verified": true,
-     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Cyclops#Warriors' Guild Rooftop): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles."
+     "note": "Rates from the OSRS Wiki drop tables. Location-specific drop table (Cyclops#Warriors' Guild Rooftop): only counts kills while the player is in these map regions, from the wiki spawn coordinates (LocLine map data) of that table, padded by 6 tiles. Outfit pieces come one at a time: only the piece that can come next rolls (from the collection log), at the set's chance.",
+     "pieceSets": [
+      {
+       "items": [
+        "Bronze defender",
+        "Iron defender",
+        "Steel defender",
+        "Black defender",
+        "Mithril defender",
+        "Adamant defender",
+        "Rune defender"
+       ],
+       "oneIn": 50,
+       "anyUnowned": false
+      }
+     ]
     },
     {
      "npc": "Cyclops",
@@ -14808,7 +14831,10 @@
      "npc": "Abyssal demon",
      "label": "Abyssal demon (Wilderness Slayer Cave)",
      "regions": [
-      13470
+      13469,
+      13470,
+      13725,
+      13726
      ],
      "rolls": {
       "Revenant cave teleport": {
@@ -14822,7 +14848,10 @@
      "npc": "Ankou",
      "label": "Ankou (Wilderness Slayer Cave)",
      "regions": [
-      13469
+      13469,
+      13470,
+      13725,
+      13726
      ],
      "rolls": {
       "Revenant cave teleport": {
@@ -14837,7 +14866,9 @@
      "label": "Black demon (Wilderness Slayer Cave)",
      "regions": [
       13469,
-      13470
+      13470,
+      13725,
+      13726
      ],
      "rolls": {
       "Revenant cave teleport": {
@@ -14851,7 +14882,10 @@
      "npc": "Black dragon",
      "label": "Black dragon (Wilderness Slayer Cave)",
      "regions": [
-      13470
+      13469,
+      13470,
+      13725,
+      13726
      ],
      "rolls": {
       "Revenant cave teleport": {
@@ -14865,6 +14899,8 @@
      "npc": "Dust devil",
      "label": "Dust devil (Wilderness Slayer Cave)",
      "regions": [
+      13469,
+      13470,
       13725,
       13726
      ],
@@ -14882,7 +14918,9 @@
      "regions": [
       13213,
       13469,
-      13470
+      13470,
+      13725,
+      13726
      ],
      "rolls": {
       "Revenant cave teleport": {
@@ -14896,6 +14934,9 @@
      "npc": "Greater demon",
      "label": "Greater demon (Wilderness Slayer Cave)",
      "regions": [
+      13469,
+      13470,
+      13725,
       13726
      ],
      "rolls": {
@@ -14910,6 +14951,7 @@
      "npc": "Green dragon",
      "label": "Green dragon (Wilderness Slayer Cave)",
      "regions": [
+      13469,
       13470,
       13725,
       13726
@@ -14926,7 +14968,10 @@
      "npc": "Hellhound",
      "label": "Hellhound (Wilderness Slayer Cave)",
      "regions": [
-      13725
+      13469,
+      13470,
+      13725,
+      13726
      ],
      "rolls": {
       "Revenant cave teleport": {
@@ -14943,7 +14988,10 @@
       13212,
       13213,
       13468,
-      13469
+      13469,
+      13470,
+      13725,
+      13726
      ],
      "rolls": {
       "Revenant cave teleport": {
@@ -14957,6 +15005,8 @@
      "npc": "Jelly",
      "label": "Jelly (Wilderness Slayer Cave)",
      "regions": [
+      13469,
+      13470,
       13725,
       13726
      ],
@@ -14973,7 +15023,10 @@
      "label": "Lesser demon (Wilderness Slayer Cave)",
      "regions": [
       13214,
-      13470
+      13469,
+      13470,
+      13725,
+      13726
      ],
      "rolls": {
       "Revenant cave teleport": {
@@ -17248,7 +17301,9 @@
      "regions": [
       13213,
       13469,
-      13470
+      13470,
+      13725,
+      13726
      ],
      "rolls": {
       "Rune boots": {
@@ -17382,6 +17437,8 @@
      "npc": "Jelly",
      "label": "Jelly (Wilderness Slayer Cave)",
      "regions": [
+      13469,
+      13470,
       13725,
       13726
      ],
@@ -18606,7 +18663,10 @@
      "npc": "Abyssal demon",
      "label": "Abyssal demon (Wilderness Slayer Cave)",
      "regions": [
-      13470
+      13469,
+      13470,
+      13725,
+      13726
      ],
      "rolls": {
       "Dragon spear": {
@@ -18922,7 +18982,10 @@
      "npc": "Ankou",
      "label": "Ankou (Wilderness Slayer Cave)",
      "regions": [
-      13469
+      13469,
+      13470,
+      13725,
+      13726
      ],
      "rolls": {
       "Dragon spear": {
@@ -19129,11 +19192,7 @@
      "npc": "Aviansie",
      "label": "Aviansie (Wilderness God Wars Dungeon)",
      "regions": [
-      12190,
-      11933,
-      11934,
-      11677,
-      11678
+      12190
      ],
      "rolls": {
       "Ecumenical key": {
@@ -19533,7 +19592,9 @@
      "label": "Black demon (Wilderness Slayer Cave)",
      "regions": [
       13469,
-      13470
+      13470,
+      13725,
+      13726
      ],
      "rolls": {
       "Dragon spear": {
@@ -19668,11 +19729,7 @@
      "npc": "Bloodveld",
      "label": "Bloodveld (Wilderness God Wars Dungeon)",
      "regions": [
-      12190,
-      11933,
-      11934,
-      11677,
-      11678
+      12190
      ],
      "rolls": {
       "Ecumenical key": {
@@ -21262,6 +21319,8 @@
      "npc": "Dust devil",
      "label": "Dust devil (Wilderness Slayer Cave)",
      "regions": [
+      13469,
+      13470,
       13725,
       13726
      ],
@@ -21652,11 +21711,7 @@
      "npc": "Feral Vampyre",
      "label": "Feral Vampyre (Wilderness God Wars Dungeon)",
      "regions": [
-      12190,
-      11933,
-      11934,
-      11677,
-      11678
+      12190
      ],
      "rolls": {
       "Ecumenical key": {
@@ -21821,11 +21876,7 @@
      "npc": "Flaming pyrelord",
      "label": "Flaming pyrelord (Wilderness God Wars Dungeon)",
      "regions": [
-      12190,
-      11933,
-      11934,
-      11677,
-      11678
+      12190
      ],
      "rolls": {
       "Ecumenical key": {
@@ -22387,7 +22438,7 @@
      "npc": "Goblin",
      "label": "Goblin (God Wars Dungeon)",
      "regions": [
-      11933
+      12190
      ],
      "rolls": {
       "Ecumenical key": {
@@ -22443,11 +22494,7 @@
      "npc": "Gorak",
      "label": "Gorak (Wilderness God Wars Dungeon)",
      "regions": [
-      12190,
-      11933,
-      11934,
-      11677,
-      11678
+      12190
      ],
      "rolls": {
       "Ecumenical key": {
@@ -22541,7 +22588,9 @@
      "regions": [
       13213,
       13469,
-      13470
+      13470,
+      13725,
+      13726
      ],
      "rolls": {
       "Dragon spear": {
@@ -22644,6 +22693,9 @@
      "npc": "Greater demon",
      "label": "Greater demon (Wilderness Slayer Cave)",
      "regions": [
+      13469,
+      13470,
+      13725,
       13726
      ],
      "rolls": {
@@ -23057,7 +23109,10 @@
       13212,
       13213,
       13468,
-      13469
+      13469,
+      13470,
+      13725,
+      13726
      ],
      "rolls": {
       "Dragon spear": {
@@ -23266,11 +23321,7 @@
      "npc": "Icefiend",
      "label": "Icefiend (Wilderness God Wars Dungeon)",
      "regions": [
-      12190,
-      11933,
-      11934,
-      11677,
-      11678
+      12190
      ],
      "rolls": {
       "Ecumenical key": {
@@ -23298,11 +23349,7 @@
      "npc": "Imp",
      "label": "Imp (Wilderness God Wars Dungeon)",
      "regions": [
-      12190,
-      11933,
-      11934,
-      11677,
-      11678
+      12190
      ],
      "rolls": {
       "Ecumenical key": {
@@ -23565,6 +23612,8 @@
      "npc": "Jelly",
      "label": "Jelly (Wilderness Slayer Cave)",
      "regions": [
+      13469,
+      13470,
       13725,
       13726
      ],
@@ -23946,11 +23995,7 @@
      "npc": "Knight of Saradomin",
      "label": "Knight of Saradomin (Wilderness God Wars Dungeon)",
      "regions": [
-      12190,
-      11933,
-      11934,
-      11677,
-      11678
+      12190
      ],
      "rolls": {
       "Ecumenical key": {
@@ -24201,7 +24246,10 @@
      "label": "Lesser demon (Wilderness Slayer Cave)",
      "regions": [
       13214,
-      13470
+      13469,
+      13470,
+      13725,
+      13726
      ],
      "rolls": {
       "Dragon spear": {
@@ -25258,11 +25306,7 @@
      "npc": "Ogre",
      "label": "Ogre (Wilderness God Wars Dungeon)",
      "regions": [
-      12190,
-      11933,
-      11934,
-      11677,
-      11678
+      12190
      ],
      "rolls": {
       "Ecumenical key": {
@@ -25346,11 +25390,7 @@
      "npc": "Ork",
      "label": "Ork (Wilderness God Wars Dungeon)",
      "regions": [
-      12190,
-      11933,
-      11934,
-      11677,
-      11678
+      12190
      ],
      "rolls": {
       "Ecumenical key": {
@@ -25558,11 +25598,7 @@
      "npc": "Pyrefiend",
      "label": "Pyrefiend (Wilderness God Wars Dungeon)",
      "regions": [
-      12190,
-      11933,
-      11934,
-      11677,
-      11678
+      12190
      ],
      "rolls": {
       "Ecumenical key": {
@@ -26757,11 +26793,7 @@
      "npc": "Spiritual mage",
      "label": "Spiritual mage (Wilderness God Wars Dungeon)",
      "regions": [
-      12190,
-      11933,
-      11934,
-      11677,
-      11678
+      12190
      ],
      "rolls": {
       "Ecumenical key": {
@@ -26801,11 +26833,7 @@
      "npc": "Spiritual ranger",
      "label": "Spiritual ranger (Wilderness God Wars Dungeon)",
      "regions": [
-      12190,
-      11933,
-      11934,
-      11677,
-      11678
+      12190
      ],
      "rolls": {
       "Ecumenical key": {
@@ -26867,11 +26895,7 @@
      "npc": "Spiritual warrior",
      "label": "Spiritual warrior (Wilderness God Wars Dungeon)",
      "regions": [
-      12190,
-      11933,
-      11934,
-      11677,
-      11678
+      12190
      ],
      "rolls": {
       "Ecumenical key": {
@@ -27954,11 +27978,7 @@
      "npc": "Werewolf",
      "label": "Werewolf (Wilderness God Wars Dungeon)",
      "regions": [
-      12190,
-      11933,
-      11934,
-      11677,
-      11678
+      12190
      ],
      "rolls": {
       "Ecumenical key": {

@@ -283,6 +283,8 @@ RUNELITE_REGIONS = {
     'Catacombs': [6556, 6557, 6812, 6813],                   # "Hill Giant#Catacombs" (of Kourend)
     "Warriors' Guild Basement": [11675],                     # DUNGEON_WARRIORS_GUILD
     'Iorwerth Dungeon': [12737, 12738, 12993, 12994],        # DUNGEON_IORWERTH
+    # The whole cave (game cache map squares): kills from across a square border use the cave's table too
+    'Wilderness Slayer Cave': [13469, 13470, 13725, 13726],
 }
 # Items that only drop in one place although the wiki lists them on the NPC's default table (or under a variant name
 # that is not a place, e.g. "Fire giant#Level 104,Level 109" or "Dust devil#Regular"). Their combat rows are gated
@@ -290,9 +292,9 @@ RUNELITE_REGIONS = {
 # RuneLite DiscordGameEventType.DUNGEON_CATACOMBS_OF_KOUREND, plus the Giants' Den (5786): wiki Giants' Den, its giants
 # have the Catacombs drop table
 CATACOMBS_REGIONS = [6556, 6557, 6812, 6813, 5786]
-# wiki LocLine spawns of the Wilderness God Wars Dungeon NPCs: the spiritual creatures at x 3008-3071 (12190), the
-# god camps' monsters (pyrefiends, orks, aviansies, knights...) at x 2938-2980, y 10080-10123
-WILDERNESS_GWD_REGIONS = [12190, 11933, 11934, 11677, 11678]
+# The Wilderness God Wars Dungeon is one cave in map square 12190 (game cache map; the wiki's mapID 26 coordinates for
+# its god camps, x 2938-2980, are out of date)
+WILDERNESS_GWD_REGIONS = [12190]
 ITEM_ONLY_IN = {
     # wiki Dark totem: "dropped by monsters in the Catacombs of Kourend"
     'Dark totem base': ('Catacombs of Kourend', CATACOMBS_REGIONS, {'Skotizo'}),
@@ -615,10 +617,8 @@ for item in all_items:
             # Dungeon's goblins, only the Wilderness one's)
             place, regions, exempt = ITEM_ONLY_IN[item]
             if trigger[1] not in exempt:
-                kept = sorted(set(table['regions']) & set(regions))
-                if not kept:
-                    item_reasons[item].append('location table outside %s' % place)
-                    continue
+                # A table for several places (the God Wars Dungeons' goblins) drops it only in that place
+                kept = sorted(set(table['regions']) & set(regions)) or sorted(regions)
                 table = dict(table, regions=kept)
         if item in covered and (trigger[1].lower() in covered_by[item] or
                                 (trigger[0] == 'pattern' and PATTERN_SOURCES[trigger[1]][1].lower() in covered_by[item])):
@@ -1210,6 +1210,9 @@ PIECE_SETS = [
     # wiki Zealot's robes: "a 1/128 chance of giving a piece ... in the following order: boots, helm, robe bottom,
     # and robe top"
     (["Zealot's boots", "Zealot's helm", "Zealot's robe bottom", "Zealot's robe top"], 128, False, None),
+    # wiki Defender: the cyclopes only drop the defender after the last one shown to Kamfreena, 1/50 (in order)
+    (['Bronze defender', 'Iron defender', 'Steel defender', 'Black defender', 'Mithril defender',
+      'Adamant defender', 'Rune defender'], 50, False, None),
     # wiki Guild hunter outfit: "1/50 ... received in order of headwear, top, legs, boots"
     (['Guild hunter headwear', 'Guild hunter top', 'Guild hunter legs', 'Guild hunter boots'], 50, False, None),
     # wiki Fishing Trawler: "a 1/12 chance ... a piece of the angler's outfit they do not already own"

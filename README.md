@@ -96,7 +96,7 @@ settings).
   TzTok-Jad or TzKal-Zuk Slayer task makes their pets more likely (1/100 and 1/75).
 - **Awakened Desert Treasure II bosses:** the unique table is 3 times as likely, when the kill count message names the
   awakened fight.
-- **Outfits given one piece at a time** (Pyromancer, Zealot's robes, Guild hunter, Angler): only the piece that can come
+- **Outfits and sets given one piece at a time** (Pyromancer, Zealot's robes, Guild hunter, Angler, the Warriors' Guild defenders): only the piece that can come
   next rolls, from what your collection log shows. The Lunar Chest rolls the sets of the Moons you defeated.
 - **Reward searches:** a Big-search at Wintertodt, Tempoross or Guardians of the Rift counts every reward it gives.
 - **Pyramid Plunder:** chests and sarcophagi at the rate of the room you're in.

@@ -598,6 +598,26 @@ public class Batch2FixesTest
 	}
 
 	@Test
+	public void defendersComeInOrder() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleNpcKill("Cyclops", 1, 11319, new TestLevels());
+		assertEquals(1, t.progressFor("Bronze defender").rolls);
+		assertEquals(0, t.progressFor("Rune defender").rolls);
+	}
+
+	@Test
+	public void wildernessGodWarsGoblinsRollTheEcumenicalKey() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleNpcKill("Goblin", 1, 12190, new TestLevels());
+		assertEquals(1, t.progressFor("Ecumenical key").rolls);
+		// The regular God Wars Dungeon's goblins (Bandos) don't drop it
+		t.handleNpcKill("Goblin", 2, 11347, new TestLevels());
+		assertEquals(1, t.progressFor("Ecumenical key").rolls);
+	}
+
+	@Test
 	public void diaryRewardRates() throws Exception
 	{
 		DrynessTracker t = tracker();
