@@ -249,6 +249,9 @@ class DrynessPanel extends PluginPanel
 			actions::importCounts));
 		buttons.add(button("Hide", "Hide these steps", actions::hideGettingStarted));
 		buttons.setBorder(new EmptyBorder(6, 0, 0, 0));
+		// BoxLayout lines children up by their alignment: a centred panel next to the left-aligned text pushed
+		// the text right, past the panel's edge
+		buttons.setAlignmentX(Component.LEFT_ALIGNMENT);
 		box.add(buttons);
 		JPanel outer = column();
 		outer.setBorder(new EmptyBorder(0, 0, 8, 0));

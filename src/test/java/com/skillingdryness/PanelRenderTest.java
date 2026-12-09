@@ -101,6 +101,8 @@ public class PanelRenderTest
 		{
 			DrynessPanel panel = new DrynessPanel(new NoActions(), PanelRenderTest::previewIcon);
 			panel.setCompact(compact);
+			// The widest counter text: it must still fit
+			panel.setGettingStarted(new int[]{1285, 1285});
 			panel.render(groups, expanded);
 			Dimension pref = panel.getPreferredSize();
 			panel.setSize(PluginPanel.PANEL_WIDTH, pref.height);

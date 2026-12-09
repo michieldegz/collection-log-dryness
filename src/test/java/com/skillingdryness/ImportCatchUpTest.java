@@ -13,7 +13,7 @@ public class ImportCatchUpTest extends TestSupport
 		DrynessTracker t = tracker();
 		java.util.List<DrynessTracker.ImportCandidate> c = importOf(t, "Reward cart (Wintertodt)", 3000);
 		assertEquals(3000, line(c, "Pyromancer garb").getCount());
-		assertEquals(1 / 150.0, line(c, "Pyromancer garb").p, 1e-9);
+		assertEquals(1 / 152.22, line(c, "Pyromancer garb").p, 1e-9);
 		assertNull(line(c, "Pyromancer hood"));
 		assertNull(line(c, "Pyromancer boots"));
 

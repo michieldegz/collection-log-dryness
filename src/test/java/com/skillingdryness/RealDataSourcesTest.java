@@ -1,5 +1,7 @@
 package com.skillingdryness;
 
+import com.skillingdryness.data.SourceDefinition;
+import com.skillingdryness.data.TriggerDefinition;
 import java.util.*;
 import static org.junit.Assert.*;
 import org.junit.Test;
@@ -196,6 +198,39 @@ public class RealDataSourcesTest extends TestSupport
 		t.handleNpcKill("Flesh Crawler", 1, 0, new TestLevels());
 		assertEquals(1, t.progressFor("Bottom of sceptre").rolls);
 		assertEquals("members' rare drop table items still don't", 0, t.progressFor("Dragon spear").rolls);
+	}
+
+	@Test
+	public void brutusRollsTheMooletaOnFreeToPlayWorlds()
+	{
+		// wiki Brutus: free-to-play, and "The mooleta's rarity is the same on both members' and free-to-play worlds";
+		// the milk bucket, cow slippers and beef are members' items
+		DrynessTracker t = trackerUnchecked();
+		t.setMembersWorld(false);
+		t.handleNpcKill("Brutus", 1, 0, new TestLevels());
+		assertEquals(1, t.progressFor("Mooleta").rolls);
+		assertEquals(0, t.progressFor("Cow slippers").rolls);
+		assertEquals(0, t.progressFor("Bottomless milk bucket (empty)").rolls);
+		assertEquals(0, t.progressFor("Beef").rolls);
+	}
+
+	@Test
+	public void freeToPlayActivitiesNameRealTriggers()
+	{
+		// A label that matches no trigger would silently roll nothing on a free-to-play world
+		Set<String> labels = new HashSet<>();
+		for (SourceDefinition s : trackerUnchecked().getSources())
+		{
+			for (TriggerDefinition d : s.triggers)
+			{
+				labels.add(DrynessTracker.labelOf(d));
+			}
+		}
+		for (String a : new String[]{"Brutus", "Mystery box", "Sandwich lady"})
+		{
+			assertTrue(a, labels.contains(a));
+			assertTrue(a, DrynessTracker.F2P_ACTIVITIES.contains(a));
+		}
 	}
 
 	@Test

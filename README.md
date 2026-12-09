@@ -108,9 +108,9 @@ settings).
 - **Reward searches:** a Big-search at Wintertodt, Tempoross or Guardians of the Rift counts every reward it gives.
 - **Pyramid Plunder:** chests and sarcophagi at the rate of the room you're in.
 - Nothing is counted on Leagues, Deadman, tournament, beta and other special worlds. On free-to-play worlds only
-  Obor, Bryophyta, Scurrius, their chests, Hill and Moss giants, the Ruins of Camdozaal (crusher, fishing and the
-  Flawed, Mind and Body Golems) and beginner clues count, without members' items (pets and the Imcando hammer need
-  membership).
+  Obor, Bryophyta, Scurrius, Brutus (the Mooleta), their chests, Hill and Moss giants, the Mystery box and Sandwich
+  lady random events, the Ruins of Camdozaal (crusher, fishing and the Flawed, Mind and Body Golems) and beginner
+  clues count, without members' items (pets and the Imcando hammer need membership).
 
 - **Two clients:** each RuneLite keeps its own copy of the saved progress. Close the other client before logging the
   same account in elsewhere: otherwise the older copy's counts are saved over the newer ones, and a later catch-up can
@@ -174,7 +174,21 @@ settings).
     instead of 1/38).
   - The Hallowed Sepulchre's Mysterious pages count as one item: shown as in your log once you have all five, and
     every coffin rolls for a page, also on floors whose page you have.
-  - Wintertodt supply crates from before the rework count one roll each (they have several).
+  - Wintertodt supply crates from before the rework, and the extra supply crate for a full Pyromancer set, count one
+    roll each (they have several).
+  - Scurrius' spine goes to one player per kill, so in the public room its rate is overstated.
+  - Yama in a duo: the forgotten lockbox, oathplate shards, barrel of demonic tallow and chasm teleport scroll are up
+    to 9% more common than shown (they're on the standard table, rolled only when the unique and dossier rolls
+    miss). Under a contract other than Familiar Acquisition the standard table isn't rolled, but those fights are
+    still counted.
+  - Ancient artefacts (emblem, totem, statuette, medallion, effigy, relic) from Bounty Hunter's bounty crates aren't
+    counted: the crates have no Loot Tracker event.
+  - The Lumberjack outfit gives one piece per Temple Trekking event, but every Undead Lumberjack kill in the event
+    is counted as a roll.
+  - The Ancient pages count as one item (the log has 26 slots), and every page drop counts, duplicates included.
+  - Champion scrolls need 32 quest points (Champions' Challenge); kills before that are still counted.
+  - Shades of Mort'ton chests give better chances at the Amulet of the Damned and Fine cloth while you carry a
+    medium, hard or elite clue scroll; the base rates are used.
   - Superior Slayer monsters' extra rolls on their regular monster's table aren't added (e.g. the Choke devil's Dust
     battlestaff is 1/194 instead of about 1/170).
   - The ring of wealth is only used for the rare drop table (not, e.g., the Shades of Mort'ton chests' Fine cloth).

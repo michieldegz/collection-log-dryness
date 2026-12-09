@@ -215,7 +215,7 @@
 {"label":"Coral","pattern":"^The (?!herb patch|flower patch).+ is now empty","requiresRecentItem":["Elkhorn coral","Pillar coral","Umbral coral"],"rolls":{"Tangleroot":{"base":98364,"skill":"FARMING"}}}
 ]},
 {"id":"wintertodt","name":"Wintertodt","category":"Minigame","items":["Phoenix","Dragon axe","Tome of Fire (empty)","Warm gloves","Bruma torch","Pyromancer garb","Pyromancer hood","Pyromancer robe","Pyromancer boots","Burnt page"],"triggers":[
-{"loot":"Reward cart (Wintertodt)","rolls":{"Bruma torch":{"oneIn":150.0},"Burnt page":{"oneIn":45.0},"Dragon axe":{"oneIn":10000.0},"Phoenix":{"oneIn":5000.0,"skill":"FIREMAKING"},"Pyromancer boots":{"oneIn":600},"Pyromancer garb":{"oneIn":600},"Pyromancer hood":{"oneIn":600},"Pyromancer robe":{"oneIn":600},"Tome of Fire (empty)":{"oneIn":1000.0},"Warm gloves":{"oneIn":150.0}},"pieceSets":[{"items":["Pyromancer garb","Pyromancer hood","Pyromancer robe","Pyromancer boots"],"oneIn":150,"anyUnowned":false}]},
+{"loot":"Reward cart (Wintertodt)","rolls":{"Bruma torch":{"oneIn":151.2},"Burnt page":{"oneIn":45.97},"Dragon axe":{"oneIn":10000.0},"Phoenix":{"oneIn":5000.0,"skill":"FIREMAKING"},"Pyromancer boots":{"oneIn":608.88},"Pyromancer garb":{"oneIn":608.88},"Pyromancer hood":{"oneIn":608.88},"Pyromancer robe":{"oneIn":608.88},"Tome of Fire (empty)":{"oneIn":1000.0},"Warm gloves":{"oneIn":150.2}},"pieceSets":[{"items":["Pyromancer garb","Pyromancer hood","Pyromancer robe","Pyromancer boots"],"oneIn":152.22,"anyUnowned":false}]},
 {"loot":"Supply crate (Wintertodt)","rolls":{"Dragon axe":{"oneIn":10000}}}
 ]},
 {"id":"tempoross","name":"Tempoross","category":"Minigame","items":["Tiny tempor","Big harpoonfish","Tome of Water (empty)","Dragon harpoon","Fish barrel","Tackle box","Soaked page","Spirit flakes"],"triggers":[
@@ -282,7 +282,7 @@
 {"pattern":"You collect a pheasant egg","label":"Pheasant Control egg","rolls":{"Golden pheasant egg":{"oneIn":1500}}}
 ]},
 {"id":"vale_totems","name":"Vale Totems","category":"Minigame","items":["Fletching knife","Bow string spool","Greenman mask","Ent branch"],"triggers":[
-{"loot":"Vale offerings","rolls":{"Bow string spool":{"oneIn":200.0},"Ent branch":{"oneIn":6.14},"Fletching knife":{"oneIn":333.33},"Greenman mask":{"oneIn":500.0}},"amountPerRoll":100}
+{"loot":"Vale offerings","rolls":{"Bow string spool":{"oneIn":200.0},"Ent branch":{"oneIn":6.2},"Fletching knife":{"oneIn":333.33},"Greenman mask":{"oneIn":500.0}},"amountPerRoll":100}
 ]},
 {"id":"sailing","name":"Sailing","category":"Sailing","items":["Soup","Heron","Giant blue krill","Golden haddock","Orangefin","Huge halibut","Purplefin","Swift marlin","Sailors' amulet","Dragon cannon barrel","Angler's paint","Shark paint"],"triggers":[
 {"pattern":"^You catch (?:a |an |[\\d,]+ )?(?:giant krill|giant blue krill)!?","label":"Giant krill","rolls":{"Heron":{"base":257770,"skill":"FISHING"},"Soup":{"oneIn":360000},"Giant blue krill":{"oneIn":2000},"Angler's paint":{"oneIn":18000}}},
@@ -398,8 +398,8 @@
 {"npc":"Frost Nagua","rolls":{"Frozen tear":{"oneIn":10.0},"Glacial temotli":{"oneIn":500.0},"Pendant of Ates (inert)":{"oneIn":100.0}}},
 {"npc":"Icefiend","label":"Icefiend (Ruins of Tapoyauik)","regions":[6294,6550,6806],"rolls":{"Frozen tear":{"oneIn":150.0}}}
 ]},
-{"id":"araxxor","name":"Araxxor","items":["Nid","Araxyte venom sac","Spider cave teleport","Araxyte fang","Noxious point","Noxious blade","Noxious pommel","Araxyte head","Jar of Venom"],"category":"Boss","triggers":[
-{"npc":"Araxxor","rolls":{"Araxyte fang":{"oneIn":600.0},"Araxyte head":{"oneIn":250.0},"Araxyte venom sac":{"oneIn":8.36},"Jar of Venom":{"oneIn":1500.0},"Nid":{"oneIn":3000.0},"Noxious blade":{"oneIn":600},"Noxious point":{"oneIn":600},"Noxious pommel":{"oneIn":600},"Spider cave teleport":{"oneIn":14.37}},"pieceSets":[{"items":["Noxious point","Noxious blade","Noxious pommel"],"oneIn":200,"anyUnowned":true}]},
+{"id":"araxxor","name":"Araxxor","items":["Nid","Spider cave teleport","Araxyte fang","Noxious point","Noxious blade","Noxious pommel","Araxyte head","Jar of Venom"],"category":"Boss","triggers":[
+{"npc":"Araxxor","rolls":{"Araxyte fang":{"oneIn":600.0},"Araxyte head":{"oneIn":250.0},"Jar of Venom":{"oneIn":1500.0},"Nid":{"oneIn":3000.0},"Noxious blade":{"oneIn":600},"Noxious point":{"oneIn":600},"Noxious pommel":{"oneIn":600},"Spider cave teleport":{"oneIn":14.37}},"pieceSets":[{"items":["Noxious point","Noxious blade","Noxious pommel"],"oneIn":200,"anyUnowned":true}]},
 {"npc":"Araxyte","rolls":{"Araxyte head":{"oneIn":2000.0}}},
 {"npc":"Dreadborn Araxyte","rolls":{"Araxyte head":{"oneIn":667.0}}},
 {"loot":"Araxxor (Destroy)","rolls":{"Nid":{"oneIn":1500}}}
@@ -417,8 +417,8 @@
 ]},
 {"id":"cerberus","name":"Cerberus","items":["Hellpuppy","Eternal crystal","Pegasian crystal","Primordial crystal","Jar of Souls","Smouldering stone","Key master teleport"],"category":"Boss","triggers":[
 {"npc":"Cerberus","rolls":{"Eternal crystal":{"oneIn":520.0},"Hellpuppy":{"oneIn":3000.0},"Jar of Souls":{"oneIn":2000.0},"Key master teleport":{"oneIn":65.0},"Pegasian crystal":{"oneIn":520.0},"Primordial crystal":{"oneIn":520.0},"Smouldering stone":{"oneIn":520.0}}},
-{"npc":"Hellhound","rolls":{"Smouldering stone":{"oneIn":32768.0}}},
-{"npc":"Hellhound","label":"Hellhound (Wilderness Slayer Cave)","regions":[13469,13470,13725,13726],"rolls":{"Smouldering stone":{"oneIn":16384.0}}}
+{"npc":"Hellhound","label":"Hellhound (Wilderness Slayer Cave)","regions":[13469,13470,13725,13726],"rolls":{"Smouldering stone":{"oneIn":16384.0}}},
+{"npc":"Hellhound","label":"Hellhound (not level 127)","combatLevels":[122,136],"rolls":{"Smouldering stone":{"oneIn":32768.0}}}
 ]},
 {"id":"chaos_elemental","name":"Chaos Elemental","items":["Pet chaos elemental","Dragon pickaxe","Dragon 2h sword"],"category":"Boss","triggers":[
 {"npc":"Chaos Elemental","rolls":{"Dragon 2h sword":{"oneIn":64.0},"Dragon pickaxe":{"oneIn":256.0},"Pet chaos elemental":{"oneIn":300.0}}}
@@ -464,10 +464,8 @@
 {"npc":"Sergeant Steelwill","rolls":{"Bandos boots":{"oneIn":16256.0},"Bandos chestplate":{"oneIn":16256.0},"Bandos tassets":{"oneIn":16256.0},"Godsword shard 1":{"oneIn":1524.0},"Godsword shard 2":{"oneIn":1524.0},"Godsword shard 3":{"oneIn":1524.0}}},
 {"npc":"Sergeant Strongstack","rolls":{"Bandos boots":{"oneIn":16256.0},"Bandos chestplate":{"oneIn":16256.0},"Bandos tassets":{"oneIn":16256.0},"Godsword shard 1":{"oneIn":1524.0},"Godsword shard 2":{"oneIn":1524.0},"Godsword shard 3":{"oneIn":1524.0}}}
 ]},
-{"id":"giant_mole","name":"Giant Mole","items":["Baby Mole","Mole claw","Immaculate mole skin"],"category":"Boss","triggers":[
-{"npc":"Experiment No.2","rolls":{"Mole claw":{"oneIn":128.0}}},
-{"npc":"Giant Mole","rolls":{"Baby Mole":{"oneIn":3000.0},"Immaculate mole skin":{"oneIn":50.0}}},
-{"npc":"Molanisk","rolls":{"Mole claw":{"oneIn":128.0}}}
+{"id":"giant_mole","name":"Giant Mole","items":["Baby Mole","Immaculate mole skin"],"category":"Boss","triggers":[
+{"npc":"Giant Mole","rolls":{"Baby Mole":{"oneIn":3000.0},"Immaculate mole skin":{"oneIn":50.0}}}
 ]},
 {"id":"grotesque_guardians","name":"Grotesque Guardians","items":["Noon","Black tourmaline core","Granite gloves","Granite ring","Granite hammer","Jar of Stone"],"category":"Boss","triggers":[
 {"pattern":"^Your Grotesque Guardians kill count is","label":"Grotesque Guardians","rolls":{"Black tourmaline core":{"oneIn":500.25},"Granite gloves":{"oneIn":250.25},"Granite hammer":{"oneIn":375.25},"Granite ring":{"oneIn":250.25},"Jar of Stone":{"oneIn":5000.0},"Noon":{"oneIn":3000.0}}}
@@ -547,9 +545,9 @@
 {"id":"phantom_muspah","name":"Phantom Muspah","items":["Muphin","Venator shard","Ancient icon","Frozen cache","Ancient essence"],"category":"Boss","triggers":[
 {"npc":"Phantom Muspah","rolls":{"Ancient essence":{"oneIn":1.08},"Ancient icon":{"oneIn":50.0},"Frozen cache":{"oneIn":25.0},"Muphin":{"oneIn":2500.0},"Venator shard":{"oneIn":100.0}}}
 ]},
-{"id":"royal_titans","name":"Royal Titans","items":["Bran","Deadeye prayer scroll","Mystic vigour prayer scroll","Giantsoul amulet (uncharged)","Ice element staff crown","Fire element staff crown","Desiccated page"],"category":"Boss","triggers":[
-{"npc":"Branda the Fire Queen","rolls":{"Bran":{"oneIn":3000.0},"Desiccated page":{"oneIn":14.0},"Fire element staff crown":{"oneIn":75.0},"Giantsoul amulet (uncharged)":{"oneIn":16.0},"Mystic vigour prayer scroll":{"oneIn":75.0}},"contributionItems":["Fire element staff crown","Mystic vigour prayer scroll"]},
-{"npc":"Eldric the Ice King","rolls":{"Bran":{"oneIn":3000.0},"Deadeye prayer scroll":{"oneIn":75.0},"Desiccated page":{"oneIn":14.25},"Giantsoul amulet (uncharged)":{"oneIn":16.0},"Ice element staff crown":{"oneIn":75.0}},"contributionItems":["Ice element staff crown","Deadeye prayer scroll"]},
+{"id":"royal_titans","name":"Royal Titans","items":["Bran","Deadeye prayer scroll","Mystic vigour prayer scroll","Giantsoul amulet (uncharged)","Ice element staff crown","Fire element staff crown"],"category":"Boss","triggers":[
+{"npc":"Branda the Fire Queen","rolls":{"Bran":{"oneIn":3000.0},"Fire element staff crown":{"oneIn":75.0},"Giantsoul amulet (uncharged)":{"oneIn":16.0},"Mystic vigour prayer scroll":{"oneIn":75.0}},"contributionItems":["Fire element staff crown","Mystic vigour prayer scroll","Giantsoul amulet (uncharged)"]},
+{"npc":"Eldric the Ice King","rolls":{"Bran":{"oneIn":3000.0},"Deadeye prayer scroll":{"oneIn":75.0},"Giantsoul amulet (uncharged)":{"oneIn":16.0},"Ice element staff crown":{"oneIn":75.0}},"contributionItems":["Ice element staff crown","Deadeye prayer scroll","Giantsoul amulet (uncharged)"]},
 {"pattern":"^You don't feel lucky during your sacrifice","label":"Royal Titans (Sacrifice)","rolls":{"Bran":{"oneIn":1500}}}
 ]},
 {"id":"sarachnis","name":"Sarachnis","items":["Sraracha","Jar of Eyes","Giant egg sac(full)","Sarachnis cudgel","Pristine spider silk"],"category":"Boss","triggers":[
@@ -671,7 +669,7 @@
 {"loot":"Fishing Trawler","rolls":{"Angler boots":{"oneIn":48},"Angler hat":{"oneIn":48},"Angler top":{"oneIn":48},"Angler waders":{"oneIn":48}},"pieceSets":[{"items":["Angler hat","Angler top","Angler waders","Angler boots"],"oneIn":12,"anyUnowned":true}]}
 ]},
 {"id":"temple_trekking","name":"Temple Trekking","items":["Lumberjack hat","Lumberjack top","Lumberjack legs","Lumberjack boots"],"category":"Minigame","triggers":[
-{"npc":"Undead Lumberjack","rolls":{"Lumberjack boots":{"oneIn":4.0},"Lumberjack hat":{"oneIn":4.0},"Lumberjack legs":{"oneIn":4.0},"Lumberjack top":{"oneIn":4.0}}}
+{"npc":"Undead Lumberjack","rolls":{"Lumberjack boots":{"oneIn":16},"Lumberjack hat":{"oneIn":16},"Lumberjack legs":{"oneIn":16},"Lumberjack top":{"oneIn":16}},"pieceSets":[{"items":["Lumberjack top","Lumberjack legs","Lumberjack hat","Lumberjack boots"],"oneIn":4,"anyUnowned":false}]}
 ]},
 {"id":"boat_paints","name":"Boat Paints","items":["Shark paint","Inky paint","Angler's paint","Salvor's paint"],"category":"Sailing","triggers":[
 {"loot":"Martial salvage","rolls":{"Salvor's paint":{"oneIn":24000.0}}},
@@ -778,7 +776,8 @@
 {"npc":"Skeleton heavy","rolls":{"Ancient page":{"oneIn":25.6}}},
 {"npc":"Skeleton hero","rolls":{"Ancient page":{"oneIn":25.6}}},
 {"npc":"Skeleton thug","rolls":{"Ancient page":{"oneIn":25.6}}},
-{"npc":"Skeleton warlord","rolls":{"Ancient page":{"oneIn":25.6}}}
+{"npc":"Skeleton warlord","rolls":{"Ancient page":{"oneIn":25.6}}},
+{"pattern":"^You rummage in the sharp, slimy pile of bones","label":"Skeleton (Ancient Cavern)","rolls":{"Ancient page":{"oneIn":12.625}}}
 ]},
 {"id":"revenants","name":"Revenants","items":["Viggora's chainmace (u)","Craw's bow (u)","Thammaron's sceptre (u)","Amulet of avarice","Bracelet of ethereum (uncharged)","Ancient crystal","Ancient relic","Ancient effigy","Ancient medallion","Ancient statuette","Ancient totem","Ancient emblem","Revenant cave teleport"],"category":"Other","triggers":[
 {"npc":"Abyssal demon","label":"Abyssal demon (Wilderness Slayer Cave)","regions":[13469,13470,13725,13726],"rolls":{"Revenant cave teleport":{"oneIn":27.8}}},

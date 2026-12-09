@@ -13,13 +13,13 @@ public class RollModifierTest extends TestSupport
 		DrynessTracker t = tracker();
 		TestLevels levels = new TestLevels();
 		t.handleLoot("Reward cart (Wintertodt)", 1, 1, levels);
-		assertEquals(150, oneIn(t, "Pyromancer garb", "Reward cart (Wintertodt)"), 1e-6);
+		assertEquals(152.22, oneIn(t, "Pyromancer garb", "Reward cart (Wintertodt)"), 1e-6);
 		assertEquals(0, t.progressFor("Pyromancer hood").rolls);
 
 		t.updateOwned("Pyromancer garb", true);
 		t.handleLoot("Reward cart (Wintertodt)", 1, 10, levels);
 		assertEquals(1, t.progressFor("Pyromancer hood").rolls);
-		assertEquals(150, oneIn(t, "Pyromancer hood", "Reward cart (Wintertodt)"), 1e-6);
+		assertEquals(152.22, oneIn(t, "Pyromancer hood", "Reward cart (Wintertodt)"), 1e-6);
 		assertEquals(0, t.progressFor("Pyromancer boots").rolls);
 	}
 

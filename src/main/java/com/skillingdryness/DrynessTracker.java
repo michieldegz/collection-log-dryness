@@ -1480,10 +1480,16 @@ public class DrynessTracker
 		// The Ruins of Camdozaal are free-to-play (wiki: members = No)
 		"Barronite deposit", "Guppy", "Cavefish", "Tetra", "Catfish", "Mind Golem", "Flawed Golem", "Body Golem",
 		// The Stronghold of Security's skull and sceptre pieces (wiki: monsters and pieces members = No)
-		"Minotaur", "Flesh Crawler", "Catablepon", "Ankou (Stronghold of Security)"));
+		"Minotaur", "Flesh Crawler", "Catablepon", "Ankou (Stronghold of Security)",
+		// wiki Brutus: free-to-play, "The mooleta's rarity is the same on both members' and free-to-play worlds"
+		"Brutus",
+		// wiki Stale baguette: "still obtainable on free-to-play worlds" (Mystery box and Sandwich lady: members = No)
+		"Mystery box", "Sandwich lady"));
 	/** Members' items on those tables: they can't drop on a free-to-play world. */
 	static final Set<String> MEMBERS_ITEMS = new HashSet<>(Arrays.asList("Long bone", "Curved bone",
-		"Giant champion scroll", "Dragon spear", "Shield left half", "Scurry", "Heron", "Imcando hammer"));
+		"Giant champion scroll", "Dragon spear", "Shield left half", "Scurry", "Heron", "Imcando hammer",
+		// Brutus's members' drops (wiki: members = Yes)
+		"Bottomless milk bucket (empty)", "Cow slippers", "Beef"));
 
 	private boolean membersWorld = true;
 
