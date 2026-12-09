@@ -621,6 +621,9 @@ public class Batch2FixesTest
 		assertEquals(0, t.progressFor("Left skull half").rolls);
 		t.handleNpcKill("Ankou", 4, 7757, new TestLevels());
 		assertEquals(1, t.progressFor("Left skull half").rolls);
+		// The Sepulchre of Death's south-west room
+		t.handleNpcKill("Ankou", 5, 7756, new TestLevels());
+		assertEquals(2, t.progressFor("Left skull half").rolls);
 	}
 
 	@Test

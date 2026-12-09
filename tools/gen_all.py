@@ -305,8 +305,8 @@ ITEM_ONLY_IN = {
     # wiki Ecumenical key: "dropped by any monster in the Wilderness God Wars Dungeon"
     'Ecumenical key': ('Wilderness God Wars Dungeon', WILDERNESS_GWD_REGIONS, set()),
     # wiki Ankou: "Left skull halves are only dropped in the Stronghold of Security" (its Sepulchre of Death
-    # spawns, x 1963-2006, y 4938-4955)
-    'Left skull half': ('Stronghold of Security', [7757, 8013], set()),
+    # spawns, x 1963-2006, y 4907-4955 with the usual padding; the south-west room is in 7756)
+    'Left skull half': ('Stronghold of Security', [7756, 7757, 8012, 8013], set()),
     # wiki Teleport anchoring scroll: only the zombie pirates at the Chaos Temple (Wilderness); the Braindeath and
     # Harmony Island ones share the name. Every wiki spawn is at x 3225-3252, y 3598-3626: region 12856.
     'Teleport anchoring scroll': ('Chaos Temple (Wilderness)', [12856], set()),

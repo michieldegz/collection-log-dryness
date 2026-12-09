@@ -19003,7 +19003,9 @@
      "npc": "Ankou",
      "label": "Ankou (Stronghold of Security)",
      "regions": [
+      7756,
       7757,
+      8012,
       8013
      ],
      "rolls": {
