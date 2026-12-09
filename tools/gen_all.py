@@ -1027,6 +1027,8 @@ for src in sources.values():
             if t.get('label') == label and t.get('pattern') and pet in t['rolls']:
                 t['slayerTask'] = task
                 t['onTaskRolls'] = {pet: {'oneIn': one_in}}
+                # Nearly all runs are done off task: past ones are imported at the base rate
+                t['importOffTask'] = True
 
 # Desert Treasure II: the unique table is 3/136 instead of 1/136 in the awakened fight (wiki Vardorvis and the others)
 AWAKENED_ITEMS = {
@@ -1090,7 +1092,7 @@ if 'revenants' in sources:
                     factor[item] = round(combined(item, base * factor[item]) / combined(item, base), 4)
         t['slayerTask'] = 'Revenants'
         t['onTaskRolls'] = {i: {'oneIn': round(t['rolls'][i]['oneIn'] * 0.2, 2)} for i in uniques}
-        # Most revenant kills are done off task: imported kills use the base rates
+        # Most revenant kills are done off task: imported and caught-up kills use the base rates
         t['importOffTask'] = True
         t['skulledFactor'] = factor
         t['note'] = (t.get('note', '') + ' On a revenants Slayer task the uniques are 5 times as likely; skulled, the '

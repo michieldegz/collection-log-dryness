@@ -2211,8 +2211,7 @@ public class DrynessTracker
 					}
 					else if (d.onTaskRolls != null && d.onTaskRolls.containsKey(item) && d.importOffTask)
 					{
-						// Some of these kills may have been on task (more likely), which isn't known
-						unsure = true;
+						// Nearly all of these are done off task: the base rate (a few on-task ones aren't known)
 					}
 					else if (d.onTaskRolls != null && d.onTaskRolls.containsKey(item))
 					{
@@ -2332,6 +2331,22 @@ public class DrynessTracker
 	public String recentPet(int tick, int window)
 	{
 		return lastPetRolled != null && tick - lastPetRollTick <= window ? lastPetRolled : null;
+	}
+
+	/** Every pet rolled within the window, most recent first (one action can roll two pets: Heron and Soup). */
+	public List<String> recentPets(int tick, int window)
+	{
+		List<String> pets = new ArrayList<>();
+		for (String pet : petItems)
+		{
+			Integer t = lastRollTick.get(key(pet));
+			if (t != null && tick - t <= window)
+			{
+				pets.add(pet);
+			}
+		}
+		pets.sort((a, b) -> Integer.compare(lastRollTick.get(key(b)), lastRollTick.get(key(a))));
+		return pets;
 	}
 
 	/**

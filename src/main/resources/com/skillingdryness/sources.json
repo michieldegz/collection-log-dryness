@@ -7196,7 +7196,8 @@
       "TzRek-Jad": {
        "oneIn": 100
       }
-     }
+     },
+     "importOffTask": true
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",
@@ -7645,7 +7646,8 @@
       "Jal-Nib-Rek": {
        "oneIn": 75
       }
-     }
+     },
+     "importOffTask": true
     }
    ],
    "note": "Generated from the OSRS Wiki drop database.",

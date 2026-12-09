@@ -71,7 +71,7 @@ public class TriggerDefinition
 	public java.util.Map<String, RollDefinition> onTaskRolls;
 	/** Rates with a ring of wealth worn (the rare drop table's mega-rare items) */
 	public java.util.Map<String, RollDefinition> ringOfWealthRolls;
-	/** Imported kills use the base rates, not the on-task ones (most kills are done off task) */
+	/** Imported and caught-up kills use the base rates, not the on-task ones (most kills are done off task) */
 	public boolean importOffTask;
 
 	public static class BadLuck

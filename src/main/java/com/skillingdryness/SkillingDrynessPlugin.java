@@ -391,6 +391,8 @@ public class SkillingDrynessPlugin extends Plugin
 	private boolean panelDirty;
 	/** Tick of a pet chat message, resolved at the end of the tick once that tick's rolls are known. */
 	private int petMessageTick = -1;
+	/** The pet message was the one for a pet already owned */
+	private boolean duplicatePet;
 	/** Tracked item names that appeared in the inventory this tick, resolved at the end of the tick. */
 	private final List<String> inventoryGains = new ArrayList<>();
 	/** Lifetime counts seen in the game (kill-count messages, collection log headers), per NPC/event name. */
@@ -1615,6 +1617,8 @@ public class SkillingDrynessPlugin extends Plugin
 		if (PET_MESSAGE.matcher(message).find())
 		{
 			petMessageTick = tick;
+			// A pet you already have: the log gets no new item
+			duplicatePet = message.contains("would have been followed");
 			return;
 		}
 
@@ -2039,16 +2043,29 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		if (petMessageTick >= 0)
 		{
-			// The roll can come shortly before the message, or after it when the kill's loot arrives later
-			String pet = tracker.recentPet(tick, tick - petMessageTick + PET_ROLL_BEFORE_MESSAGE);
-			if (pet != null)
+			if (!duplicatePet && pendingClogItems.stream().anyMatch(tracker::isPet))
 			{
-				obtained(pet, tick);
+				// The collection log names the new pet: recorded from that message
 				petMessageTick = -1;
 			}
-			else if (tick - petMessageTick >= PET_MESSAGE_WINDOW)
+			else
 			{
-				petMessageTick = -1;
+				// The roll can come shortly before the message, or after it when the kill's loot arrives later
+				List<String> pets = tracker.recentPets(tick, tick - petMessageTick + PET_ROLL_BEFORE_MESSAGE);
+				if (duplicatePet)
+				{
+					pets.removeIf(p -> !tracker.isOwned(p));
+				}
+				if (pets.size() == 1)
+				{
+					obtained(pets.get(0), tick);
+					petMessageTick = -1;
+				}
+				else if (tick - petMessageTick >= PET_MESSAGE_WINDOW)
+				{
+					// Not known which of several pets (or none rolled): nothing is recorded rather than a guess
+					petMessageTick = -1;
+				}
 			}
 		}
 		for (String name : inventoryGains)
@@ -2073,19 +2090,24 @@ public class SkillingDrynessPlugin extends Plugin
 	private void resolveWaitingDrops()
 	{
 		int tick = client.getTickCount();
+		boolean petInLog = !duplicatePet && pendingClogItems.stream().anyMatch(tracker::isPet);
 		pendingClogItems.forEach(item -> obtained(item, tick));
 		pendingClogItems.clear();
 		clogSeenTick.clear();
-		if (petMessageTick >= 0)
+		if (petMessageTick >= 0 && !petInLog)
 		{
 			// A pet message whose roll has come (the kills above were just counted)
-			String pet = tracker.recentPet(tick, tick - petMessageTick + PET_ROLL_BEFORE_MESSAGE);
-			if (pet != null)
+			List<String> pets = tracker.recentPets(tick, tick - petMessageTick + PET_ROLL_BEFORE_MESSAGE);
+			if (duplicatePet)
 			{
-				obtained(pet, tick);
+				pets.removeIf(p -> !tracker.isOwned(p));
 			}
-			petMessageTick = -1;
+			if (pets.size() == 1)
+			{
+				obtained(pets.get(0), tick);
+			}
 		}
+		petMessageTick = -1;
 	}
 
 	private void flushPendingDeaths()
