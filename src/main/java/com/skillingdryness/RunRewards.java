@@ -482,6 +482,9 @@ final class RunRewards
 		chances.put("Elder venator fang", 1.0 / 340);
 		chances.put("Crimson kisten", 1.0 / 520);
 		chances.put("Maggot marquess", 1.0 / 3500);
+		// Its normal drop table, rolled by Open-stomach too: venator fangs and teeth 2/159 each (wiki Maggot King)
+		chances.put("Venator fang", 2.0 / 159);
+		chances.put("Venator tooth", 2.0 / 159);
 		return chances;
 	}
 

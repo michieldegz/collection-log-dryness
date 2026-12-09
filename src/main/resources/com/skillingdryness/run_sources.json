@@ -429,7 +429,9 @@
    "items": [
     "Elder venator fang",
     "Crimson kisten",
-    "Maggot marquess"
+    "Maggot marquess",
+    "Venator fang",
+    "Venator tooth"
    ],
    "triggers": [
     {
@@ -444,10 +446,16 @@
       },
       "Maggot marquess": {
        "oneIn": 3500.0
+      },
+      "Venator fang": {
+       "oneIn": 79.5
+      },
+      "Venator tooth": {
+       "oneIn": 79.5
       }
      },
      "verified": false,
-     "note": "One roll per Open-stomach on the corpse (wiki 'Maggot King', open-stomach drops, 15 July 2026 rates)."
+     "note": "One roll per Open-stomach on the corpse (wiki 'Maggot King', open-stomach drops, 15 July 2026 rates). Venator fangs and teeth from its normal drop table: 2/159 each."
     },
     {
      "computed": "maggot_egg",

@@ -428,4 +428,13 @@ public class RunRewardsTest
 		t.handleNpcKill("Vardorvis", 20, 4405, kc300);
 		assertEquals("base rate once you have one", 1.0 / 50 + 1.0 / 204, t.progressFor("Blood quartz").expected, 1e-9);
 	}
+
+
+	@Test
+	public void maggotKingOpenStomachRollsTheVenatorDrops()
+	{
+		// wiki Maggot King: Open-stomach also rolls its normal table, venator fang and tooth 2/159 each
+		assertEquals(2.0 / 159, RunRewards.maggotStomach().get("Venator fang"), 1e-12);
+		assertEquals(2.0 / 159, RunRewards.maggotStomach().get("Venator tooth"), 1e-12);
+	}
 }
