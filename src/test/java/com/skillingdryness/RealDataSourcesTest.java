@@ -174,4 +174,16 @@ public class RealDataSourcesTest extends TestSupport
 		t.handleNpcKill("Terror dog", 110, 2, 0, new TestLevels(), null);
 		assertEquals(1, t.progressFor("Long bone").rolls);
 	}
+
+	@Test
+	public void lostIronwoodCrateRollsTheDragonShortsword()
+	{
+		// wiki Lost ironwood crate: Retrieve gives Sailing XP; Dragon shortsword and Dragon metal sheet 1/8 each
+		DrynessTracker t = trackerUnchecked();
+		t.handleMenuClick("Retrieve", "Lost ironwood crate", -1, 10, new TestLevels());
+		t.handleXpDrop("SAILING", 12, 0, 0, new TestLevels());
+		assertEquals(1, t.progressFor("Dragon shortsword").rolls);
+		assertEquals(8, oneIn(t, "Dragon shortsword", "Lost ironwood crate"), 1e-6);
+		assertEquals(1, t.progressFor("Dragon metal sheet").rolls);
+	}
 }

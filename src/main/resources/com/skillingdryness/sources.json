@@ -962,7 +962,8 @@
 {"npc":"Warped Tortoise","label":"Warped Tortoise","rolls":{"Warped sceptre (uncharged)":{"oneIn":320.0}}},
 {"npc":"Waterfiend","label":"Waterfiend","rolls":{"Mist battlestaff":{"oneIn":3000.0}}},
 {"npc":"Wyrm","label":"Wyrm","rolls":{"Dragon harpoon":{"oneIn":10000.0},"Dragon knife":{"oneIn":10000.0},"Dragon shortsword":{"oneIn":10000.0},"Dragon thrownaxe":{"oneIn":10000.0}},"slayerTask":"Wyrms","onTaskRolls":{"Dragon harpoon":{"oneIn":2000.0},"Dragon knife":{"oneIn":2000.0},"Dragon shortsword":{"oneIn":2000.0},"Dragon thrownaxe":{"oneIn":2000.0}}},
-{"npc":"Zombie pirate","label":"Zombie pirate (Chaos Temple (Wilderness))","regions":[12856],"rolls":{"Teleport anchoring scroll":{"oneIn":66666.67}},"varbitRolls":{"varbit":4467,"rolls":{"Teleport anchoring scroll":{"oneIn":20000}}}}
+{"npc":"Zombie pirate","label":"Zombie pirate (Chaos Temple (Wilderness))","regions":[12856],"rolls":{"Teleport anchoring scroll":{"oneIn":66666.67}},"varbitRolls":{"varbit":4467,"rolls":{"Teleport anchoring scroll":{"oneIn":20000}}}},
+{"menuOption":"Retrieve","menuTarget":"Lost ironwood crate","xp":"SAILING","label":"Lost ironwood crate","rolls":{"Dragon shortsword":{"oneIn":8},"Dragon metal sheet":{"oneIn":8}}}
 ]},
 {"id":"tormented_demons","name":"Tormented Demons","items":["Tormented synapse","Burning claw","Guthixian temple teleport"],"category":"Other","triggers":[
 {"npc":"Tormented Demon","label":"Tormented Demon","rolls":{"Burning claw":{"oneIn":501.0},"Guthixian temple teleport":{"oneIn":12.0},"Tormented synapse":{"oneIn":500.0}}}

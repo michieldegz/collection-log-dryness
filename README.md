@@ -144,6 +144,8 @@ settings).
   - The Ruins of Camdozaal's Charm of Luck (5% better chances at rare items there) isn't used: base rates are.
   - Guardians of the Rift's abyssal pearls and intricate pouch use the rates for players who own all essence pouches
     (1/6.9 and 1/25; slightly lower before that).
+  - The Nechryarch rolls Rune boots at the nechryael table's 1/39 everywhere (in the Catacombs and the Wilderness
+    Slayer Cave its table has 1/43).
   - Clue rates are converted from per draw to per casket.
   - Beginner clue uniques need 10 hours of play time on the account (wiki Reward casket (beginner)); caskets
     opened before that are still counted.
