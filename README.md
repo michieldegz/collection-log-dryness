@@ -17,6 +17,11 @@ Chances that differ per roll are added up roll by roll. A skilling pet's chance 
 you're gathering (`1 / (base − 25 × level)`, 15× at 200m experience), and every monster has its own rate for an
 item. So the totals are exact, not based on a single average rate.
 
+<p>
+  <img src="docs/panel.png" width="225" alt="The panel: bosses expanded, each item with its rolls, average rate and the share of players who would have it">
+  <img src="docs/getting-started.png" width="225" alt="The Getting started steps at the top of the panel">
+</p>
+
 ## The panel
 
 A collapsible tree in the sidebar, like the collection log's tabs:
