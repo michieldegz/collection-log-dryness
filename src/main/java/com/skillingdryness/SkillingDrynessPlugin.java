@@ -223,6 +223,8 @@ public class SkillingDrynessPlugin extends Plugin
 		final int tick;
 		/** The loot of the report it was counted from; null for a death without loot. */
 		final java.util.Collection<net.runelite.client.game.ItemStack> items;
+		/** For a casket rolled from its message: its reward window was read. */
+		boolean windowRead;
 
 		KillNote(String name, int tick, java.util.Collection<net.runelite.client.game.ItemStack> items)
 		{
@@ -276,6 +278,23 @@ public class SkillingDrynessPlugin extends Plugin
 	{
 		ENTRY_MODE_COUNTS.put("Theatre of Blood", "theatre of blood entry mode");
 		ENTRY_MODE_COUNTS.put("Tombs of Amascut", "tombs of amascut entry mode");
+	}
+
+	/** Entrana (RuneLite's Discord plugin regions): caskets opened there give no tier uniques or equipment. */
+	private static final Set<Integer> ENTRANA_REGIONS = new HashSet<>(Arrays.asList(11060, 11316));
+	private static final Pattern GOD_PAGE = Pattern.compile("(?i)(Saradomin|Zamorak|Guthix|Bandos|Armadyl|Ancient) page \\d");
+
+	/**
+	 * wiki Reward casket (Mod Ash, 25 Jun 2020): on Entrana caskets exclude tier-specific uniques and most equippable
+	 * items. The log items left are the shared, non-equippable ones: god pages, teleport scrolls, firelighters, the
+	 * master scroll book, the dragonstone charge scroll and purple sweets.
+	 */
+	static boolean entranaCasketItem(String item)
+	{
+		String i = item.toLowerCase(Locale.ROOT);
+		return GOD_PAGE.matcher(item).matches() || i.endsWith(" teleport") || i.contains("firelighter")
+			|| i.startsWith("master scroll book") || i.equals("charge dragonstone jewellery scroll")
+			|| i.equals("purple sweets");
 	}
 
 	/** The message of every reward from the Wintertodt cart, the Tempoross pool and the Rewards Guardian. */
@@ -1465,6 +1484,11 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			long clues = parseCount(clue.group(1));
 			countsSeen.put(clueEvent(clue.group(2)), clues);
+			if (clues < 1000)
+			{
+				// The Loot Tracker reads this casket's reward window: an earlier 1,000+ casket's wait is over
+				pendingClueEvents.clear();
+			}
 			if (clues >= 1000)
 			{
 				// The Loot Tracker reads this message with "[0-9]+", so "1,234" gets no casket event from it
@@ -2114,7 +2138,9 @@ public class SkillingDrynessPlugin extends Plugin
 			obtainedFromLoot(event.getItems(), tick);
 			return;
 		}
-		onRolled(tracker.handleLoot(event.getName(), amount, tick, levels));
+		boolean entrana = event.getName().startsWith("Clue Scroll (") && ENTRANA_REGIONS.contains(currentRegion());
+		onRolled(tracker.handleLoot(event.getName(), amount, tick, levels,
+			entrana ? SkillingDrynessPlugin::entranaCasketItem : null));
 		if (model != null)
 		{
 			runTracker.onRewardRolled(model);
@@ -2165,10 +2191,7 @@ public class SkillingDrynessPlugin extends Plugin
 	private static final int EVENT_LOOT = 0;
 	private static final int GROUND_LOOT = 1;
 	private static final int SERVER_LOOT = 2;
-	/** A 1,000+ casket's drops, from its reward window and from the inventory: two reports of one drop. */
-	private static final int CASKET_WINDOW = GROUND_LOOT;
-	private static final int CASKET_INVENTORY = SERVER_LOOT;
-	private final List<net.runelite.client.game.ItemStack> casketGains = new ArrayList<>();
+
 	/** Longer than the wait for a game report alone plus The Nightmare's late ground loot. */
 	private static final int LOOT_COPY_WINDOW = 30;
 	/** Item -> {tick, source} of copies read from one kill report, waiting for the other report. */
@@ -2213,7 +2236,7 @@ public class SkillingDrynessPlugin extends Plugin
 			return;
 		}
 		if (event.getContainerId() == InventoryID.TRAIL_REWARDINV && !pendingClueEvents.isEmpty()
-			&& event.getItemContainer() != null)
+			&& !pendingClueEvents.get(0).windowRead && event.getItemContainer() != null)
 		{
 			// The Loot Tracker reads this container only for counts it matched: at 1,000+ the drops come from here
 			List<net.runelite.client.game.ItemStack> stacks = new ArrayList<>();
@@ -2224,7 +2247,9 @@ public class SkillingDrynessPlugin extends Plugin
 					stacks.add(new net.runelite.client.game.ItemStack(i.getId(), i.getQuantity()));
 				}
 			}
-			obtainedFromLoot(stacks, client.getTickCount(), CASKET_WINDOW);
+			// One reward window per casket rolled from its message
+			pendingClueEvents.get(0).windowRead = true;
+			obtainedFromLoot(stacks, client.getTickCount());
 			return;
 		}
 		if (event.getContainerId() != InventoryID.INV)
@@ -2284,20 +2309,10 @@ public class SkillingDrynessPlugin extends Plugin
 			if (tracker.isTracked(name) && !tracker.isPet(name))
 			{
 				inventoryGains.add(name);
-				if (!pendingClueEvents.isEmpty())
-				{
-					// A casket at 1,000+ completions: no Loot Tracker event will bring its drops
-					casketGains.add(new net.runelite.client.game.ItemStack(entry.getKey(), 1));
-				}
 			}
 		}
 		tracker.noteItemsGained(gainedNames, tick);
-		if (!casketGains.isEmpty())
-		{
-			// Matched per item with the reward window's copy, if that came too
-			obtainedFromLoot(new ArrayList<>(casketGains), tick, CASKET_INVENTORY);
-			casketGains.clear();
-		}
+
 		if (!gainedNames.isEmpty())
 		{
 			// e.g. the Sandwich lady's food after Talk-to

@@ -1046,6 +1046,13 @@ public class DrynessTracker
 	 */
 	public List<SourceDefinition> handleLoot(String eventName, int amount, int tick, Levels levels)
 	{
+		return handleLoot(eventName, amount, tick, levels, null);
+	}
+
+	/** @param allowed when not null, only items it accepts roll (e.g. a casket opened on Entrana) */
+	public List<SourceDefinition> handleLoot(String eventName, int amount, int tick, Levels levels,
+		java.util.function.Predicate<String> allowed)
+	{
 		List<SourceDefinition> rolled = new ArrayList<>();
 		if (eventName == null)
 		{
@@ -1067,7 +1074,19 @@ public class DrynessTracker
 					continue;
 				}
 			}
-			applyRolls(trigger, rolls, tick, levels, rolled);
+			Set<String> skip = Collections.emptySet();
+			if (allowed != null)
+			{
+				skip = new HashSet<>();
+				for (String item : trigger.definition.rolls.keySet())
+				{
+					if (!allowed.test(item))
+					{
+						skip.add(item);
+					}
+				}
+			}
+			applyRolls(trigger, rolls, tick, levels, rolled, skip);
 		}
 		return rolled;
 	}
