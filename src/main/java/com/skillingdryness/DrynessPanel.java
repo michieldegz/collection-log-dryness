@@ -489,7 +489,7 @@ class DrynessPanel extends PluginPanel
 		lines.add(new Line(title, titleColor, FontManager.getRunescapeBoldFont()));
 		if (!compact)
 		{
-			lines.add(new Line(subtitle + " · % is the driest", Color.GRAY, null));
+			lines.add(new Line(subtitle, Color.GRAY, null));
 		}
 		JPanel row = row(indent, iconItem, HEADER_ICON, HEADER_ICON, PERCENT_COLUMN, lines);
 
@@ -499,6 +499,9 @@ class DrynessPanel extends PluginPanel
 		percent.setHorizontalAlignment(SwingConstants.RIGHT);
 		percent.setVerticalAlignment(SwingConstants.TOP);
 		percent.setPreferredSize(new Dimension(PERCENT_COLUMN, percent.getPreferredSize().height));
+		// Said once on hover rather than under every header
+		percent.setToolTipText("<html>Your driest item in here: " + escape(Format.percent(driest))
+			+ " of players would have it by now.<br>The higher, the unluckier you are.</html>");
 		row.add(percent, BorderLayout.EAST);
 		return row;
 	}

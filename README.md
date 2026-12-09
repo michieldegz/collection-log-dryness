@@ -23,6 +23,8 @@ A collapsible tree in the sidebar, like the collection log's tabs:
 
 - **Group** (Bosses, Clues, Minigames, Skilling, Slayer, Sailing, Other) → **source** (e.g. Mining, Cerberus) →
   **item** → the **activities** your rolls came from (ores, monsters, chests...), each with its own chance and %.
+- **The % on a group or source** is its driest item's: the share of players who would have that item by now. The
+  higher it is, the unluckier you are there.
 - **Order:** the groups and sources your last kill or action rolled for are on top (specific pages such as Slayer
   or a boss before Miscellaneous), then the driest; items within a source are driest first. "Open what you're working on" opens
   the current group and source, but never reopens what you collapsed yourself.
