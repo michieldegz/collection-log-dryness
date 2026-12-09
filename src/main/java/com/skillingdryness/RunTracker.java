@@ -429,6 +429,12 @@ class RunTracker
 		fightEnded.clear();
 	}
 
+	/** NPCs that count towards a fight but die or leave during it (Nex's mages, Hueycoatl segments). */
+	boolean isFightPart(String npcName)
+	{
+		return npcName != null && FIGHT_PARTS.contains(npcName.toLowerCase(java.util.Locale.ROOT));
+	}
+
 	void onBossGone(String npcName)
 	{
 		if (npcName != null && FIGHT_PARTS.contains(npcName.toLowerCase(java.util.Locale.ROOT)))

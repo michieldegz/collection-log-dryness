@@ -1033,7 +1033,12 @@ if 'revenants' in sources:
         if t['npc'] == 'Revenant maledictus':
             for item, roll in t['rolls'].items():
                 p1 = 1 / roll['oneIn']
-                roll['oneIn'] = round(1 / (1 - (1 - p1) ** 2), 2)
+                miss = (1 - p1) ** 2
+                if item in ('Ancient emblem', 'Ancient totem'):
+                    # wiki: the top damager also "will obtain either an ancient totem or ancient emblem drop"; the
+                    # split isn't given, so even (an estimate)
+                    miss *= 0.5
+                roll['oneIn'] = round(1 / (1 - miss), 2)
         uniques = [i for i in REVENANT_UNIQUES if i in t['rolls']]
         t['slayerTask'] = 'Revenants'
         t['onTaskRolls'] = {i: {'oneIn': round(t['rolls'][i]['oneIn'] * 0.2, 2)} for i in uniques}

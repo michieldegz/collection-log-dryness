@@ -489,7 +489,10 @@ public class SkillingDrynessPlugin extends Plugin
 			Player me = client.getLocalPlayer();
 			int icon = me == null ? SkullIcon.NONE : me.getSkullIcon();
 			// wiki Revenants: the high-risk world skull doesn't count; loot keys are carried while skulled
-			return icon == SkullIcon.SKULL || (icon >= SkullIcon.LOOT_KEYS_ONE && icon <= SkullIcon.LOOT_KEYS_FIVE);
+			// The Forinthry surge needs the amulet of avarice, which skulls you (wiki Forinthry surge)
+			return icon == SkullIcon.SKULL || icon == SkullIcon.FORINTHRY_SURGE
+				|| (icon >= SkullIcon.LOOT_KEYS_ONE && icon <= SkullIcon.LOOT_KEYS_FIVE)
+				|| (icon >= SkullIcon.FORINTHRY_SURGE_KEYS_ONE && icon <= SkullIcon.FORINTHRY_SURGE_KEYS_FIVE);
 		}
 
 		@Override
@@ -1518,7 +1521,8 @@ public class SkillingDrynessPlugin extends Plugin
 				// The Loot Tracker reads this message with "[0-9]+", so "1,234" gets no casket event from it
 				// No Loot Tracker event can come: roll now, before this tick's collection log message is resolved
 				String casket = clueEvent(clue.group(2));
-				onRolled(tracker.handleLoot(casket, 1, tick, levels));
+				onRolled(tracker.handleLoot(casket, 1, tick, levels, ENTRANA_REGIONS.contains(currentRegion())
+					? SkillingDrynessPlugin::entranaCasketItem : null));
 				rolledFromMessage.add(casket);
 				pendingClueEvents.add(new KillNote(casket, tick, null));
 			}
@@ -1870,9 +1874,10 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			araxxorGoneTick = client.getTickCount();
 		}
-		if (npc.isDead())
+		if (npc.isDead() && !runTracker.isFightPart(npc.getName()))
 		{
-			// A group boss that died without loot for you: its damage isn't part of the next fight
+			// A group boss that died without loot for you: its damage isn't part of the next fight. Not a mage dying
+			// during the Nex fight, which goes on.
 			runTracker.onBossLoot(npc.getName(), client.getTickCount());
 		}
 		// A dead NPC despawns after its death animation: keep it until its death has been handled
@@ -2259,8 +2264,8 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return;
 		}
-		if (event.getContainerId() == InventoryID.TRAIL_REWARDINV && !pendingClueEvents.isEmpty()
-			&& !pendingClueEvents.get(0).windowRead && event.getItemContainer() != null)
+		KillNote casket = pendingClueEvents.stream().filter(c -> !c.windowRead).findFirst().orElse(null);
+		if (event.getContainerId() == InventoryID.TRAIL_REWARDINV && casket != null && event.getItemContainer() != null)
 		{
 			// The Loot Tracker reads this container only for counts it matched: at 1,000+ the drops come from here
 			List<net.runelite.client.game.ItemStack> stacks = new ArrayList<>();
@@ -2272,7 +2277,7 @@ public class SkillingDrynessPlugin extends Plugin
 				}
 			}
 			// One reward window per casket rolled from its message
-			pendingClueEvents.get(0).windowRead = true;
+			casket.windowRead = true;
 			obtainedFromLoot(stacks, client.getTickCount());
 			return;
 		}
