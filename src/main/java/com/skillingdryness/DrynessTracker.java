@@ -1425,9 +1425,6 @@ public class DrynessTracker
 		return new ArrayList<>(eventItems);
 	}
 
-	/** Wiki Vardorvis: "Roll 1/136 for the tradeable unique drop table (3/136 for awakened variant)". */
-	static final double AWAKENED_FACTOR = 3;
-
 	/** The activities with collection log items on free-to-play worlds; nothing else rolls there. */
 	static final Set<String> F2P_ACTIVITIES = new HashSet<>(Arrays.asList("Obor", "Obor's chest", "Bryophyta",
 		"Bryophyta's chest", "Hill Giant", "Moss giant", "Clue Scroll (Beginner)", "Scurrius",
@@ -1470,199 +1467,10 @@ public class DrynessTracker
 		return all;
 	}
 
-	/** The rolls of a trigger right now: per varbit value for state-dependent rates, else its fixed rolls. */
+	/** The rolls of a trigger right now, after every {@link RollModifier} step. */
 	Map<String, RollDefinition> rollsNow(TriggerDefinition d, Levels levels)
 	{
-		if (d.computed != null)
-		{
-			Map<String, Double> chances = levels.computedChances(d.computed);
-			Map<String, RollDefinition> rolls = new LinkedHashMap<>();
-			if (chances != null)
-			{
-				for (String item : d.rolls.keySet())
-				{
-					Double p = chances.get(item);
-					if (p != null && p > 0 && p <= 1)
-					{
-						RollDefinition r = new RollDefinition();
-						r.oneIn = 1 / p;
-						rolls.put(item, r);
-					}
-				}
-			}
-			return rolls;
-		}
-		Map<String, RollDefinition> rolls = d.rolls;
-		if (d.varbit != null && d.rollsByVarbit != null)
-		{
-			rolls = d.rollsByVarbit.get(String.valueOf(levels.varbit(d.varbit)));
-			if (rolls == null)
-			{
-				return Collections.emptyMap();
-			}
-		}
-		if (d.awakenedItems != null && d.npc != null && levels.awakened(d.npc))
-		{
-			Map<String, RollDefinition> boosted = new LinkedHashMap<>(rolls);
-			for (String item : d.awakenedItems)
-			{
-				RollDefinition r = rolls.get(item);
-				if (r != null && r.oneIn != null)
-				{
-					RollDefinition b = new RollDefinition();
-					b.oneIn = r.oneIn / AWAKENED_FACTOR;
-					boosted.put(item, b);
-				}
-			}
-			rolls = boosted;
-		}
-		if (d.slayerTask != null && d.onTaskRolls != null && levels.onSlayerTask(d.slayerTask))
-		{
-			Map<String, RollDefinition> onTask = new LinkedHashMap<>(rolls);
-			onTask.putAll(d.onTaskRolls);
-			rolls = onTask;
-		}
-		if (d.varbitCountRolls != null && d.varbitCountRolls.varbits != null && d.varbitCountRolls.oneIn != null)
-		{
-			int set = 0;
-			for (Integer v : d.varbitCountRolls.varbits)
-			{
-				if (v != null && levels.varbit(v) != 0)
-				{
-					set++;
-				}
-			}
-			if (set > 0)
-			{
-				Map<String, RollDefinition> counted = new LinkedHashMap<>(rolls);
-				for (Map.Entry<String, List<Double>> e : d.varbitCountRolls.oneIn.entrySet())
-				{
-					List<Double> byCount = e.getValue();
-					if (rolls.containsKey(e.getKey()) && byCount != null && !byCount.isEmpty())
-					{
-						RollDefinition r = new RollDefinition();
-						r.oneIn = byCount.get(Math.min(set, byCount.size()) - 1);
-						counted.put(e.getKey(), r);
-					}
-				}
-				rolls = counted;
-			}
-		}
-		if (d.varbitRolls != null && d.varbitRolls.rolls != null)
-		{
-			boolean set = levels.varbit(d.varbitRolls.varbit) != 0;
-			if (set || d.varbitRolls.only)
-			{
-				Map<String, RollDefinition> diary = new LinkedHashMap<>(rolls);
-				if (set)
-				{
-					diary.putAll(d.varbitRolls.rolls);
-				}
-				else
-				{
-					// Can't drop without it (Chompy chick without the elite Western Provinces diary)
-					diary.keySet().removeAll(d.varbitRolls.rolls.keySet());
-				}
-				rolls = diary;
-			}
-		}
-		if (d.ringOfWealthRolls != null && levels.ringOfWealth())
-		{
-			Map<String, RollDefinition> ring = new LinkedHashMap<>(rolls);
-			ring.putAll(d.ringOfWealthRolls);
-			rolls = ring;
-		}
-		if (d.skulledFactor != null && levels.skulled())
-		{
-			Map<String, RollDefinition> skulled = new LinkedHashMap<>(rolls);
-			for (Map.Entry<String, Double> e : d.skulledFactor.entrySet())
-			{
-				RollDefinition r = rolls.get(e.getKey());
-				if (r != null && r.oneIn != null && e.getValue() > 0)
-				{
-					RollDefinition f = new RollDefinition();
-					f.oneIn = r.oneIn * e.getValue();
-					skulled.put(e.getKey(), f);
-				}
-			}
-			rolls = skulled;
-		}
-		if (d.badLuckProtection != null && d.npc != null)
-		{
-			long kc = levels.killCount(d.npc);
-			Map<String, RollDefinition> scaled = new LinkedHashMap<>(rolls);
-			for (Map.Entry<String, TriggerDefinition.BadLuck> e : d.badLuckProtection.entrySet())
-			{
-				RollDefinition r = rolls.get(e.getKey());
-				if (r == null || r.oneIn == null || kc <= 0 || isOwned(e.getKey()))
-				{
-					// Once you have one, the base rate again
-					continue;
-				}
-				TriggerDefinition.BadLuck b = e.getValue();
-				double p0 = 1 / r.oneIn;
-				double p = p0 + (1 / b.bestOneIn - p0) * Math.min(kc, b.killCount) / b.killCount;
-				RollDefinition s = new RollDefinition();
-				s.oneIn = 1 / p;
-				scaled.put(e.getKey(), s);
-			}
-			rolls = scaled;
-		}
-		if (d.minContribution != null && d.npc != null && levels.contribution(d.npc) < d.minContribution)
-		{
-			// Below the minimum contribution only a junk table instead of all the others (wiki Yama)
-			return new LinkedHashMap<>();
-		}
-		if (d.contributionItems != null && d.npc != null)
-		{
-			double share = Math.max(0, Math.min(1, levels.contribution(d.npc)));
-			if (share < 1)
-			{
-				Map<String, RollDefinition> scaled = new LinkedHashMap<>(rolls);
-				for (String item : d.contributionItems)
-				{
-					RollDefinition r = rolls.get(item);
-					if (r != null && r.oneIn != null)
-					{
-						RollDefinition s = new RollDefinition();
-						// No share at all: no chance (e.g. no damage dealt)
-						s.oneIn = share <= 0 ? Double.POSITIVE_INFINITY : r.oneIn / share;
-						Double cap = d.contributionMaxOneIn == null ? null : d.contributionMaxOneIn.get(item);
-						if (cap != null && share > 0)
-						{
-							s.oneIn = Math.min(s.oneIn, cap);
-						}
-						scaled.put(item, s);
-					}
-				}
-				rolls = scaled;
-			}
-		}
-		if (d.teamSizeOneIn != null && d.npc != null)
-		{
-			int team = Math.max(1, levels.teamSize(d.npc));
-			Map<String, RollDefinition> byTeam = new LinkedHashMap<>(rolls);
-			for (Map.Entry<String, Double> e : d.teamSizeOneIn.entrySet())
-			{
-				if (rolls.containsKey(e.getKey()) && e.getValue() != null && e.getValue() > 0)
-				{
-					RollDefinition r = new RollDefinition();
-					r.oneIn = e.getValue() * team;
-					Double cap = d.contributionMaxOneIn == null ? null : d.contributionMaxOneIn.get(e.getKey());
-					if (cap != null)
-					{
-						r.oneIn = Math.min(r.oneIn, cap);
-					}
-					byTeam.put(e.getKey(), r);
-				}
-			}
-			rolls = byTeam;
-		}
-		if (d.pieceSets != null)
-		{
-			rolls = pieceSetRolls(d.pieceSets, rolls, levels);
-		}
-		return rolls;
+		return RollModifier.rollsNow(d, levels, this::isOwned);
 	}
 
 	/** The rolls with the on-task rates, for imports of kills that were mostly on task (Hydra pieces). */
@@ -1675,92 +1483,6 @@ public class DrynessTracker
 		Map<String, RollDefinition> rolls = new LinkedHashMap<>(d.rolls);
 		rolls.putAll(d.onTaskRolls);
 		return rolls;
-	}
-
-	/** The rolls of outfit pieces given one at a time: only the pieces that can come next roll. */
-	private Map<String, RollDefinition> pieceSetRolls(List<TriggerDefinition.PieceSet> sets,
-		Map<String, RollDefinition> rolls, Levels levels)
-	{
-		boolean anyGate = false;
-		for (TriggerDefinition.PieceSet set : sets)
-		{
-			anyGate |= set.varbit != null && levels.varbit(set.varbit) > 0;
-		}
-		Map<String, RollDefinition> result = new LinkedHashMap<>(rolls);
-		for (TriggerDefinition.PieceSet set : sets)
-		{
-			if (set.items == null || set.items.isEmpty())
-			{
-				continue;
-			}
-			double setOneIn = setOneIn(set, rolls);
-			if (!(setOneIn > 0))
-			{
-				continue;
-			}
-			set.items.forEach(result::remove);
-			if (anyGate && (set.varbit == null || levels.varbit(set.varbit) <= 0))
-			{
-				// e.g. a Moon that wasn't defeated this run
-				continue;
-			}
-			List<String> missing = new ArrayList<>();
-			for (String item : set.items)
-			{
-				if (!isOwned(item))
-				{
-					missing.add(item);
-				}
-			}
-			List<String> next;
-			if (set.afterHighestOwned)
-			{
-				// wiki Defender: the cyclopes drop the defender after the best one you have, the best one again at the end
-				int highest = -1;
-				for (int i = 0; i < set.items.size(); i++)
-				{
-					if (isOwned(set.items.get(i)))
-					{
-						highest = i;
-					}
-				}
-				next = Collections.singletonList(set.items.get(Math.min(highest + 1, set.items.size() - 1)));
-			}
-			else if (missing.isEmpty())
-			{
-				// Complete: further pieces are duplicates of any of them
-				next = set.items;
-			}
-			else
-			{
-				next = set.anyUnowned ? missing : Collections.singletonList(missing.get(0));
-			}
-			for (String item : next)
-			{
-				RollDefinition r = new RollDefinition();
-				r.oneIn = setOneIn * next.size();
-				result.put(item, r);
-			}
-		}
-		return result;
-	}
-
-	/** The chance of a piece of the set at all: fixed, or the trigger's own rate for its pieces (on-task included). */
-	private static double setOneIn(TriggerDefinition.PieceSet set, Map<String, RollDefinition> rolls)
-	{
-		if (set.oneIn > 0)
-		{
-			return set.oneIn;
-		}
-		for (String item : set.items)
-		{
-			RollDefinition r = rolls.get(item);
-			if (r != null && r.oneIn != null)
-			{
-				return r.oneIn;
-			}
-		}
-		return 0;
 	}
 
 	private void applyRolls(CompiledTrigger trigger, int count, int tick, Levels levels,
@@ -2106,7 +1828,7 @@ public class DrynessTracker
 		{
 			for (TriggerDefinition.PieceSet set : d.pieceSets)
 			{
-				double setOneIn = set.items == null ? 0 : setOneIn(set, d.rolls);
+				double setOneIn = set.items == null ? 0 : RollModifier.setOneIn(set, d.rolls);
 				if (set.items.contains(item) && setOneIn > 0)
 				{
 					RollDefinition r = new RollDefinition();
@@ -2271,7 +1993,7 @@ public class DrynessTracker
 				// Outfits given a piece at a time: only the piece that can come next, at the set's chance. With part
 				// of a set owned, when the current piece started rolling isn't known.
 				Map<String, RollDefinition> setRates = d.pieceSets == null ? null
-					: pieceSetRolls(d.pieceSets, withOnTask(d), past);
+					: RollModifier.pieceSetRolls(d.pieceSets, withOnTask(d), past, this::isOwned);
 				Set<String> setItems = new HashSet<>();
 				Set<String> partlyOwnedSets = new HashSet<>();
 				if (d.pieceSets != null)
