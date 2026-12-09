@@ -64,13 +64,11 @@ import net.runelite.api.ScriptID;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.gameval.DBTableID;
-import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.gameval.VarPlayerID;
-import net.runelite.api.widgets.Widget;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.chat.ChatColorType;
@@ -262,12 +260,10 @@ public class SkillingDrynessPlugin extends Plugin
 	@Inject
 	private InfoBoxes infoBoxes;
 
+	@Inject
+	private PanelView panelView;
+
 	private DrynessTracker tracker;
-	/** Expanded source/item ids. Only touched on the Swing thread. */
-	private Set<String> expanded = new HashSet<>();
-	/** Ids the player collapsed by hand. Only touched on the Swing thread. */
-	private Set<String> userCollapsed = new HashSet<>();
-	private volatile List<PanelModel.GroupNode> lastModel = new ArrayList<>();
 	/** Set when the panel needs rebuilding; rebuilt at most once per tick. */
 	private boolean panelDirty;
 	/** Lifetime counts seen in the game (kill-count messages, collection log headers), per NPC/event name. */
@@ -280,8 +276,6 @@ public class SkillingDrynessPlugin extends Plugin
 	private int gloriesChargedThisTick;
 	/** Catch up from saved counts on the next logged-in tick. */
 	private boolean catchUpPending;
-	/** The panel changed while it was closed. */
-	private volatile boolean panelStale = true;
 	private final RunTracker runTracker = new RunTracker();
 	private final DropAttribution drops = new DropAttribution(() -> tracker, new DropAttribution.Listener()
 	{
@@ -345,7 +339,6 @@ public class SkillingDrynessPlugin extends Plugin
 	private boolean inFractured;
 	private int lastGloryTick = -1;
 
-	private DrynessPanel panel;
 	private NavigationButton navButton;
 	/** Item name -> its info box. Only items the current kill or action rolls for have one. */
 	private Instant lastRollAt;
@@ -501,17 +494,8 @@ public class SkillingDrynessPlugin extends Plugin
 			}
 		});
 
-		expanded = store.loadExpanded();
-		userCollapsed = store.loadCollapsed();
 		itemIds = loadItemIds();
-		panel = new DrynessPanel(panelActions, this::applyIcon);
-		panel.setOnShown(() -> clientThread.invoke(() ->
-		{
-			if (panelStale)
-			{
-				refreshPanel();
-			}
-		}));
+		DrynessPanel panel = panelView.create(panelActions, () -> tracker, this::itemId);
 		navButton = NavigationButton.builder()
 			.tooltip("Collection Log Dryness")
 			.icon(navIcon())
@@ -532,8 +516,7 @@ public class SkillingDrynessPlugin extends Plugin
 		clientToolbar.removeNavigation(navButton);
 		chatCommandManager.unregisterCommand(DRY_COMMAND);
 		overlayManager.remove(logOverlay);
-		iconCache.clear();
-		panel = null;
+		panelView.destroy();
 		// Tracker state belongs to the client thread: save and tear down there
 		DrynessTracker stopping = tracker;
 		clientThread.invoke(() ->
@@ -579,8 +562,6 @@ public class SkillingDrynessPlugin extends Plugin
 
 	/** Item name -> item id, for icons (generated from the wiki). */
 	private Map<String, Integer> itemIds = new HashMap<>();
-	/** Scaled icons, so redraws don't rescale. */
-	private final Map<String, javax.swing.ImageIcon> iconCache = new HashMap<>();
 
 	private Map<String, Integer> loadItemIds()
 	{
@@ -706,32 +687,6 @@ public class SkillingDrynessPlugin extends Plugin
 		return item == null ? null : itemIds.get(item.toLowerCase(Locale.ROOT));
 	}
 
-	/** Sets an item's icon on a panel label. Runs on the Swing thread; images load asynchronously. */
-	private void applyIcon(String item, int width, int height, javax.swing.JLabel target)
-	{
-		Integer id = itemId(item);
-		if (id == null)
-		{
-			return;
-		}
-		String key = id + "@" + width + "x" + height;
-		javax.swing.ImageIcon cached = iconCache.get(key);
-		if (cached != null)
-		{
-			target.setIcon(cached);
-			return;
-		}
-		net.runelite.client.util.AsyncBufferedImage image = itemManager.getImage(id);
-		// Only cache once the image has really loaded; until then it is blank
-		image.onLoaded(() -> SwingUtilities.invokeLater(() ->
-		{
-			javax.swing.ImageIcon icon = new javax.swing.ImageIcon(
-				net.runelite.client.util.ImageUtil.resizeImage(image, width, height, true));
-			iconCache.put(key, icon);
-			target.setIcon(icon);
-		}));
-	}
-
 	/** Every pet in the collection log, so pet messages are attributed to boss pets too. */
 	private List<String> loadPets()
 	{
@@ -802,11 +757,6 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			dirty = false;
 		}
-	}
-
-	private void saveExpanded()
-	{
-		store.saveExpanded(expanded, userCollapsed);
 	}
 
 	@Subscribe
@@ -1483,19 +1433,7 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			if (config.autoExpand())
 			{
-				String id = source.id;
-				String groupId = "group:" + PanelModel.groupName(source.category);
-				SwingUtilities.invokeLater(() ->
-				{
-					// Never reopen what the player collapsed by hand
-					boolean opened = !userCollapsed.contains(groupId) && expanded.add(groupId);
-					opened |= !userCollapsed.contains(id) && expanded.add(id);
-					if (opened)
-					{
-						saveExpanded();
-						rerender();
-					}
-				});
+				panelView.autoExpand(source);
 			}
 		}
 		panelDirty = true;
@@ -1741,48 +1679,19 @@ public class SkillingDrynessPlugin extends Plugin
 		@Override
 		public void setExpanded(String id, boolean open)
 		{
-			boolean changed = open ? expanded.add(id) : expanded.remove(id);
-			changed |= open ? userCollapsed.remove(id) : userCollapsed.add(id);
-			if (changed)
-			{
-				saveExpanded();
-			}
-			rerender();
+			panelView.setExpanded(id, open);
 		}
 
 		@Override
 		public void expandAll()
 		{
-			for (PanelModel.SourceNode source : lastModel.stream().flatMap(g -> g.getSources().stream())
-				.collect(java.util.stream.Collectors.toList()))
-			{
-				expanded.add(source.getId());
-				for (PanelModel.ItemNode item : source.getItems())
-				{
-					if (!item.getActivities().isEmpty())
-					{
-						expanded.add(item.getId());
-					}
-				}
-			}
-			lastModel.forEach(g -> expanded.add(g.getId()));
-			userCollapsed.clear();
-			saveExpanded();
-			rerender();
+			panelView.expandAll();
 		}
 
 		@Override
 		public void collapseAll()
 		{
-			// Collapsing everything by hand: keep it that way until the player opens something again
-			for (PanelModel.GroupNode group : lastModel)
-			{
-				userCollapsed.add(group.getId());
-				group.getSources().forEach(source -> userCollapsed.add(source.getId()));
-			}
-			expanded.clear();
-			saveExpanded();
-			rerender();
+			panelView.collapseAll();
 		}
 
 		@Override
@@ -1824,7 +1733,7 @@ public class SkillingDrynessPlugin extends Plugin
 					itemProgress.breakdown.forEach((label, a) -> counted.put(label, a.rolls));
 				}
 				String profile = store.getLoadedProfile();
-				SwingUtilities.invokeLater(() -> Dialogs.askEarlierRolls(panel, item, options, activity, skillLevels, counted,
+				SwingUtilities.invokeLater(() -> Dialogs.askEarlierRolls(panelView.panel(), item, options, activity, skillLevels, counted,
 					entered -> clientThread.invoke(() ->
 					{
 						if (tracker == null || store.getLoadedProfile() == null || !java.util.Objects.equals(profile, store.getLoadedProfile()))
@@ -1875,7 +1784,7 @@ public class SkillingDrynessPlugin extends Plugin
 			if (store.getLoadedProfile() == null)
 			{
 				// Counts are imported into an account's progress
-				JOptionPane.showMessageDialog(panel, "Log in first: progress is saved per account.");
+				JOptionPane.showMessageDialog(panelView.panel(), "Log in first: progress is saved per account.");
 				return;
 			}
 			importOpen = true;
@@ -1911,7 +1820,7 @@ public class SkillingDrynessPlugin extends Plugin
 				{
 					try
 					{
-						Dialogs.confirmImport(panel, candidates, skipped, chosen -> clientThread.invoke(() ->
+						Dialogs.confirmImport(panelView.panel(), candidates, skipped, chosen -> clientThread.invoke(() ->
 						{
 							if (tracker == null || store.getLoadedProfile() == null || !java.util.Objects.equals(profile, store.getLoadedProfile()))
 							{
@@ -2015,64 +1924,11 @@ public class SkillingDrynessPlugin extends Plugin
 		refreshPanel();
 	}
 
-	/** Rebuilds the panel model from the tracker (on the client thread) and renders it on the Swing thread. */
+	/** Rebuilds the panel from the tracker. */
 	private void refreshPanel()
 	{
-		DrynessPanel shown = panel;
-		if (shown == null || tracker == null)
-		{
-			return;
-		}
-		if (!shown.isActive())
-		{
-			// Rebuilt when the panel is opened (DrynessPanel.onActivate)
-			panelStale = true;
-			return;
-		}
-		panelStale = false;
-		clientThread.invoke(() ->
-		{
-			DrynessTracker t = tracker;
-			if (t == null)
-			{
-				return;
-			}
-			// Copy the progress so the Swing thread never reads state the client thread is changing
-			Map<String, ItemProgress> snapshot = new HashMap<>();
-			t.getProgress().forEach((item, progress) -> snapshot.put(item, progress.copy()));
-			Set<String> owned = new HashSet<>(t.getOwned());
-			lastModel = PanelModel.group(t, PanelModel.build(t, snapshot, owned,
-				config.showUnrolled(), config.hideOwned()), t.getCurrentSources());
-			boolean hides = config.hideOwned();
-			// For the empty panel's message: items with rolls that are hidden because they're owned
-			boolean anyHidden = hides && snapshot.entrySet().stream()
-				.anyMatch(e -> e.getValue().rolls > 0 && owned.contains(e.getKey()));
-			boolean loggedOut = store.getLoadedProfile() == null;
-			SwingUtilities.invokeLater(() ->
-			{
-				shown.setHidesOwned(hides, anyHidden);
-				shown.setLoggedOut(loggedOut);
-			});
-			rerender();
-		});
+		panelView.refresh();
 	}
-
-	/** Renders the last model again, e.g. after expanding or collapsing. */
-	private void rerender()
-	{
-		DrynessPanel p = panel;
-		if (p != null)
-		{
-			// expanded is only touched on the Swing thread, so read it there
-			boolean compact = config.compactMode();
-			SwingUtilities.invokeLater(() ->
-			{
-				p.setCompact(compact);
-				p.render(lastModel, new HashSet<>(expanded));
-			});
-		}
-	}
-
 
 	private static Skill skill(String name)
 	{
