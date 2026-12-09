@@ -286,7 +286,8 @@
     "Eye of the Corruptor",
     "Breach of the Scarab",
     "Jewel of the Sun",
-    "Jewel of Amascut"
+    "Jewel of Amascut",
+    "Cache of runes"
    ],
    "triggers": [
     {
@@ -332,6 +333,9 @@
       },
       "Jewel of Amascut": {
        "oneIn": 50.0
+      },
+      "Cache of runes": {
+       "oneIn": 9.91
       }
      },
      "verified": false,

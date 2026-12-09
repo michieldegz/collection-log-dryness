@@ -654,7 +654,8 @@ class RunTracker
 	 */
 	boolean isEntryRun(String model)
 	{
-		return (TOB.equals(model) && tobEntry) || (TOA.equals(model) && "entry".equals(toaLastMode));
+		// ToA's Entry Mode (raid level 0-149) still rolls: uniques behind an extra 1/50, the pet, thread and jewels
+		return TOB.equals(model) && tobEntry;
 	}
 
 	/** The TFA party size while in the raid, kept for a reward claimed from the Loot Wheelbarrow outside it. */

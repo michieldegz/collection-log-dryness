@@ -153,6 +153,8 @@ settings).
     unique table misses).
   - The Nightmare's Jar of Dreams uses the MVP's 5% higher chance for everyone; the Slepey tablet is guaranteed on the
     25th Phosani's kill, which isn't used; Moons of Peril armour sacrificed at Eyatlalli (about 1/50) isn't counted.
+  - Pets: shark lures make the Heron 4-6x rarer (not used); the Rock golem from rubium rocks and the Giant squirrel
+    from the Prison of Ræun and Colossal Wyrm courses aren't counted (no confirmed rate).
   - Clue rates are converted from per draw to per casket.
   - Clue caskets opened on Entrana roll the rewards they can give at the normal rates; there those rewards are about
     twice as common (wiki Reward casket (easy) and (medium), Entrana tables).

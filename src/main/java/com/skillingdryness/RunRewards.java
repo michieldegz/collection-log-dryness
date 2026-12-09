@@ -283,6 +283,12 @@ final class RunRewards
 			chances.put(TOA_UNIQUES[i], gated ? p / 50 : p);
 		}
 		chances.put("Tumeken's guardian", Math.min(1, personalPoints / (100 * (350_000 - 700 * toaPetLevel(raidLevel)))));
+		// Without a unique for you: three common rolls, 1/27 each a Cache of runes; below 1,500 points Fossilised dung
+		// replaces the commons (wiki "Chest (Tombs of Amascut)")
+		if (personalPoints >= 1500)
+		{
+			chances.put("Cache of runes", (1 - unique) * -Math.expm1(3 * Math.log1p(-1.0 / 27)));
+		}
 	}
 
 	private static void toaRest(Map<String, Double> chances, long completions, Set<String> owned)

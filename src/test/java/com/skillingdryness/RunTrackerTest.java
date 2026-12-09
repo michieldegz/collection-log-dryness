@@ -147,4 +147,29 @@ public class RunTrackerTest extends TestSupport
 		r.onHit("Nex", 50, true, false, false, 100);
 		assertEquals(1.0, r.contribution("Nex"), 1e-9);
 	}
+
+	@Test
+	public void toaEntryModeStillRollsUniquesPetThreadAndJewels()
+	{
+		// wiki Chest (Tombs of Amascut): uniques below raid level 150 need an extra 1/50 roll (so they can drop);
+		// wiki Tumeken's guardian: "It is possible for it to be obtained in Entry mode, although at a much lower rate."
+		RunTracker rt = new RunTracker();
+		rt.onChat("Your completed Tombs of Amascut: Entry Mode count is: 3.");
+		assertFalse(rt.isEntryRun(RunTracker.TOA));
+		rt.onLootMetadata("Tombs of Amascut", new int[]{100, 1, 0});
+		java.util.function.IntUnaryOperator none = id -> 0;
+		Map<String, Double> c = rt.chances(RunTracker.TOA, none, none, java.util.Collections.emptySet());
+		assertEquals(0.1 * (1 + 2.0 * 3 / 15), c.get("Thread of Elidinis"), 1e-12);
+	}
+
+	@Test
+	public void toaCacheOfRunesIsACommonRoll()
+	{
+		// wiki Chest (Tombs of Amascut): Cache of runes 1/27 on each of three common rolls, made only without a unique
+		Map<String, Double> c = RunRewards.toa(300, 1, 25_000, 0, java.util.Collections.emptySet());
+		double unique = 25_000 / (100.0 * (10_500 - 20 * 300));
+		assertEquals((1 - unique) * (1 - Math.pow(26 / 27.0, 3)), c.get("Cache of runes"), 1e-12);
+		// Fossilised dung below 1,500 points: no common rewards
+		assertNull(RunRewards.toa(300, 1, 1_000, 0, java.util.Collections.emptySet()).get("Cache of runes"));
+	}
 }
