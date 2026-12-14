@@ -247,7 +247,7 @@ public class RunRewardsTest
 		samples.put("maggot_egg", RunRewards.maggotEgg(10));
 		samples.put("maggot_stomach", RunRewards.maggotStomach());
 		samples.put("tfa", RunRewards.tfa(2, 0.5, Collections.emptySet()));
-		samples.put("barracuda_trial", RunRewards.barracudaTrial(0, 4, new int[][]{{16000, 8000, 5334}}, new int[]{240}));
+		samples.put("barracuda_trial", RunRewards.barracudaTrial(0, 4, new int[][]{{16000, 8000, 5334}}, new int[]{240}, 100, new int[]{270}));
 		samples.put("fountain_of_rune", Collections.singletonMap("Amulet of eternal glory", 1.0 / 25_000));
 		int checked = 0;
 		for (com.skillingdryness.data.SourceDefinition source : defs.sources)
@@ -411,16 +411,58 @@ public class RunRewardsTest
 		java.util.Map<Integer, Integer> varps = new java.util.HashMap<>();
 		varps.put(4999, 10);
 		assertFalse("first read is a baseline", run.onVarsChanged(id -> varbits.getOrDefault(id, 0),
-			id -> varps.getOrDefault(id, 0)));
+			id -> varps.getOrDefault(id, 0), 0));
 		varbits.put(18410, 3);
-		assertFalse(run.onVarsChanged(id -> varbits.getOrDefault(id, 0), id -> varps.getOrDefault(id, 0)));
+		assertFalse(run.onVarsChanged(id -> varbits.getOrDefault(id, 0), id -> varps.getOrDefault(id, 0), 0));
 		// Finished a Shark-rank Jubbly Jive: the rank varbit is 0 again and the count goes up
 		varbits.put(18410, 0);
 		varps.put(4999, 11);
-		assertTrue(run.onVarsChanged(id -> varbits.getOrDefault(id, 0), id -> varps.getOrDefault(id, 0)));
+		assertTrue(run.onVarsChanged(id -> varbits.getOrDefault(id, 0), id -> varps.getOrDefault(id, 0), 0));
 		Map<String, Double> c = run.chances(RunTracker.BARRACUDA_TRIAL, id -> 0, id -> 0, Collections.emptySet());
 		assertEquals(1.0 / 5750, c.get("Soup"), 1e-12);
 		assertNull("paint only at Marlin", c.get("Barracuda paint"));
+	}
+
+	@Test
+	public void barracudaPaintOnlyWithinTheMarlinTargetTime()
+	{
+		java.util.function.BiFunction<Integer, Integer, Map<String, Double>> marlinRun = (startTick, endTick) ->
+		{
+			RunTracker run = new RunTracker();
+			java.util.Map<Integer, Integer> varbits = new java.util.HashMap<>();
+			java.util.Map<Integer, Integer> varps = new java.util.HashMap<>();
+			java.util.function.IntPredicate read = tick -> run.onVarsChanged(id -> varbits.getOrDefault(id, 0),
+				id -> varps.getOrDefault(id, 0), tick);
+			varps.put(4998, 5);
+			read.test(0);
+			// Marlin Tempor Tantrum: in the trial, then its timer starts
+			varbits.put(18410, 4);
+			read.test(startTick - 5);
+			varps.put(4987, 123456);
+			read.test(startTick);
+			varbits.put(18410, 0);
+			varps.put(4998, 6);
+			assertTrue(read.test(endTick));
+			return run.chances(RunTracker.BARRACUDA_TRIAL, id -> 0, id -> 0, Collections.emptySet());
+		};
+		// Target 4:30 = 450 ticks
+		Map<String, Double> fast = marlinRun.apply(100, 100 + 440);
+		assertEquals(1.0 / 240, fast.get("Barracuda paint"), 1e-12);
+		assertEquals(1.0 / 5334, fast.get("Soup"), 1e-12);
+		Map<String, Double> slow = marlinRun.apply(100, 100 + 470);
+		assertNull("over the target time: no paint", slow.get("Barracuda paint"));
+		assertEquals("the pet rolls whatever the time", 1.0 / 5334, slow.get("Soup"), 1e-12);
+
+		// A run already timing when the plugin first read it: its length isn't known, so no paint
+		RunTracker run = new RunTracker();
+		java.util.Map<Integer, Integer> varps = new java.util.HashMap<>();
+		varps.put(4998, 5);
+		varps.put(4987, 999);
+		run.onVarsChanged(id -> id == 18410 ? 4 : 0, id -> varps.getOrDefault(id, 0), 0);
+		varps.put(4998, 6);
+		assertTrue(run.onVarsChanged(id -> 0, id -> varps.getOrDefault(id, 0), 300));
+		assertNull(run.chances(RunTracker.BARRACUDA_TRIAL, id -> 0, id -> 0, Collections.emptySet())
+			.get("Barracuda paint"));
 	}
 
 	@Test

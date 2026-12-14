@@ -947,6 +947,11 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return;
 		}
+		if (tracksThisWorld() && client.getGameState() == GameState.LOGGED_IN)
+		{
+			// Also each tick: the trial timer's start is only noticed as a change once its value has been read
+			checkBarracudaTrial();
+		}
 		if (tracksThisWorld())
 		{
 			runTracker.onRegion(currentRegion());
@@ -1340,11 +1345,17 @@ public class SkillingDrynessPlugin extends Plugin
 		if (event.getVarbitId() != VarbitID.SAILING_BT_IN_TRIAL
 			&& varp != VarPlayerID.SAILING_BT_TRIAL_TEMPOR_TANTRUM_COMPLETED
 			&& varp != VarPlayerID.SAILING_BT_TRIAL_JUBBLY_JIVE_COMPLETED
-			&& varp != VarPlayerID.SAILING_BT_TRIAL_GWENITH_GLIDE_COMPLETED)
+			&& varp != VarPlayerID.SAILING_BT_TRIAL_GWENITH_GLIDE_COMPLETED
+			&& varp != VarPlayerID.SAILING_BT_TIME_START)
 		{
 			return;
 		}
-		if (runTracker.onVarsChanged(client::getVarbitValue, client::getVarpValue))
+		checkBarracudaTrial();
+	}
+
+	private void checkBarracudaTrial()
+	{
+		if (runTracker.onVarsChanged(client::getVarbitValue, client::getVarpValue, client.getTickCount()))
 		{
 			onRolled(tracker.handleComputed(RunTracker.BARRACUDA_TRIAL, client.getTickCount(), levels));
 		}
