@@ -42,6 +42,34 @@ final class PanelModel
 		List<String> rolledBy;
 	}
 
+	/** How much of a page (or group) is in the collection log, like the log's own "3/10". */
+	@Value
+	static class Completion
+	{
+		int obtained;
+		int total;
+		/** Every item's slot has been seen in the collection log (or the item was received): the count is exact. */
+		boolean known;
+
+		static Completion of(java.util.Collection<String> items, Set<String> owned, Set<String> logSeen)
+		{
+			int obtained = 0;
+			boolean known = true;
+			for (String item : items)
+			{
+				if (owned.contains(item))
+				{
+					obtained++;
+				}
+				else if (!logSeen.contains(item))
+				{
+					known = false;
+				}
+			}
+			return new Completion(obtained, items.size(), known);
+		}
+	}
+
 	@Value
 	static class SourceNode
 	{
@@ -49,6 +77,7 @@ final class PanelModel
 		String name;
 		List<ItemNode> items;
 		double highestChance;
+		Completion completion;
 	}
 
 	/** Top level, like the collection log's tabs: Bosses, Clues, Minigames, ... */
@@ -59,6 +88,8 @@ final class PanelModel
 		String name;
 		List<SourceNode> sources;
 		double highestChance;
+		/** Over every item of the group's sources, shown or not, each item once. */
+		Completion completion;
 
 		int itemCount()
 		{
@@ -125,6 +156,12 @@ final class PanelModel
 
 	static List<GroupNode> group(DrynessTracker tracker, List<SourceNode> sources, List<String> currentSources)
 	{
+		return group(tracker, sources, currentSources, tracker.getOwned());
+	}
+
+	static List<GroupNode> group(DrynessTracker tracker, List<SourceNode> sources, List<String> currentSources,
+		Set<String> owned)
+	{
 		Map<String, String> categoryOf = new java.util.HashMap<>();
 		for (SourceDefinition s : tracker.getSources())
 		{
@@ -145,12 +182,20 @@ final class PanelModel
 		{
 			currentGroups.add(categoryOf.get(id));
 		}
+		Map<String, Set<String>> groupItems = new java.util.HashMap<>();
+		for (SourceDefinition s : tracker.getSources())
+		{
+			groupItems.computeIfAbsent(groupName(s.category), g -> new java.util.LinkedHashSet<>())
+				.addAll(tracker.itemsOf(s));
+		}
 		for (Map.Entry<String, List<SourceNode>> e : byGroup.entrySet())
 		{
 			if (!e.getValue().isEmpty())
 			{
 				double highest = e.getValue().stream().mapToDouble(SourceNode::getHighestChance).max().orElse(0);
-				result.add(new GroupNode("group:" + e.getKey(), e.getKey(), e.getValue(), highest));
+				result.add(new GroupNode("group:" + e.getKey(), e.getKey(), e.getValue(), highest,
+					Completion.of(groupItems.getOrDefault(e.getKey(), Collections.emptySet()), owned,
+						tracker.getLogSeen())));
 			}
 		}
 		// Groups of the current activity first (Other last among them), then driest first
@@ -225,7 +270,8 @@ final class PanelModel
 			if (!items.isEmpty())
 			{
 				items.sort(Comparator.comparing((ItemNode i) -> -chance(i.getProgress())));
-				result.add(new SourceNode(source.id, source.name, items, highest));
+				result.add(new SourceNode(source.id, source.name, items, highest,
+					Completion.of(tracker.itemsOf(source), owned, tracker.getLogSeen())));
 			}
 		}
 		// Current activity first, then driest first. The sort is stable, so ties keep the data order.

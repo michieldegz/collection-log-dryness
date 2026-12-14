@@ -71,10 +71,16 @@ public class PanelRenderTest
 		t.handleLoot("Clue Scroll (Hard)", 312, 1, LEVELS);
 		t.handleNpcKill("Greater abyssal demon", 999, 0, LEVELS);
 
+		// Cerberus' page seen in the collection log, with two items on it: its header shows "2/N in log"
+		Set<String> seen = new HashSet<>();
+		t.getSources().stream().filter(s -> s.name.equals("Cerberus")).forEach(s -> seen.addAll(t.itemsOf(s)));
+		t.setLogSeen(seen);
+		t.setOwned(new HashSet<>(java.util.Arrays.asList("Primordial crystal", "Smouldering stone")));
+
 		Map<String, ItemProgress> snapshot = new HashMap<>();
 		t.getProgress().forEach((k, v) -> snapshot.put(k, v.copy()));
 		List<PanelModel.GroupNode> groups = PanelModel.group(t,
-			PanelModel.build(t, snapshot, new HashSet<>(), false, true), t.getCurrentSources());
+			PanelModel.build(t, snapshot, t.getOwned(), false, true), t.getCurrentSources());
 		Set<String> expanded = new HashSet<>();
 		for (PanelModel.GroupNode g : groups)
 		{

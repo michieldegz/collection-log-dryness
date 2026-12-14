@@ -28,6 +28,8 @@ A collapsible tree in the sidebar, like the collection log's tabs:
 
 - **Group** (Bosses, Clues, Minigames, Skilling, Slayer, Sailing, Other) → **source** (e.g. Mining, Cerberus) →
   **item** → the **activities** your rolls came from (ores, monsters, chests...), each with its own chance and %.
+- **Completion:** once you've opened a page in the collection log, its source shows how much of it you have, like
+  the log does ("3/10 in log"); a group shows it once all its pages have been opened.
 - **The % on a group or source** is its driest item's: the share of players who would have that item by now. The
   higher it is, the unluckier you are there.
 - **Order:** the groups and sources your last kill or action rolled for are on top (specific pages such as Slayer

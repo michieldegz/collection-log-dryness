@@ -269,7 +269,7 @@ class DrynessPanel extends PluginPanel
 
 		JPanel header = header(0, PanelModel.groupIcon(group.getName()),
 			(open ? ARROW_EXPANDED : ARROW_COLLAPSED) + group.getName(), Color.WHITE,
-			count(group.itemCount()), group.getHighestChance());
+			subtitle(group.getCompletion(), group.itemCount()), group.getHighestChance());
 		header.setOpaque(true);
 		header.setBackground(ColorScheme.DARKER_GRAY_HOVER_COLOR);
 		header.setBorder(new EmptyBorder(4, 4, 4, 4));
@@ -298,7 +298,7 @@ class DrynessPanel extends PluginPanel
 
 		String icon = source.getItems().isEmpty() ? null : source.getItems().get(0).getName();
 		JPanel header = header(SOURCE_INDENT, icon, (open ? ARROW_EXPANDED : ARROW_COLLAPSED) + source.getName(),
-			Color.WHITE, count(source.getItems().size()), source.getHighestChance());
+			Color.WHITE, subtitle(source.getCompletion(), source.getItems().size()), source.getHighestChance());
 		clickable(header, () -> actions.setExpanded(source.getId(), !open));
 		box.add(header);
 
@@ -480,6 +480,19 @@ class DrynessPanel extends PluginPanel
 	private static String count(int items)
 	{
 		return items + (items == 1 ? " item" : " items");
+	}
+
+	/**
+	 * Under a group or source: how much of it is in the collection log ("3/10 in log"), once every slot has been
+	 * seen there; until then the number of items listed.
+	 */
+	static String subtitle(PanelModel.Completion completion, int shown)
+	{
+		if (completion == null || !completion.isKnown() || completion.getTotal() == 0)
+		{
+			return count(shown);
+		}
+		return Format.rolls(completion.getObtained()) + "/" + Format.rolls(completion.getTotal()) + " in log";
 	}
 
 	/**

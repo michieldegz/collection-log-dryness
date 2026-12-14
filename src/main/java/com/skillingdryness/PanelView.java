@@ -108,7 +108,7 @@ class PanelView
 			t.getProgress().forEach((item, progress) -> snapshot.put(item, progress.copy()));
 			Set<String> owned = new HashSet<>(t.getOwned());
 			lastModel = PanelModel.group(t, PanelModel.build(t, snapshot, owned,
-				config.showUnrolled(), config.hideOwned()), t.getCurrentSources());
+				config.showUnrolled(), config.hideOwned()), t.getCurrentSources(), owned);
 			boolean hides = config.hideOwned();
 			// For the empty panel's message: items with rolls that are hidden because they're owned
 			boolean anyHidden = hides && snapshot.entrySet().stream()
