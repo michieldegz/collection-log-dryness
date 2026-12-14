@@ -247,6 +247,7 @@ public class SkillingDrynessPlugin extends Plugin
 	private net.runelite.client.ui.overlay.OverlayManager overlayManager;
 
 	private CollectionLogOverlay logOverlay;
+	private CollectionLogHeaderOverlay logHeader;
 
 	@Inject
 	private ClientThread clientThread;
@@ -584,6 +585,8 @@ public class SkillingDrynessPlugin extends Plugin
 		logOverlay = new CollectionLogOverlay(this::overlayItem, item -> tracker == null ? null
 			: tracker.getProgress().get(item), config::logOverlay, config::logOverlayRate);
 		overlayManager.add(logOverlay);
+		logHeader = new CollectionLogHeaderOverlay(client, config::logHeader);
+		overlayManager.add(logHeader);
 		refreshPanel();
 	}
 
@@ -594,6 +597,7 @@ public class SkillingDrynessPlugin extends Plugin
 		clientToolbar.removeNavigation(navButton);
 		chatCommandManager.unregisterCommand(DRY_COMMAND);
 		overlayManager.remove(logOverlay);
+		overlayManager.remove(logHeader);
 		panelView.destroy();
 		// Tracker state belongs to the client thread: save and tear down there
 		DrynessTracker stopping = tracker;
@@ -1689,6 +1693,7 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return;
 		}
+		logHeader.setLine(null, null);
 		if (!logReader.showsOwnLog())
 		{
 			// Another player's collection log, opened through their Adventure Log
@@ -1713,6 +1718,32 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		// After the items: the page's kill count can then fill in missed rolls for the items it shows as not owned
 		readCollectionLogCounts(tracker.getLogSeen().size() > seenBefore);
+		showPageFinish(logReader.readPageTitle());
+	}
+
+	/** The header line for the page just drawn: the kills to get everything still missing there. */
+	private void showPageFinish(String page)
+	{
+		SourceDefinition source = page == null ? null : tracker.getSources().stream()
+			.filter(s -> s.name.equalsIgnoreCase(page)).findFirst().orElse(null);
+		PageFinish finish = source == null ? null
+			: tracker.finishEstimate(source, tracker.getOwned(), tracker.getProgress());
+		String text = DrynessPanel.finishText(finish);
+		if (text.isEmpty())
+		{
+			return;
+		}
+		// The page's driest missing item sets the colour, as in the panel
+		double driest = 0;
+		for (String item : tracker.itemsOf(source))
+		{
+			ItemProgress p = tracker.getProgress().get(item);
+			if (p != null && !tracker.getOwned().contains(item) && Double.isFinite(p.chanceToHaveByNow()))
+			{
+				driest = Math.max(driest, p.chanceToHaveByNow());
+			}
+		}
+		logHeader.setLine("Dryness: " + text.substring(" · ".length()), DrynessPanel.colorFor(driest));
 	}
 
 	@Subscribe

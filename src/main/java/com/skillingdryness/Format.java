@@ -120,6 +120,20 @@ final class Format
 		return "1 in " + rolls(rounded.longValue());
 	}
 
+	/** A count estimated from rates, as "8,600" or "45": two significant digits from 100 up, so it doesn't look exact. */
+	static String approxCount(double n)
+	{
+		if (!Double.isFinite(n) || n < 0)
+		{
+			return "?";
+		}
+		if (n < 100)
+		{
+			return rolls(Math.max(1, Math.round(n)));
+		}
+		return rolls(new BigDecimal(n).round(new MathContext(2)).longValue());
+	}
+
 	private static String significant(double v)
 	{
 		return new BigDecimal(v).round(new MathContext(2)).stripTrailingZeros().toPlainString();

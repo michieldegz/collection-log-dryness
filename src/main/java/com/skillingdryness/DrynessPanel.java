@@ -298,7 +298,22 @@ class DrynessPanel extends PluginPanel
 
 		String icon = source.getItems().isEmpty() ? null : source.getItems().get(0).getName();
 		JPanel header = header(SOURCE_INDENT, icon, (open ? ARROW_EXPANDED : ARROW_COLLAPSED) + source.getName(),
-			Color.WHITE, subtitle(source.getCompletion(), source.getItems().size()), source.getHighestChance());
+			Color.WHITE, subtitle(source.getCompletion(), source.getItems().size()) + finishText(source.getFinish()),
+			source.getHighestChance());
+		if (source.getFinish() != null)
+		{
+			// On the name and the line under it; the % keeps its own tooltip
+			Component percent = ((BorderLayout) header.getLayout()).getLayoutComponent(BorderLayout.EAST);
+			String tip = finishTooltip(source.getFinish());
+			for (Component child : header.getComponents())
+			{
+				if (child != percent && child instanceof JComponent)
+				{
+					((JComponent) child).setToolTipText(tip);
+					inherit((JComponent) child);
+				}
+			}
+		}
 		clickable(header, () -> actions.setExpanded(source.getId(), !open));
 		box.add(header);
 
@@ -341,7 +356,7 @@ class DrynessPanel extends PluginPanel
 		if (p != null)
 		{
 			k.append('|').append(p.rolls).append(',').append(p.expected).append(',').append(p.logNone).append(',')
-				.append(p.obtained).append(',').append(p.lifetimeRolls).append(',').append(p.history);
+				.append(p.obtained).append(',').append(p.lifetimeRolls).append(',').append(p.history).append(p.dropChance);
 		}
 		if (open)
 		{
@@ -493,6 +508,27 @@ class DrynessPanel extends PluginPanel
 			return count(shown);
 		}
 		return Format.rolls(completion.getObtained()) + "/" + Format.rolls(completion.getTotal()) + " in log";
+	}
+
+	/** " · ~8,600 kills to finish", or nothing when it isn't known. */
+	static String finishText(PageFinish finish)
+	{
+		if (finish == null || !(finish.getExpected() >= 1))
+		{
+			return "";
+		}
+		return " · ~" + Format.approxCount(finish.getExpected()) + " "
+			+ (finish.isKills() ? "kills" : "rolls") + " to finish";
+	}
+
+	private static String finishTooltip(PageFinish finish)
+	{
+		String unit = finish.isKills() ? "kills" : "rolls";
+		return "<html>" + escape("About " + Format.approxCount(finish.getExpected()) + " more "
+			+ finish.getActivity() + " " + unit + " to get everything you're missing here, on average.") + "<br>"
+			+ escape("Half of players would have it all within " + Format.approxCount(finish.getMedian()) + ".") + "<br>"
+			+ escape("From each item's rate at " + finish.getActivity() + " (your own average where you have rolls).")
+			+ "</html>";
 	}
 
 	/**
@@ -749,9 +785,16 @@ class DrynessPanel extends PluginPanel
 		if (p != null && !p.history.isEmpty())
 		{
 			tip.append("Previous drops after:");
-			for (Long rolls : p.history)
+			// The % and date are known for drops since they were saved: the latest ones
+			int offset = p.history.size() - Math.min(p.dropChance.size(), p.dropTime.size());
+			for (int i = 0; i < p.history.size(); i++)
 			{
-				tip.append("<br>").append(Format.count(rolls, kills ? "kill" : "roll"));
+				String line = Format.count(p.history.get(i), kills ? "kill" : "roll");
+				if (i >= offset)
+				{
+					line += dropDetails(p.dropChance.get(i - offset), p.dropTime.get(i - offset));
+				}
+				tip.append("<br>").append(escape(line));
 			}
 		}
 		String text = tip.toString();
@@ -760,6 +803,20 @@ class DrynessPanel extends PluginPanel
 			text = text.substring(0, text.length() - "<br>".length());
 		}
 		return text.length() > "<html>".length() ? text + "</html>" : null;
+	}
+
+	/** " · at 61% · 11 Dec": how dry the drop came and when, where known. */
+	static String dropDetails(double chance, long when)
+	{
+		String text = chance >= 0 ? " · at " + Format.percent(chance) : "";
+		if (when > 0)
+		{
+			java.time.ZonedDateTime date = java.time.Instant.ofEpochMilli(when).atZone(java.time.ZoneId.systemDefault());
+			boolean thisYear = date.getYear() == java.time.Year.now().getValue();
+			text += " · " + date.format(java.time.format.DateTimeFormatter.ofPattern(thisYear ? "d MMM" : "d MMM yyyy",
+				java.util.Locale.ENGLISH));
+		}
+		return text;
 	}
 
 	/** Children use the row's tooltip and right-click menu. */

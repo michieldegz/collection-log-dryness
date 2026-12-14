@@ -30,6 +30,13 @@ public class ItemProgress
 	int obtained;
 	/** Rolls it took for each previous drop, oldest first. */
 	List<Long> history = new ArrayList<>();
+	/**
+	 * For the latest drops (the end of {@link #history}; drops from before this was saved have none): the share of
+	 * players who would have had it by then, -1 when unknown (a drop the plugin didn't see).
+	 */
+	List<Double> dropChance = new ArrayList<>();
+	/** When each of those drops came, in epoch milliseconds; 0 when unknown. Aligned with {@link #dropChance}. */
+	List<Long> dropTime = new ArrayList<>();
 	/** Activity label -> rolls since the last drop. Null in progress saved by version 1. */
 	Map<String, ActivityProgress> breakdown = new LinkedHashMap<>();
 	/**
@@ -125,25 +132,63 @@ public class ItemProgress
 	 * A roll that belongs to the drop just recorded but was reported after it (e.g. the Loot Tracker's casket event
 	 * arriving after the collection log message): it counts towards that drop, not the new streak.
 	 */
-	void addLateRoll(long count)
+	void addLateRoll(long count, double p)
 	{
 		lifetimeRolls += count;
 		if (!history.isEmpty())
 		{
 			history.set(history.size() - 1, history.get(history.size() - 1) + count);
 		}
+		int last = dropChance.size() - 1;
+		if (last >= 0 && dropChance.get(last) >= 0 && p > 0)
+		{
+			// That roll was part of the streak the drop ended
+			double none = (1 - dropChance.get(last)) * Math.exp(count * Math.log1p(-Math.min(p, MAX_P)));
+			dropChance.set(last, 1 - none);
+		}
 	}
 
+	/** A drop the plugin saw: the streak's rolls and how dry they were. */
+	void markObtained(long when)
+	{
+		markObtained(chanceToHaveByNow(), when);
+	}
+
+	/** A drop that happened somewhere since the last check (got on mobile, or the message was off). */
 	void markObtained()
+	{
+		markObtained(-1, 0);
+	}
+
+	private void markObtained(double chance, long when)
 	{
 		obtained++;
 		history.add(rolls);
-		// Common items can be obtained thousands of times: keep the latest drops only
+		dropChance.add(Double.isFinite(chance) ? chance : -1);
+		dropTime.add(when);
+		trimHistory();
+		resetStreak();
+	}
+
+	/** Common items can be obtained thousands of times: keep the latest drops only. */
+	private void trimHistory()
+	{
 		while (history.size() > MAX_HISTORY)
 		{
 			history.remove(0);
 		}
-		resetStreak();
+		while (dropChance.size() > history.size())
+		{
+			dropChance.remove(0);
+		}
+		while (dropTime.size() > dropChance.size())
+		{
+			dropTime.remove(0);
+		}
+		while (dropChance.size() > dropTime.size())
+		{
+			dropChance.remove(0);
+		}
 	}
 
 	void resetStreak()
@@ -177,6 +222,17 @@ public class ItemProgress
 			history = new ArrayList<>();
 		}
 		history.removeIf(java.util.Objects::isNull);
+		if (dropChance == null)
+		{
+			dropChance = new ArrayList<>();
+		}
+		if (dropTime == null)
+		{
+			dropTime = new ArrayList<>();
+		}
+		dropChance.replaceAll(c -> c == null || !Double.isFinite(c) || c > 1 ? -1 : c);
+		dropTime.replaceAll(t -> t == null || t < 0 ? 0 : t);
+		trimHistory();
 		if (!Double.isFinite(expected) || expected < 0)
 		{
 			expected = 0;
@@ -245,6 +301,8 @@ public class ItemProgress
 		c.lifetimeRolls = lifetimeRolls;
 		c.obtained = obtained;
 		c.history = new ArrayList<>(history);
+		c.dropChance = new ArrayList<>(dropChance);
+		c.dropTime = new ArrayList<>(dropTime);
 		c.breakdown = new LinkedHashMap<>();
 		breakdown().forEach((k, v) -> c.breakdown.put(k, v.copy()));
 		c.setHitsPerDrop(hitsPerDrop);

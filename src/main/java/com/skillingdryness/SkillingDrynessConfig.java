@@ -186,6 +186,19 @@ public interface SkillingDrynessConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "logHeader",
+		name = "Kills to finish on log pages",
+		description = "In the collection log, add a line to a page's header with the kills or rolls it takes on "
+			+ "average to get everything you're missing there, once the page has been opened",
+		position = 3,
+		section = logSection
+	)
+	default boolean logHeader()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "logOverlayRate",
 		name = "Collection log slots: show x rate",
 		description = "Show the x rate (e.g. 2.3x) on collection log slots instead of the %",

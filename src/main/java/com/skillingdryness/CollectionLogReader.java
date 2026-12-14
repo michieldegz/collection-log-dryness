@@ -164,6 +164,19 @@ class CollectionLogReader
 		return slots;
 	}
 
+	/** The open page's name, the header's first line (e.g. "Vorkath"); null when there is none. */
+	String readPageTitle()
+	{
+		Widget header = client.getWidget(InterfaceID.Collection.HEADER_TEXT);
+		Widget[] lines = header == null ? null : header.getChildren();
+		if (lines == null || lines.length == 0 || lines[0] == null || lines[0].getText() == null)
+		{
+			return null;
+		}
+		String title = Text.removeTags(lines[0].getText()).trim();
+		return title.isEmpty() ? null : title;
+	}
+
 	/** The count lines in the header of the open page, e.g. "Zulrah kills: 123", by activity name. */
 	List<Map.Entry<String, Long>> readHeaderCounts()
 	{

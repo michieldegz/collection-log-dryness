@@ -78,6 +78,8 @@ final class PanelModel
 		List<ItemNode> items;
 		double highestChance;
 		Completion completion;
+		/** Rolls to get everything still missing; null when unknown (page not seen, or several activities). */
+		PageFinish finish;
 	}
 
 	/** Top level, like the collection log's tabs: Bosses, Clues, Minigames, ... */
@@ -270,8 +272,10 @@ final class PanelModel
 			if (!items.isEmpty())
 			{
 				items.sort(Comparator.comparing((ItemNode i) -> -chance(i.getProgress())));
-				result.add(new SourceNode(source.id, source.name, items, highest,
-					Completion.of(tracker.itemsOf(source), owned, tracker.getLogSeen())));
+				Completion completion = Completion.of(tracker.itemsOf(source), owned, tracker.getLogSeen());
+				// Only once the page has been seen: otherwise items already owned would count as missing
+				PageFinish finish = completion.isKnown() ? tracker.finishEstimate(source, owned, progress) : null;
+				result.add(new SourceNode(source.id, source.name, items, highest, completion, finish));
 			}
 		}
 		// Current activity first, then driest first. The sort is stable, so ties keep the data order.

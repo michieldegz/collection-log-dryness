@@ -30,6 +30,12 @@ A collapsible tree in the sidebar, like the collection log's tabs:
   **item** → the **activities** your rolls came from (ores, monsters, chests...), each with its own chance and %.
 - **Completion:** once you've opened a page in the collection log, its source shows how much of it you have, like
   the log does ("3/10 in log"); a group shows it once all its pages have been opened.
+- **Kills to finish:** when one monster or activity can drop everything you're still missing on a page (Vorkath, not
+  the Slayer page), its source says how many more kills that takes on average ("~8,600 kills to finish"; hover for
+  the number by which half of players would have it all). The same line is added to the page's header in the
+  collection log (setting "Kills to finish on log pages").
+- **Drop history:** hover an item to see your earlier drops: after how many kills, how dry you were then
+  ("at 61%"), and the date.
 - **The % on a group or source** is its driest item's: the share of players who would have that item by now. The
   higher it is, the unluckier you are there.
 - **Order:** the groups and sources your last kill or action rolled for are on top (specific pages such as Slayer
