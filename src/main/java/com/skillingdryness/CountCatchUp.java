@@ -74,8 +74,9 @@ class CountCatchUp
 		if (loadFailed)
 		{
 			// Without the saved counts, catching up would count everything again
-			console("Collection Log Dryness: some saved progress couldn't be read and was kept as a "
-				+ "backup; missed rolls are not filled in this session.");
+			console("Collection Log Dryness: some saved kill counts couldn't be read and were kept as a backup. "
+				+ "Missed rolls aren't filled in from game counts, so nothing is counted twice; use Add earlier "
+				+ "rolls... or Import... instead.");
 			return false;
 		}
 		if (!tracksThisWorld)
@@ -168,9 +169,11 @@ class CountCatchUp
 	 * @param fromChat a kill count can arrive before the kill's loot, so one roll is left for it to fill
 	 * @return whether rolls were added
 	 */
-	boolean catchUp(String name, long count, boolean fromChat, DrynessTracker tracker, DrynessTracker.Levels levels)
+	boolean catchUp(String name, long count, boolean fromChat, boolean loadFailed, DrynessTracker tracker,
+		DrynessTracker.Levels levels)
 	{
-		if (!config.catchUpFromCounts())
+		// Without the saved counts, every kill the game counts would be added again
+		if (loadFailed || !config.catchUpFromCounts())
 		{
 			return false;
 		}

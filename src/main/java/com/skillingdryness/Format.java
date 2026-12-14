@@ -139,13 +139,14 @@ final class Format
 		}
 		if (chance < 0.1)
 		{
-			return String.format(Locale.ENGLISH, "%.1f%%", Math.floor(chance * 1000) / 10);
+			return String.format(Locale.ENGLISH, "%.1f%%", Math.floor(chance * 1000 + 1e-9) / 10);
 		}
 		if (chance >= 0.995)
 		{
 			return "99%+";
 		}
-		return String.format(Locale.ENGLISH, "%d%%", (int) Math.floor(chance * 100));
+		// The small margin: 0.29 * 100 is 28.999999999999996 in floating point
+		return String.format(Locale.ENGLISH, "%d%%", (int) Math.floor(chance * 100 + 1e-9));
 	}
 
 	/** The average chance per roll, as players know drop rates: "~1/390", "~1/24,500". */

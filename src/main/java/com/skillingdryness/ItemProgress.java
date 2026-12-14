@@ -95,14 +95,15 @@ public class ItemProgress
 		a.importedLogNone += count * Math.log1p(-p);
 	}
 
-	/** Removes exactly what was imported for an activity. */
-	boolean removeImported(String activity)
+	/** Removes exactly what was imported for an activity since the last drop; returns how many rolls that was. */
+	long removeImported(String activity)
 	{
 		ActivityProgress a = breakdown().get(activity);
 		if (a == null || a.importedRolls == 0)
 		{
-			return false;
+			return 0;
 		}
+		long removed = a.importedRolls;
 		rolls = Math.max(0, rolls - a.importedRolls);
 		lifetimeRolls = Math.max(0, lifetimeRolls - a.importedRolls);
 		expected = Math.max(0, expected - a.importedExpected);
@@ -117,7 +118,7 @@ public class ItemProgress
 		{
 			breakdown.remove(activity);
 		}
-		return true;
+		return removed;
 	}
 
 	/**

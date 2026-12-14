@@ -124,7 +124,16 @@ class ProgressStore
 		}
 		loadedTracker = tracker;
 		tracker.setOwned(readJson(OWNED_KEY, STRING_SET_TYPE));
-		tracker.setLogSeen(readJson(LOG_SEEN_KEY, STRING_SET_TYPE));
+		Set<String> logSeen = readJson(LOG_SEEN_KEY, STRING_SET_TYPE);
+		if (failedKeys.remove(OWNED_KEY))
+		{
+			// Seen pages say nothing without what was owned on them: both start again as pages are opened, and are
+			// saved again (catch-up only adds rolls to items on pages opened since, whose ownership is known)
+			logSeen = null;
+		}
+		failedKeys.remove(LOG_SEEN_KEY);
+		loadFailed = !failedKeys.isEmpty();
+		tracker.setLogSeen(logSeen);
 		tracker.setActivityCounts(readJson(ACTIVITY_COUNTS_KEY, COUNTS_TYPE));
 		tracker.setImportedCounts(readJson(IMPORTED_COUNTS_KEY, COUNTS_TYPE));
 		Map<String, Long> counts = readJson(GAME_COUNTS_KEY, COUNTS_TYPE);

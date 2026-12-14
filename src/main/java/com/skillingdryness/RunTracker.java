@@ -701,6 +701,11 @@ class RunTracker
 	}
 
 	/** Popping a maggot egg: returns false for other items. */
+	static boolean isMaggotEgg(int itemId)
+	{
+		return MAGGOT_EGGS.containsKey(itemId);
+	}
+
 	boolean onEggPopped(int itemId)
 	{
 		Integer oneIn = MAGGOT_EGGS.get(itemId);

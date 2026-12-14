@@ -393,6 +393,21 @@ public class DrynessTrackerTest
 	}
 
 	@Test
+	public void removingEarlierRollsAfterADropTakesThemAllOutOfTheLifetimeTotal()
+	{
+		DrynessTracker t = miningTracker();
+		t.addEarlierRolls("Imbued heart", "Greater abyssal demon", 100, 1.0 / 352);
+		t.recordObtained("Imbued heart", 100, 10);
+		t.addEarlierRolls("Imbued heart", "Greater abyssal demon", 50, 1.0 / 352);
+		assertEquals(150, t.progressFor("Imbued heart").lifetimeRolls);
+
+		assertTrue(t.removeEarlierRolls("Imbued heart", "Greater abyssal demon"));
+		assertEquals(0, t.progressFor("Imbued heart").rolls);
+		assertEquals("the 100 before the drop as well as the 50 after it", 0,
+			t.progressFor("Imbued heart").lifetimeRolls);
+	}
+
+	@Test
 	public void importsSurviveADropWithoutBeingOfferedAgain()
 	{
 		DrynessTracker t = miningTracker();
@@ -581,6 +596,22 @@ public class DrynessTrackerTest
 		assertEquals("a plain item is not its trimmed variant", null, t.canonicalName("Black full helm"));
 		assertTrue(t.updateOwned("Trident of the seas (full)", true));
 		assertTrue(t.isOwned("Trident of the Seas"));
+	}
+
+	@Test
+	public void lapCountWithAColourTokenIsRead()
+	{
+		// RuneLite's ChatCommandsPlugin tests: the number keeps a token that removeTags leaves in
+		java.util.regex.Matcher m = SkillingDrynessPlugin.KILL_COUNT.matcher(
+			"Your Prifddinas Agility Course lap count is: @mes_hl_red@2,345.");
+		assertTrue(m.find());
+		assertEquals("Prifddinas Agility Course", m.group(1));
+		assertEquals("2,345", m.group(2));
+
+		m = SkillingDrynessPlugin.KILL_COUNT.matcher("Your Zulrah kill count is: 124.");
+		assertTrue(m.find());
+		assertEquals("Zulrah", m.group(1));
+		assertEquals("124", m.group(2));
 	}
 
 	@Test

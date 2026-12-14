@@ -1979,17 +1979,14 @@ public class DrynessTracker
 			importedCounts.merge(item + "|" + label + DISMISSED, imported, Long::sum);
 		}
 		ItemProgress p = progressFor(item);
-		if (p.removeImported(label))
+		long sinceDrop = p.removeImported(label);
+		if (imported != null && imported > sinceDrop)
 		{
-			return true;
+			// Imported as lifetime only, or a drop has reset the streak since (and more were added after it): the
+			// part before the drop only counts in the lifetime total
+			p.lifetimeRolls = Math.max(0, p.lifetimeRolls - (imported - sinceDrop));
 		}
-		if (imported != null)
-		{
-			// Imported as lifetime only, or a drop has reset the streak since: only the lifetime total changes
-			p.lifetimeRolls = Math.max(0, p.lifetimeRolls - imported);
-			return true;
-		}
-		return false;
+		return sinceDrop > 0 || imported != null;
 	}
 
 	/**
