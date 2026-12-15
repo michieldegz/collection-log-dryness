@@ -594,8 +594,11 @@ final class RunRewards
 	/**
 	 * @param trial 0 Tempor Tantrum, 1 Jubbly Jive, 2 Gwenith Glide
 	 * @param rank  SAILING_BT_IN_TRIAL: 1 unranked (as Swordfish), 2 Swordfish, 3 Shark, 4 Marlin
+	 * @param runTicks the run's duration in game ticks, -1 when unknown
+	 * @param marlinTarget each trial's Marlin target time in seconds
 	 */
-	static Map<String, Double> barracudaTrial(int trial, int rank, int[][] soup, int[] paint)
+	static Map<String, Double> barracudaTrial(int trial, int rank, int[][] soup, int[] paint, int runTicks,
+		int[] marlinTarget)
 	{
 		Map<String, Double> chances = new LinkedHashMap<>();
 		// Unranked (1) rolls like Swordfish (sailing plugin, BarracudaDifficulty)
@@ -607,8 +610,11 @@ final class RunRewards
 		{
 			return chances;
 		}
+		// Soup comes whatever the time (wiki "Soup")
 		chances.put("Soup", 1.0 / soup[trial][rank - 2]);
-		if (rank == 4)
+		// Paint only within the Marlin target time (wiki "Barracuda paint", news 3 December 2025). Timed from the
+		// client's ticks, so one tick of slack; a run whose start wasn't seen isn't counted.
+		if (rank == 4 && runTicks >= 0 && runTicks * 0.6 <= marlinTarget[trial] + 0.6)
 		{
 			chances.put("Barracuda paint", 1.0 / paint[trial]);
 		}

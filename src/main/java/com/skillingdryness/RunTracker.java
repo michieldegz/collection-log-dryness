@@ -50,6 +50,13 @@ class RunTracker
 	/** Soup 1-in by trial, then rank (Swordfish, Shark, Marlin), and Barracuda paint at Marlin (wiki). */
 	private static final int[][] BT_SOUP = {{16000, 8000, 5334}, {11500, 5750, 3834}, {9000, 4500, 3000}};
 	private static final int[] BT_PAINT = {240, 220, 400};
+	/** Marlin target times in seconds (wiki trial pages): paint only comes from runs within them. */
+	private static final int[] BT_MARLIN_TARGET = {4 * 60 + 30, 5 * 60 + 21, 6 * 60 + 9};
+	/** SAILING_BT_TIME_START as last read (-1: not read yet), and the tick it was set at (-1: not seen). */
+	private int btTimeStart = -1;
+	private int btStartTick = -1;
+	/** Duration of the trial just completed in ticks; -1 when its start wasn't seen. */
+	private int btRunTicks = -1;
 
 	private final int[] btCounts = {-1, -1, -1};
 	/** The rank of the run in progress (SAILING_BT_IN_TRIAL: 1 unranked, 2 Swordfish, 3 Shark, 4 Marlin). */
@@ -271,6 +278,9 @@ class RunTracker
 		java.util.Arrays.fill(btCounts, -1);
 		btRank = 0;
 		btTrialCompleted = -1;
+		btTimeStart = -1;
+		btStartTick = -1;
+		btRunTicks = -1;
 		lastRegion = -1;
 	}
 
@@ -358,8 +368,19 @@ class RunTracker
 	 *
 	 * @return true if a trial was just completed
 	 */
-	boolean onVarsChanged(IntUnaryOperator varbit, IntUnaryOperator varp)
+	boolean onVarsChanged(IntUnaryOperator varbit, IntUnaryOperator varp, int tick)
 	{
+		// The run's timer starts when this changes to a new value (as the sailing plugin times its splits); one that
+		// was already set when first read started before the plugin saw it
+		int start = varp.applyAsInt(VarPlayerID.SAILING_BT_TIME_START);
+		if (start != btTimeStart)
+		{
+			if (btTimeStart >= 0 && start != 0)
+			{
+				btStartTick = tick;
+			}
+			btTimeStart = start;
+		}
 		int rank = varbit.applyAsInt(VarbitID.SAILING_BT_IN_TRIAL);
 		if (rank > 0)
 		{
@@ -374,6 +395,8 @@ class RunTracker
 				// Only after a run was seen (a count that loads after login isn't a completion)
 				btTrialCompleted = i;
 				completed = true;
+				btRunTicks = btStartTick >= 0 ? tick - btStartTick : -1;
+				btStartTick = -1;
 			}
 			btCounts[i] = count;
 		}
@@ -701,6 +724,11 @@ class RunTracker
 	}
 
 	/** Popping a maggot egg: returns false for other items. */
+	static boolean isMaggotEgg(int itemId)
+	{
+		return MAGGOT_EGGS.containsKey(itemId);
+	}
+
 	boolean onEggPopped(int itemId)
 	{
 		Integer oneIn = MAGGOT_EGGS.get(itemId);
@@ -785,7 +813,8 @@ class RunTracker
 				return RunRewards.maggotStomach();
 			case BARRACUDA_TRIAL:
 			{
-				Map<String, Double> c = RunRewards.barracudaTrial(btTrialCompleted, btRank, BT_SOUP, BT_PAINT);
+				Map<String, Double> c = RunRewards.barracudaTrial(btTrialCompleted, btRank, BT_SOUP, BT_PAINT,
+					btRunTicks, BT_MARLIN_TARGET);
 				if (pendingRankClear)
 				{
 					btRank = 0;

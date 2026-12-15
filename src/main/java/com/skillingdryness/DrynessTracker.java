@@ -1638,7 +1638,7 @@ public class DrynessTracker
 			{
 				// The roll that produced the drop, reported after the drop itself
 				lateRollUsed.add(key(item));
-				progressFor(item).addLateRoll(count);
+				progressFor(item).addLateRoll(count, p);
 			}
 			else
 			{
@@ -2017,17 +2017,14 @@ public class DrynessTracker
 			importedCounts.merge(item + "|" + label + DISMISSED, imported, Long::sum);
 		}
 		ItemProgress p = progressFor(item);
-		if (p.removeImported(label))
+		long sinceDrop = p.removeImported(label);
+		if (imported != null && imported > sinceDrop)
 		{
-			return true;
+			// Imported as lifetime only, or a drop has reset the streak since (and more were added after it): the
+			// part before the drop only counts in the lifetime total
+			p.lifetimeRolls = Math.max(0, p.lifetimeRolls - (imported - sinceDrop));
 		}
-		if (imported != null)
-		{
-			// Imported as lifetime only, or a drop has reset the streak since: only the lifetime total changes
-			p.lifetimeRolls = Math.max(0, p.lifetimeRolls - imported);
-			return true;
-		}
-		return false;
+		return sinceDrop > 0 || imported != null;
 	}
 
 	/**
@@ -2395,11 +2392,84 @@ public class DrynessTracker
 		before.hitsPerDrop = itemProgress.hitsPerDrop;
 		// For the chat line's noun ("kills" when every roll was a kill)
 		before.breakdown = new LinkedHashMap<>(itemProgress.breakdown);
-		itemProgress.markObtained();
+		itemProgress.markObtained(System.currentTimeMillis());
 		owned.add(item);
 		// Owned is only known from the log or a drop: a drop counts as seen
 		logSeen.add(item);
 		return before;
+	}
+
+	/**
+	 * Rolls of one activity it takes to get every missing item of a source, for "~8,600 kills to finish". Only when
+	 * one activity can roll all of them (Vorkath, not the Slayer page's many monsters); of several, the one done most.
+	 * Each item's chance is the player's own average at that activity when they have rolls there (Slayer task, ring
+	 * of wealth...), otherwise the data's rate.
+	 *
+	 * @return null when nothing is missing, or no single activity can roll everything missing
+	 */
+	public PageFinish finishEstimate(SourceDefinition source, Set<String> owned, Map<String, ItemProgress> progress)
+	{
+		List<String> missing = new ArrayList<>();
+		for (String item : itemsOf(source))
+		{
+			if (!owned.contains(item))
+			{
+				missing.add(item);
+			}
+		}
+		if (missing.isEmpty())
+		{
+			return null;
+		}
+		PageFinish best = null;
+		long bestDone = -1;
+		for (CompiledTrigger t : allTriggers())
+		{
+			if (t.source != source || t.definition.computed != null || !t.definition.rolls.keySet().containsAll(missing))
+			{
+				continue;
+			}
+			double[] perRoll = new double[missing.size()];
+			int[] hits = new int[missing.size()];
+			boolean usable = true;
+			for (int i = 0; i < missing.size() && usable; i++)
+			{
+				String item = missing.get(i);
+				hits[i] = hitsPerDrop.getOrDefault(item, 1);
+				ItemProgress p = progress.get(item);
+				ActivityProgress a = p == null ? null : p.breakdown().get(t.label);
+				RollDefinition roll = t.definition.rolls.get(item);
+				double chance;
+				if (a != null && a.rolls > 0 && a.expected > 0)
+				{
+					chance = a.expected / a.rolls;
+				}
+				else if (roll.oneIn != null && roll.oneIn > 0)
+				{
+					chance = 1.0 / roll.oneIn;
+				}
+				else
+				{
+					// A skilling pet's chance depends on the level: only known once rolled
+					usable = false;
+					continue;
+				}
+				// An item made of several hidden successes: its expected drops are per drop, the hidden roll is more likely
+				perRoll[i] = Math.min(1, chance * hits[i]);
+			}
+			long done = activityCounts.getOrDefault(t.label, 0L);
+			if (!usable || done <= bestDone)
+			{
+				continue;
+			}
+			double[] estimate = PageFinish.estimate(perRoll, hits);
+			if (estimate != null)
+			{
+				best = new PageFinish(t.label, isKillActivity(t.label), estimate[0], estimate[1]);
+				bestDone = done;
+			}
+		}
+		return best;
 	}
 
 	public List<String> itemsOf(SourceDefinition source)

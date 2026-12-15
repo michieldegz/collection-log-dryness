@@ -102,10 +102,13 @@ public class SkillingDrynessPlugin extends Plugin
 {
 	private static final String CORE_KILLCOUNT_GROUP = ProgressStore.CORE_KILLCOUNT_GROUP;
 
-	/** "Your Zulrah kill count is: 124." and the other count messages. */
-	private static final Pattern KILL_COUNT = Pattern.compile(
+	/**
+	 * "Your Zulrah kill count is: 124." and the other count messages. Some courses colour the number with a token
+	 * that removeTags keeps: "Your Prifddinas Agility Course lap count is: @mes_hl_red@2".
+	 */
+	static final Pattern KILL_COUNT = Pattern.compile(
 		"Your (?:completion count for |subdued |completed )?(.+?) (?:(?:kill|harvest|lap|completion|success|Total Ticket) )?"
-			+ "count is: ?([\\d,]+)");
+			+ "count is: ?(?:@[a-z_]+@)?([\\d,]+)");
 	/** "You have opened the Brimstone chest 506 times." (seen in-game) and other chests with an opening counter. */
 	static final Pattern CHEST_COUNT = Pattern.compile(
 		"You have opened (?:the )?(.+?) ([\\d,]+) times?", Pattern.CASE_INSENSITIVE);
@@ -244,6 +247,7 @@ public class SkillingDrynessPlugin extends Plugin
 	private net.runelite.client.ui.overlay.OverlayManager overlayManager;
 
 	private CollectionLogOverlay logOverlay;
+	private CollectionLogHeaderOverlay logHeader;
 
 	@Inject
 	private ClientThread clientThread;
@@ -263,7 +267,13 @@ public class SkillingDrynessPlugin extends Plugin
 	@Inject
 	private PanelView panelView;
 
-	private DrynessTracker tracker;
+	private volatile DrynessTracker tracker;
+	/** Counts starts and stops, so a load queued by startUp doesn't run after a quick shutDown. */
+	private volatile int runs;
+	/** The Maggot King egg last clicked Pop on (-1: none), rolled once it leaves the inventory within POP_WINDOW ticks. */
+	private int poppingEgg = -1;
+	private int poppingEggTick;
+	private static final int POP_WINDOW = 5;
 	/** Set when the panel needs rebuilding; rebuilt at most once per tick. */
 	private boolean panelDirty;
 	/** Lifetime counts seen in the game (kill-count messages, collection log headers), per NPC/event name. */
@@ -526,20 +536,25 @@ public class SkillingDrynessPlugin extends Plugin
 	protected void startUp()
 	{
 		// Raid state is read again from the saved copy: what happened while disabled wasn't seen
-		store.forgetRunState();
-		tracker = new DrynessTracker(loadDefinitions());
-		tracker.addPets(loadPets());
-		// On the client thread, queued after a quick shutDown's final save of the previous instance
+		int run = ++runs;
+		DrynessTracker starting = new DrynessTracker(loadDefinitions());
+		starting.addPets(loadPets());
+		// On the client thread, queued after a quick shutDown's final save of the previous instance: that save still
+		// finds its own tracker and raid state, and events seen before the load don't roll into an empty tracker
 		clientThread.invoke(() ->
 		{
-			if (tracker != null)
+			if (run != runs)
 			{
-				loadProgress();
-				// Enabled on a world already: no LOGGED_IN will tell which kind
-				tracker.setMembersWorld(client.getGameState() != GameState.LOGGED_IN
-					|| client.getWorldType().contains(WorldType.MEMBERS));
-				refreshPanel();
+				// Stopped again before this ran
+				return;
 			}
+			store.forgetRunState();
+			tracker = starting;
+			loadProgress();
+			// Enabled on a world already: no LOGGED_IN will tell which kind
+			tracker.setMembersWorld(client.getGameState() != GameState.LOGGED_IN
+				|| client.getWorldType().contains(WorldType.MEMBERS));
+			refreshPanel();
 		});
 		clientThread.invoke(this::baselineXp);
 		// Enabled while logged in: no profile change will follow
@@ -570,15 +585,19 @@ public class SkillingDrynessPlugin extends Plugin
 		logOverlay = new CollectionLogOverlay(this::overlayItem, item -> tracker == null ? null
 			: tracker.getProgress().get(item), config::logOverlay, config::logOverlayRate);
 		overlayManager.add(logOverlay);
+		logHeader = new CollectionLogHeaderOverlay(client, config::logHeader);
+		overlayManager.add(logHeader);
 		refreshPanel();
 	}
 
 	@Override
 	protected void shutDown()
 	{
+		runs++;
 		clientToolbar.removeNavigation(navButton);
 		chatCommandManager.unregisterCommand(DRY_COMMAND);
 		overlayManager.remove(logOverlay);
+		overlayManager.remove(logHeader);
 		panelView.destroy();
 		// Tracker state belongs to the client thread: save and tear down there
 		DrynessTracker stopping = tracker;
@@ -621,6 +640,7 @@ public class SkillingDrynessPlugin extends Plugin
 		rewardMessages = 0;
 		awakenedBoss = null;
 		pendingClueEvents.clear();
+		poppingEgg = -1;
 	}
 
 	/** Item name -> item id, for icons (generated from the wiki). */
@@ -731,7 +751,8 @@ public class SkillingDrynessPlugin extends Plugin
 	 */
 	private boolean tracksThisWorld()
 	{
-		return java.util.Collections.disjoint(client.getWorldType(), UNTRACKED_WORLDS);
+		// Null while the plugin is stopped, and until startUp's load has run
+		return tracker != null && java.util.Collections.disjoint(client.getWorldType(), UNTRACKED_WORLDS);
 	}
 
 	/**
@@ -870,7 +891,7 @@ public class SkillingDrynessPlugin extends Plugin
 	/** Rolls a game count has that the tracker doesn't (see {@link CountCatchUp#catchUp}). */
 	private void catchUp(String name, long count, boolean fromChat)
 	{
-		if (countCatchUp.catchUp(name, count, fromChat, tracker, levels))
+		if (countCatchUp.catchUp(name, count, fromChat, store.isLoadFailed(), tracker, levels))
 		{
 			changed();
 		}
@@ -921,6 +942,15 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			catchUpPending = false;
 			catchUpFromSavedCounts();
+		}
+		if (tracker == null)
+		{
+			return;
+		}
+		if (tracksThisWorld() && client.getGameState() == GameState.LOGGED_IN)
+		{
+			// Also each tick: the trial timer's start is only noticed as a change once its value has been read
+			checkBarracudaTrial();
 		}
 		if (tracksThisWorld())
 		{
@@ -1026,9 +1056,11 @@ public class SkillingDrynessPlugin extends Plugin
 			return;
 		}
 		int tick = client.getTickCount();
-		if (item && "Pop".equals(event.getMenuOption()) && runTracker.onEggPopped(event.getItemId()))
+		if (item && "Pop".equals(event.getMenuOption()) && RunTracker.isMaggotEgg(event.getItemId()))
 		{
-			onRolled(tracker.handleComputed(RunTracker.MAGGOT_EGG, tick, levels));
+			// Rolled when the egg leaves the inventory: a double click or a click that does nothing isn't an egg
+			poppingEgg = event.getItemId();
+			poppingEggTick = tick;
 		}
 		else if (npc && "Open-stomach".equals(event.getMenuOption())
 			&& "Maggot King".equals(Text.removeTags(event.getMenuTarget())) && tick - lastStomachTick > 10)
@@ -1315,11 +1347,17 @@ public class SkillingDrynessPlugin extends Plugin
 		if (event.getVarbitId() != VarbitID.SAILING_BT_IN_TRIAL
 			&& varp != VarPlayerID.SAILING_BT_TRIAL_TEMPOR_TANTRUM_COMPLETED
 			&& varp != VarPlayerID.SAILING_BT_TRIAL_JUBBLY_JIVE_COMPLETED
-			&& varp != VarPlayerID.SAILING_BT_TRIAL_GWENITH_GLIDE_COMPLETED)
+			&& varp != VarPlayerID.SAILING_BT_TRIAL_GWENITH_GLIDE_COMPLETED
+			&& varp != VarPlayerID.SAILING_BT_TIME_START)
 		{
 			return;
 		}
-		if (runTracker.onVarsChanged(client::getVarbitValue, client::getVarpValue))
+		checkBarracudaTrial();
+	}
+
+	private void checkBarracudaTrial()
+	{
+		if (runTracker.onVarsChanged(client::getVarbitValue, client::getVarpValue, client.getTickCount()))
 		{
 			onRolled(tracker.handleComputed(RunTracker.BARRACUDA_TRIAL, client.getTickCount(), levels));
 		}
@@ -1566,6 +1604,16 @@ public class SkillingDrynessPlugin extends Plugin
 				essenceUsedThisTick += removed;
 			}
 		}
+		int poppedEggs = before.getOrDefault(poppingEgg, 0) - now.getOrDefault(poppingEgg, 0);
+		if (poppingEgg > 0 && poppedEggs > 0 && client.getTickCount() - poppingEggTick <= POP_WINDOW)
+		{
+			runTracker.onEggPopped(poppingEgg);
+			poppingEgg = -1;
+			for (int i = 0; i < poppedEggs; i++)
+			{
+				onRolled(tracker.handleComputed(RunTracker.MAGGOT_EGG, client.getTickCount(), levels));
+			}
+		}
 		if (!removedNames.isEmpty())
 		{
 			// e.g. the Giant key used to open Obor's chest
@@ -1658,6 +1706,7 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return;
 		}
+		logHeader.setLine(null, null);
 		if (!logReader.showsOwnLog())
 		{
 			// Another player's collection log, opened through their Adventure Log
@@ -1682,6 +1731,32 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		// After the items: the page's kill count can then fill in missed rolls for the items it shows as not owned
 		readCollectionLogCounts(tracker.getLogSeen().size() > seenBefore);
+		showPageFinish(logReader.readPageTitle());
+	}
+
+	/** The header line for the page just drawn: the kills to get everything still missing there. */
+	private void showPageFinish(String page)
+	{
+		SourceDefinition source = page == null ? null : tracker.getSources().stream()
+			.filter(s -> s.name.equalsIgnoreCase(page)).findFirst().orElse(null);
+		PageFinish finish = source == null ? null
+			: tracker.finishEstimate(source, tracker.getOwned(), tracker.getProgress());
+		String text = DrynessPanel.finishText(finish);
+		if (text.isEmpty())
+		{
+			return;
+		}
+		// The page's driest missing item sets the colour, as in the panel
+		double driest = 0;
+		for (String item : tracker.itemsOf(source))
+		{
+			ItemProgress p = tracker.getProgress().get(item);
+			if (p != null && !tracker.getOwned().contains(item) && Double.isFinite(p.chanceToHaveByNow()))
+			{
+				driest = Math.max(driest, p.chanceToHaveByNow());
+			}
+		}
+		logHeader.setLine("Dryness: " + text.substring(" · ".length()), DrynessPanel.colorFor(driest));
 	}
 
 	@Subscribe

@@ -69,6 +69,36 @@ public class PanelModelTest
 	}
 
 	@Test
+	public void completionCountsEverySlotOnceSeenInTheLog()
+	{
+		DrynessTracker t = tracker();
+		t.setLogSeen(new HashSet<>(java.util.Arrays.asList("Imbued heart", "Mithril boots")));
+		t.setOwned(Collections.singleton("Mithril boots"));
+		List<PanelModel.SourceNode> sources = model(t);
+		PanelModel.SourceNode slayer = sources.stream().filter(s -> s.getId().equals("slayer")).findFirst().get();
+		// The owned boots are hidden, but still count towards the page
+		assertEquals(1, slayer.getItems().size());
+		assertEquals(new PanelModel.Completion(1, 2, true), slayer.getCompletion());
+		assertEquals("1/2 in log", DrynessPanel.subtitle(slayer.getCompletion(), slayer.getItems().size()));
+
+		PanelModel.SourceNode mining = sources.stream().filter(s -> s.getId().equals("mining")).findFirst().get();
+		assertEquals("not seen in the log yet: the number of items listed", "1 item",
+			DrynessPanel.subtitle(mining.getCompletion(), mining.getItems().size()));
+
+		for (PanelModel.GroupNode g : PanelModel.group(t, sources, Collections.emptyList()))
+		{
+			if (g.getName().equals("Slayer"))
+			{
+				assertEquals(new PanelModel.Completion(1, 2, true), g.getCompletion());
+			}
+			if (g.getName().equals("Skilling"))
+			{
+				assertEquals(new PanelModel.Completion(0, 2, false), g.getCompletion());
+			}
+		}
+	}
+
+	@Test
 	public void currentSourceFirstThenDriest()
 	{
 		DrynessTracker t = tracker();

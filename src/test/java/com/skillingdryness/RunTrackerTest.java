@@ -96,7 +96,7 @@ public class RunTrackerTest extends TestSupport
 		out.put("maggot_egg", RunRewards.maggotEgg(2));
 		out.put("maggot_stomach", RunRewards.maggotStomach());
 		out.put("tfa", RunRewards.tfa(1, 1, new HashSet<>()));
-		out.put("barracuda_trial", RunRewards.barracudaTrial(0, 4, new int[][]{{1, 1, 1}}, new int[]{1}));
+		out.put("barracuda_trial", RunRewards.barracudaTrial(0, 4, new int[][]{{1, 1, 1}}, new int[]{1}, 0, new int[]{270}));
 		out.put("house_on_the_hill", RunRewards.houseOnTheHill(new HashSet<>()));
 		List<String> missing = new ArrayList<>();
 		out.forEach((m, ch) -> ch.keySet().forEach(i -> { if (!rollsByModel.getOrDefault(m, Collections.emptySet()).contains(i)) missing.add(m + ":" + i); }));
