@@ -552,7 +552,8 @@ public class DrynessTracker
 	{
 		for (CompiledTrigger t : named(name))
 		{
-			if (countName(t.definition) != null)
+			// Also a roll's own message that carries the total (Hallowed Sepulchre floors): already rolled
+			if (countName(t.definition) != null || (t.definition.countPattern != null && t.definition.pattern != null))
 			{
 				return true;
 			}
@@ -1014,7 +1015,9 @@ public class DrynessTracker
 			{
 				try
 				{
-					found.put(e.getValue(), Long.parseLong(m.group(1).replace(",", "")));
+					// The first one is written out: "You have made one offering."
+					String n = m.group(1);
+					found.put(e.getValue(), "one".equalsIgnoreCase(n) ? 1L : Long.parseLong(n.replace(",", "")));
 				}
 				catch (NumberFormatException ex)
 				{

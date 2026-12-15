@@ -277,6 +277,33 @@ public class RealDataFarmingTest
 		assertTrue("other messages aren't counts", t.countsIn("You offer your bird's egg to the shrine.").isEmpty());
 	}
 
+	@Test
+	public void otherRunningTotalsAreRead() throws Exception
+	{
+		DrynessTracker t = tracker();
+		// The first offering is written out, and the game can leave a colour code before the number
+		assertEquals(Long.valueOf(1), t.countsIn("You have made one offering.").get("Bird's egg offering"));
+		assertEquals(Long.valueOf(22), t.countsIn("You have made @mes_hl_red@22 offerings.").get("Bird's egg offering"));
+		// Barbarian Assault: "<reward>!<br>High level gamble count: N", tags removed
+		assertEquals(Long.valueOf(1234),
+			t.countsIn("Dragon chainbody!High level gamble count: 1,234").get("Barbarian Assault high gamble"));
+		assertEquals(Long.valueOf(41), t.countsIn(
+			"You have completed Floor 3 of the Hallowed Sepulchre! Total completions: 41.").get("Floor 3"));
+	}
+
+	@Test
+	public void sepulchreFloorTotalIncludesTheRunItCameWith() throws Exception
+	{
+		// The floor's roll and its total come in one message: the total already includes that run
+		DrynessTracker t = tracker();
+		t.updateOwned("Giant Squirrel", false);
+		String message = "You have completed Floor 3 of the Hallowed Sepulchre! Total completions: 41.";
+		t.handleMessage(message, 1, LEVELS);
+		assertTrue(t.countedByItsMessage("Floor 3"));
+		t.catchUp("Floor 3", t.countsIn(message).get("Floor 3"), 0, LEVELS);
+		assertEquals(41, t.progressFor("Giant Squirrel").breakdown.get("Floor 3").rolls);
+	}
+
 	/**
 	 * Every collection log page header count (names from the collection-log-luck plugin's list) that counts rolls
 	 * must find its activity. Left out on purpose: clue totals (read separately), other modes, minigames whose count
