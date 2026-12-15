@@ -52,7 +52,7 @@
 {"pattern":"^You get some rosewood logs\\.$","label":"Rosewood logs","rolls":{"Beaver":{"base":72321,"skill":"WOODCUTTING"}}},
 {"pattern":"^You get some jatoba logs\\.$","label":"Jatoba logs","rolls":{"Beaver":{"base":264336,"skill":"WOODCUTTING"}}},
 {"rolls":{"Beaver":{"base":969283,"skill":"WOODCUTTING"}},"menuOption":"Chop","menuTarget":"Bloodwood tree","xp":"WOODCUTTING"},
-{"menuOption":"Use","menuTarget":"Shrine","objectIds":[29088],"xp":"PRAYER","continuous":true,"label":"Bird's egg offering","rolls":{"Evil chicken head":{"oneIn":1200},"Evil chicken wings":{"oneIn":1200},"Evil chicken legs":{"oneIn":1200},"Evil chicken feet":{"oneIn":1200}}},
+{"menuOption":"Use","menuTarget":"Shrine","objectIds":[29088],"xp":"PRAYER","continuous":true,"label":"Bird's egg offering","rolls":{"Evil chicken head":{"oneIn":1200},"Evil chicken wings":{"oneIn":1200},"Evil chicken legs":{"oneIn":1200},"Evil chicken feet":{"oneIn":1200}},"countPattern":"^You have made ([\\d,]+) offerings?\\."},
 {"menuOption":"Chop","menuTarget":"Engorged bloodwood tree","xp":"WOODCUTTING","rolls":{"Beaver":{"base":319283,"skill":"WOODCUTTING"}},"objectIds":[10048],"continuous":true}
 ]},
 {"id":"mining","name":"Mining","category":"Skilling","items":["Rock golem"],"triggers":[

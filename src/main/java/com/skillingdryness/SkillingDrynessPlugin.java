@@ -1185,6 +1185,8 @@ public class SkillingDrynessPlugin extends Plugin
 				pendingClueEvents.add(new PendingCasket(casket, tick));
 			}
 		}
+		// Other running totals from the data ("You have made 22 offerings.")
+		countsSeen.putAll(tracker.countsIn(message));
 		if (!countsSeen.isEmpty())
 		{
 			gameCounts.putAll(countsSeen);

@@ -170,6 +170,12 @@ public class TriggerDefinition
 		public String item;
 		public Map<String, RollDefinition> rolls;
 	}
+	/**
+	 * The game's running total for this activity, when it isn't a kill count, e.g. "^You have made ([\\d,]+)
+	 * offerings?\\." at the Woodcutting Guild shrine. Group 1 is the total, one roll per unit: rolls from before the
+	 * plugin was installed are filled in from it, like a kill count.
+	 */
+	public String countPattern;
 	/** Items guaranteed once a kill count is reached, until owned (wiki Dossier: the rite at 100 Yama kills). */
 	public Map<String, KillCountGuarantee> guaranteedAtKillCount;
 	public static final class KillCountGuarantee

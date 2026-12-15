@@ -258,6 +258,8 @@ public class DrynessTracker
 	private final List<CompiledTrigger> triggers = new ArrayList<>();
 	/** Every compiled trigger exactly once. */
 	private final List<CompiledTrigger> all = new ArrayList<>();
+	/** Running-total messages (trigger countPattern) and the activity label each one counts. */
+	private final Map<Pattern, String> countMessages = new LinkedHashMap<>();
 	/** Lower-case activity label -> triggers with that label. */
 	private final Map<String, List<CompiledTrigger>> byLabel = new HashMap<>();
 	/** Lower-case NPC name -> triggers rolled when that NPC is killed. */
@@ -394,6 +396,17 @@ public class DrynessTracker
 				if (trigger.hitsPerDrop != null)
 				{
 					hitsPerDrop.putAll(trigger.hitsPerDrop);
+				}
+				if (trigger.countPattern != null)
+				{
+					try
+					{
+						countMessages.put(Pattern.compile(trigger.countPattern), labelOf(trigger));
+					}
+					catch (PatternSyntaxException e)
+					{
+						log.warn("Bad count pattern for {}: {}", labelOf(trigger), e.getMessage());
+					}
 				}
 				try
 				{
@@ -987,6 +1000,31 @@ public class DrynessTracker
 	 *
 	 * @return the sources that rolled, empty if the message is not a trigger
 	 */
+	/**
+	 * Running totals in a chat message that aren't kill counts ("You have made 22 offerings."): activity label to
+	 * total, for the catch-up from game counts.
+	 */
+	public Map<String, Long> countsIn(String message)
+	{
+		Map<String, Long> found = new LinkedHashMap<>();
+		for (Map.Entry<Pattern, String> e : countMessages.entrySet())
+		{
+			Matcher m = e.getKey().matcher(message);
+			if (m.find() && m.groupCount() >= 1 && m.group(1) != null)
+			{
+				try
+				{
+					found.put(e.getValue(), Long.parseLong(m.group(1).replace(",", "")));
+				}
+				catch (NumberFormatException ex)
+				{
+					// not a count
+				}
+			}
+		}
+		return found;
+	}
+
 	public List<SourceDefinition> handleMessage(String message, int tick, Levels levels)
 	{
 		List<SourceDefinition> rolled = new ArrayList<>();
@@ -2059,9 +2097,11 @@ public class DrynessTracker
 			for (CompiledTrigger trigger : named(count.getKey()))
 			{
 				if (trigger.definition.npc == null && trigger.definition.loot == null
-					&& trigger.definition.pattern == null && trigger.definition.consumes == null)
+					&& trigger.definition.pattern == null && trigger.definition.consumes == null
+					&& trigger.definition.countPattern == null)
 				{
-					// Clicks and XP drops have no outside count (a chest opened with a key does: one per kill)
+					// Clicks and XP drops have no outside count (a chest opened with a key does: one per kill), unless
+					// the game prints a running total for them (shrine offerings)
 					continue;
 				}
 				if (Boolean.TRUE.equals(trigger.definition.onePerEvent))

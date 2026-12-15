@@ -251,6 +251,32 @@ public class RealDataFarmingTest
 		assertEquals("one roll per egg offered", 3, t.progressFor("Evil chicken head").rolls);
 	}
 
+	@Test
+	public void shrineOfferingCountFillsInEarlierOfferings() throws Exception
+	{
+		// In-game 2026-12-15: "You offer your bird's egg to the shrine and receive a reward." then "You have made 22
+		// offerings." The plugin had counted 2 of them
+		DrynessTracker t = tracker();
+		for (String piece : new String[]{"Evil chicken head", "Evil chicken wings", "Evil chicken legs", "Evil chicken feet"})
+		{
+			t.updateOwned(piece, false);
+		}
+		t.handleMenuClick("Use", "Bird's egg -> Shrine", 29088, 10, LEVELS);
+		t.handleXpDrop("PRAYER", 12, 0, 0, LEVELS);
+		t.handleXpDrop("PRAYER", 16, 0, 0, LEVELS);
+		assertEquals(2, t.progressFor("Evil chicken head").rolls);
+
+		java.util.Map<String, Long> counts = t.countsIn("You have made 22 offerings.");
+		assertEquals(java.util.Collections.singletonMap("Bird's egg offering", 22L), counts);
+		t.catchUp("Bird's egg offering", 22, 0, LEVELS);
+		assertEquals("the 20 earlier offerings are filled in", 22, t.progressFor("Evil chicken head").rolls);
+		assertEquals(22, t.progressFor("Evil chicken feet").rolls);
+
+		t.catchUp("Bird's egg offering", 22, 0, LEVELS);
+		assertEquals("the same total again adds nothing", 22, t.progressFor("Evil chicken head").rolls);
+		assertTrue("other messages aren't counts", t.countsIn("You offer your bird's egg to the shrine.").isEmpty());
+	}
+
 	/**
 	 * Every collection log page header count (names from the collection-log-luck plugin's list) that counts rolls
 	 * must find its activity. Left out on purpose: clue totals (read separately), other modes, minigames whose count
