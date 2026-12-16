@@ -287,6 +287,7 @@ public class SkillingDrynessPlugin extends Plugin
 	/** Catch up from saved counts on the next logged-in tick. */
 	private boolean catchUpPending;
 	private final RunTracker runTracker = new RunTracker();
+	private final TrawlAttempts trawl = new TrawlAttempts();
 	private final DropAttribution drops = new DropAttribution(() -> tracker, new DropAttribution.Listener()
 	{
 		@Override
@@ -1023,6 +1024,10 @@ public class SkillingDrynessPlugin extends Plugin
 		if (before != null && event.getXp() > before)
 		{
 			xpGainedThisTick.add(event.getSkill());
+			if (event.getSkill() == Skill.SAILING)
+			{
+				trawl.onSailingXp(event.getXp() - before);
+			}
 		}
 	}
 
@@ -1103,6 +1108,11 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		xpGainedThisTick.clear();
 		essenceUsedThisTick = 0;
+		if (trawl.endTick(tick))
+		{
+			// Soup rolls per trawling attempt, not per catch
+			onRolled(tracker.handleComputed(RunTracker.TRAWL_ATTEMPT, tick, levels));
+		}
 
 		for (DrynessTracker.PendingAction harvest : tracker.harvestsAwaitingEmpty())
 		{
@@ -1160,6 +1170,14 @@ public class SkillingDrynessPlugin extends Plugin
 
 		String message = Text.removeTags(event.getMessage());
 		int tick = client.getTickCount();
+		if (TrawlAttempts.CATCH.matcher(message).find())
+		{
+			trawl.onCatch(tick);
+		}
+		else if (message.startsWith("You trim the sails"))
+		{
+			trawl.onOtherSailingXp();
+		}
 
 		runTracker.onChat(message);
 		Set<String> rolledFromMessage = new HashSet<>();

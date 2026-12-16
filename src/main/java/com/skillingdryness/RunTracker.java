@@ -43,6 +43,8 @@ class RunTracker
 	static final String TFA = "tfa";
 	static final String BARRACUDA_TRIAL = "barracuda_trial";
 	static final String FOUNTAIN_OF_RUNE = "fountain_of_rune";
+	/** One of the player's own deep sea trawling attempts, picked out of the Sailing XP drops ({@link TrawlAttempts}). */
+	static final String TRAWL_ATTEMPT = "trawl_attempt";
 
 	/** Barracuda Trials completion count varps: Tempor Tantrum, Jubbly Jive, Gwenith Glide. */
 	private static final int[] BT_COUNT_VARPS = {VarPlayerID.SAILING_BT_TRIAL_TEMPOR_TANTRUM_COMPLETED,
@@ -824,6 +826,9 @@ class RunTracker
 			}
 			case FOUNTAIN_OF_RUNE:
 				return Collections.singletonMap("Amulet of eternal glory", 1.0 / 25_000);
+			case TRAWL_ATTEMPT:
+				// wiki Soup: 1/360,000 per "fishing attempt", i.e. per Sailing experience drop
+				return Collections.singletonMap("Soup", 1.0 / 360_000);
 			case HOUSE_ON_THE_HILL:
 				return RunRewards.houseOnTheHill(owned);
 			case TFA:

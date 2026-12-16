@@ -48,9 +48,14 @@ public class SourcesJsonTest
 			for (TriggerDefinition trigger : source.triggers)
 			{
 				boolean xpOnly = trigger.xp != null && trigger.menuOption == null;
+				// A computed trigger without a loot event is rolled by the plugin itself (Soup per trawling attempt)
+				boolean computedOnly = trigger.computed != null && trigger.loot == null && trigger.pattern == null
+					&& trigger.npc == null && trigger.menuOption == null && trigger.xp == null;
 				int kinds = (trigger.pattern != null ? 1 : 0) + (trigger.npc != null ? 1 : 0)
-					+ (trigger.loot != null ? 1 : 0) + (trigger.menuOption != null ? 1 : 0) + (xpOnly ? 1 : 0);
-				assertEquals(source.id + ": a trigger needs exactly one of pattern, npc, loot, menuOption or xp", 1, kinds);
+					+ (trigger.loot != null ? 1 : 0) + (trigger.menuOption != null ? 1 : 0) + (xpOnly ? 1 : 0)
+					+ (computedOnly ? 1 : 0);
+				assertEquals(source.id + ": a trigger needs exactly one of pattern, npc, loot, menuOption, xp or computed",
+					1, kinds);
 				if (trigger.menuOption != null)
 				{
 					assertNotNull(source.id + ": menu trigger needs a target", trigger.menuTarget);
