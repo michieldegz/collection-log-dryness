@@ -62,6 +62,10 @@ A collapsible tree in the sidebar, like the collection log's tabs:
   Fractured Archive team and share, the Nightmare team size, and your usual damage share at each group boss. The
   defaults are the typical runs the data shows (e.g. CoX 30,000 points, a ToB team of 4, ToA raid level 300 with
   25,000 points); a share of 100% is a solo kill. Runs while the plugin is on use what happened in them.
+- **What if… calculator:** at the top of the panel. Enter any drop rate ("1/512"), a kill count and the drops you
+  had, for any item, tracked or not: the share of players who'd have had a drop by then, or with as many drops as
+  you, the drops you'd expect, and the kills by which half and 90% of players get one. Right-click an item and choose
+  "What if…" to fill in its own numbers.
 - **Compact panel (opt-in):** one line per item with the % on the right; the rolls and rate are in the tooltip.
 - **Collection log slots (opt-in):** turn on "Dryness on collection log slots" in the settings to see, on each
   tracked slot you don't have yet and have rolls for, how many players would have had it by now (or the x rate).

@@ -149,6 +149,7 @@ class DrynessPanel extends PluginPanel
 	private static final int COMPACT_ICON_H = 18;
 	private final Actions actions;
 	private final IconSource icons;
+	private final WhatIfPanel whatIf = new WhatIfPanel(CONTENT_WIDTH);
 
 	DrynessPanel(Actions actions, IconSource icons)
 	{
@@ -158,8 +159,8 @@ class DrynessPanel extends PluginPanel
 		setBorder(new EmptyBorder(OUTER_BORDER, OUTER_BORDER, OUTER_BORDER, OUTER_BORDER));
 
 		JPanel top = new JPanel(new BorderLayout(0, 6));
-		intro = wrapped("Rolls since your last drop. <b>x</b> is how many times the drop rate you've done; "
-			+ "<b>%</b> is the share of players who'd have it by now. Right-click an item for more.",
+		intro = wrapped("Rolls since your last drop, and the <b>%</b> of players with those rolls who'd have it by "
+			+ "now. Hover for details, right-click an item for more.",
 			Color.LIGHT_GRAY, null, CONTENT_WIDTH);
 		top.add(intro, BorderLayout.NORTH);
 
@@ -169,7 +170,9 @@ class DrynessPanel extends PluginPanel
 			actions::collapseAll));
 		buttons.add(button("Import…", "Import earlier kill counts from the Loot Tracker and your collection log",
 			actions::importCounts));
-		top.add(buttons, BorderLayout.SOUTH);
+		top.add(buttons, BorderLayout.CENTER);
+		// Outside the list, which is rebuilt on every refresh: typing isn't interrupted
+		top.add(whatIf, BorderLayout.SOUTH);
 		top.setBorder(new EmptyBorder(0, 0, 8, 0));
 		add(top, BorderLayout.NORTH);
 
@@ -598,6 +601,12 @@ class DrynessPanel extends PluginPanel
 	 */
 	private static final double CSS_PER_PIXEL = 72.0 / 96.0;
 
+	/** A CSS width for Swing's HTML renderer that wraps at this many real pixels ("100px" there is 133 pixels). */
+	static String htmlWidth(int pixels)
+	{
+		return (int) Math.floor(pixels * CSS_PER_PIXEL) + "px";
+	}
+
 	/** A label whose text wraps onto further lines at the given width in pixels. */
 	private static JLabel wrapped(String html, Color color, Font font, int width)
 	{
@@ -687,6 +696,14 @@ class DrynessPanel extends PluginPanel
 					menu.add(remove);
 				}
 			}
+		}
+
+		if (activity == null && p != null && p.rolls > 0 && p.expected > 0)
+		{
+			// Its own numbers in the calculator, to try other counts
+			JMenuItem whatIfItem = new JMenuItem("What if… (fill in the calculator)");
+			whatIfItem.addActionListener(e -> whatIf.fill(p.averageOneIn(), p.rolls));
+			menu.add(whatIfItem);
 		}
 
 		if (activity == null)
