@@ -50,7 +50,8 @@ A collapsible tree in the sidebar, like the collection log's tabs:
 - **Missed rolls are filled in automatically** from the counts the game shows: kill, lap and chest counts in chat,
   collection log page headers and the counts RuneLite's chat commands plugin saved. That covers what you did before
   installing the plugin, and on mobile, for everything the game counts (boss kills, laps, chest openings, clues), the
-  next time RuneLite sees that count. Skilling without a count (mining, fishing, woodcutting…) and ordinary Slayer
+  next time RuneLite sees that count. Running totals count too: shrine offerings at the Woodcutting Guild ("You have
+  made 22 offerings."), Hallowed Sepulchre floor completions and Barbarian Assault high gambles. Skilling without a count (mining, fishing, woodcutting…) and ordinary Slayer
   kills can't be filled in that way: use Add earlier rolls… for those. This only happens for items the collection log
   shows you don't have, so open your collection log pages once. Items you already have are left alone. Left to
   Import…, because the chance of past rolls isn't known: run rewards (raids, Barrows, Doom, Colosseum, Fractured
@@ -65,7 +66,7 @@ A collapsible tree in the sidebar, like the collection log's tabs:
 - **What if… calculator:** at the top of the panel. Enter any drop rate ("1/512"), a kill count and the drops you
   had, for any item, tracked or not: the share of players who'd have had a drop by then, or with as many drops as
   you, the drops you'd expect, and the kills by which half and 90% of players get one. Right-click an item and choose
-  "What if…" to fill in its own numbers.
+  "What if…" to fill in its own numbers (not for Desert Treasure II vestiges, which need three hidden successes).
 - **Compact panel (opt-in):** one line per item with the % on the right; the rolls and rate are in the tooltip.
 - **Collection log slots (opt-in):** turn on "Dryness on collection log slots" in the settings to see, on each
   tracked slot you don't have yet and have rolls for, how many players would have had it by now (or the x rate).

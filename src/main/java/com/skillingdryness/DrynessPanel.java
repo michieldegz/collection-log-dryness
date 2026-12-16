@@ -698,7 +698,7 @@ class DrynessPanel extends PluginPanel
 			}
 		}
 
-		if (activity == null && p != null && p.rolls > 0 && p.expected > 0)
+		if (activity == null && offersWhatIf(p))
 		{
 			// Its own numbers in the calculator, to try other counts
 			JMenuItem whatIfItem = new JMenuItem("What if… (fill in the calculator)");
@@ -885,6 +885,15 @@ class DrynessPanel extends PluginPanel
 	}
 
 	private static final Color DRY_RED = new Color(255, 110, 110);
+
+	/**
+	 * Whether the calculator can take an item's numbers: it has rolls, and one success is one drop (a Desert Treasure
+	 * II vestige needs three hidden ones, which the calculator would show as one roll and disagree with the row).
+	 */
+	static boolean offersWhatIf(ItemProgress p)
+	{
+		return p != null && p.rolls > 0 && p.expected > 0 && p.hitsPerDrop <= 1;
+	}
 
 	static Color colorFor(double chance)
 	{

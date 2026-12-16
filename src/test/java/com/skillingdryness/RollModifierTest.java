@@ -75,6 +75,8 @@ public class RollModifierTest extends TestSupport
 		assertEquals(0.0514, p.chanceToHaveByNow(), 5e-4);
 		assertEquals(p.chanceToHaveByNow(), p.breakdown.get("Vardorvis").chanceToHaveByNow(), 1e-12);
 		assertEquals("kept in the panel's copy", p.chanceToHaveByNow(), p.copy().chanceToHaveByNow(), 1e-12);
+		assertFalse("the calculator would treat it as one roll", DrynessPanel.offersWhatIf(p));
+		assertTrue(DrynessPanel.offersWhatIf(t.progressFor("Executioner's axe head")));
 		// Loaded from a save: the count of hits comes from the data, not the save
 		Map<String, ItemProgress> saved = new HashMap<>();
 		ItemProgress plain = new ItemProgress();
