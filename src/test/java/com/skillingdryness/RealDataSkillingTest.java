@@ -141,6 +141,22 @@ public class RealDataSkillingTest
 	}
 
 	@Test
+	public void trawlCatchesWithSpelledOutCountsRollOnce() throws Exception
+	{
+		// In-game 2026-12-16: "You catch three haddock!" wasn't counted. wiki Deep sea trawling: the rare fish (and
+		// paint, Heron) roll "upon a successful catch (rather than rolling once for each fish caught)"
+		DrynessTracker t = tracker();
+		t.handleMessage("You catch three haddock!", 1, LEVELS);
+		t.handleMessage("You catch three haddock!", 2, LEVELS);
+		t.handleMessage("You catch a haddock!", 3, LEVELS);
+		t.handleMessage("You catch 12 haddock!", 4, LEVELS);
+		assertEquals("one roll per catch, not per fish", 4, t.progressFor("Golden haddock").rolls);
+		assertEquals(4, t.progressFor("Angler's paint").rolls);
+		t.handleMessage("Jolly Jim catches two haddock!", 5, LEVELS);
+		assertEquals("crewmate catches with a count too", 5, t.progressFor("Golden haddock").rolls);
+	}
+
+	@Test
 	public void crystalImplingCatchRollsElvenSignet() throws Exception
 	{
 		DrynessTracker t = tracker();
