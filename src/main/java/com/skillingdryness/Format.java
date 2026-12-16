@@ -151,16 +151,18 @@ final class Format
 		{
 			return "<0.1%";
 		}
-		if (chance < 0.1)
+		// Rounded like the panel (29.6% is "30%" here, "29.6%" there), not down: the two mustn't disagree
+		double tenths = Math.round(chance * 1000);
+		if (tenths < 100)
 		{
-			return String.format(Locale.ENGLISH, "%.1f%%", Math.floor(chance * 1000 + 1e-9) / 10);
+			return String.format(Locale.ENGLISH, "%.1f%%", tenths / 10);
 		}
 		if (chance >= 0.995)
 		{
+			// Rounding would say 100%, which no streak reaches
 			return "99%+";
 		}
-		// The small margin: 0.29 * 100 is 28.999999999999996 in floating point
-		return String.format(Locale.ENGLISH, "%d%%", (int) Math.floor(chance * 100 + 1e-9));
+		return String.format(Locale.ENGLISH, "%d%%", Math.round(chance * 100));
 	}
 
 	/** The average chance per roll, as players know drop rates: "~1/390", "~1/24,500". */

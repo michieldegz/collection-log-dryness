@@ -57,6 +57,11 @@ public class FormatTest
 		// Floating point: 0.29 * 100 is just under 29
 		assertEquals("29%", Format.infoBox(0.29));
 		assertEquals("5.7%", Format.infoBox(0.057));
+		// Rounded like the panel, not down
+		assertEquals("30%", Format.infoBox(0.296));
+		assertEquals("8.7%", Format.infoBox(0.0866));
+		assertEquals("10%", Format.infoBox(0.0996));
+		assertEquals("99%", Format.infoBox(0.994));
 		assertEquals("99%+", Format.infoBox(0.9995));
 		assertEquals("~1/390", Format.approxOneIn(390.4));
 		assertEquals("~1/24,500", Format.approxOneIn(24_512));
