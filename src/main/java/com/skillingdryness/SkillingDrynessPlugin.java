@@ -47,7 +47,13 @@ import net.runelite.api.ItemContainer;
 import net.runelite.api.Skill;
 import net.runelite.api.SkullIcon;
 import net.runelite.api.WorldType;
+import net.runelite.api.GameObject;
+import net.runelite.api.WorldEntity;
+import net.runelite.api.WorldView;
+import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.events.ActorDeath;
+import net.runelite.api.events.GameObjectDespawned;
+import net.runelite.api.events.GameObjectSpawned;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.NpcDespawned;
@@ -288,6 +294,10 @@ public class SkillingDrynessPlugin extends Plugin
 	private boolean catchUpPending;
 	private final RunTracker runTracker = new RunTracker();
 	private final TrawlAttempts trawl = new TrawlAttempts();
+	/** Deep sea trawling shoals in view (their clickable objects) and their names, to tell mixed shoals apart. */
+	private final Map<GameObject, String> shoals = new HashMap<>();
+	/** The mixed shoal of the catch being handled, or null (a regular shoal). */
+	private String trawlShoal;
 	private final DropAttribution drops = new DropAttribution(() -> tracker, new DropAttribution.Listener()
 	{
 		@Override
@@ -455,6 +465,12 @@ public class SkillingDrynessPlugin extends Plugin
 		public int teamSize(String npc)
 		{
 			return runTracker.teamSize(npc);
+		}
+
+		@Override
+		public String trawlShoal()
+		{
+			return trawlShoal;
 		}
 
 		@Override
@@ -906,8 +922,14 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			tracker.setMembersWorld(client.getWorldType().contains(WorldType.MEMBERS));
 		}
+		if (event.getGameState() == GameState.LOADING)
+		{
+			// The main scene is rebuilt and its objects spawn again
+			shoals.keySet().removeIf(o -> o.getWorldView() == null || o.getWorldView().isTopLevel());
+		}
 		if (event.getGameState() == GameState.LOGIN_SCREEN || event.getGameState() == GameState.HOPPING)
 		{
+			shoals.clear();
 			// Kills still waiting to see if loot follows won't get any now
 			flushPendingDeaths();
 			saveProgress();
@@ -918,6 +940,63 @@ public class SkillingDrynessPlugin extends Plugin
 				tracker.clearSession(false);
 			}
 		}
+	}
+
+	@Subscribe
+	public void onGameObjectSpawned(GameObjectSpawned event)
+	{
+		String shoal = TrawlAttempts.SHOAL_OBJECTS.get(event.getGameObject().getId());
+		if (shoal != null)
+		{
+			shoals.put(event.getGameObject(), shoal);
+		}
+	}
+
+	@Subscribe
+	public void onGameObjectDespawned(GameObjectDespawned event)
+	{
+		shoals.remove(event.getGameObject());
+	}
+
+	/** Each kind of shoal in view and its distance from the player's boat, on the main map. */
+	private Map<String, Integer> shoalDistances()
+	{
+		Map<String, Integer> distances = new HashMap<>();
+		Player player = client.getLocalPlayer();
+		LocalPoint boat = player == null ? null : toMainWorld(player.getLocalLocation());
+		if (boat == null)
+		{
+			return distances;
+		}
+		shoals.forEach((object, shoal) ->
+		{
+			LocalPoint at = toMainWorld(object.getLocalLocation());
+			if (at != null)
+			{
+				distances.merge(shoal, boat.distanceTo(at), Math::min);
+			}
+		});
+		return distances;
+	}
+
+	/** A point inside a boat's own world view, moved onto the main map so it can be compared with others. */
+	private LocalPoint toMainWorld(LocalPoint point)
+	{
+		if (point == null)
+		{
+			return null;
+		}
+		WorldView top = client.getTopLevelWorldView();
+		if (top == null || point.getWorldView() == top.getId())
+		{
+			return point;
+		}
+		if (top.worldEntities() == null)
+		{
+			return null;
+		}
+		WorldEntity entity = top.worldEntities().byIndex(point.getWorldView());
+		return entity == null ? null : entity.transformToMainWorld(point);
 	}
 
 	@Subscribe
@@ -1170,12 +1249,17 @@ public class SkillingDrynessPlugin extends Plugin
 
 		String message = Text.removeTags(event.getMessage());
 		int tick = client.getTickCount();
-		if (TrawlAttempts.CATCH.matcher(message).find())
+		Matcher trawlCatch = TrawlAttempts.CATCH.matcher(message);
+		trawlShoal = null;
+		if (trawlCatch.find())
 		{
 			trawl.onCatch(tick);
+			// A catch at a mixed shoal rolls that shoal's table (the catch triggers read it through the levels)
+			trawlShoal = TrawlAttempts.mixedShoal(trawlCatch.group(1), shoalDistances());
 		}
-		else if (message.startsWith("You trim the sails"))
+		else if (message.startsWith("You trim the sails") || message.startsWith(TrawlAttempts.CREW_XP_MESSAGE))
 		{
+			// That tick's Sailing XP isn't (only) the player's own trawling attempt
 			trawl.onOtherSailingXp();
 		}
 

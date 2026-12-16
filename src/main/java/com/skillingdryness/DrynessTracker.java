@@ -78,6 +78,12 @@ public class DrynessTracker
 			return false;
 		}
 
+		/** The mixed shoal being trawled ("shimmering", "glistening", "vibrant"), or null for a regular shoal. */
+		default String trawlShoal()
+		{
+			return null;
+		}
+
 		/** Whether the player is skulled (not the high-risk world skull). */
 		default boolean skulled()
 		{

@@ -176,6 +176,11 @@ public class TriggerDefinition
 	 * plugin was installed are filled in from it, like a kill count.
 	 */
 	public String countPattern;
+	/**
+	 * Deep sea trawling: a catch at a mixed shoal rolls that shoal's whole rare-fish table instead of the fish's own
+	 * (wiki Shimmering, Glistening and Vibrant shoal): shoal ("shimmering"...) -> all rolls of the catch there.
+	 */
+	public Map<String, Map<String, RollDefinition>> shoalRolls;
 	/** Items guaranteed once a kill count is reached, until owned (wiki Dossier: the rite at 100 Yama kills). */
 	public Map<String, KillCountGuarantee> guaranteedAtKillCount;
 	public static final class KillCountGuarantee

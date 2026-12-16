@@ -99,6 +99,25 @@ enum RollModifier
 			}
 		},
 
+	/** A trawl catch at a mixed shoal: that shoal's whole rare-fish table replaces the fish's own. */
+	MIXED_SHOAL
+		{
+			@Override
+			boolean appliesTo(TriggerDefinition d)
+			{
+				return d.shoalRolls != null;
+			}
+
+			@Override
+			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
+				DrynessTracker.Levels levels, Predicate<String> owned)
+			{
+				String shoal = levels.trawlShoal();
+				Map<String, RollDefinition> mixed = shoal == null ? null : d.shoalRolls.get(shoal);
+				return mixed == null ? rolls : new LinkedHashMap<>(mixed);
+			}
+		},
+
 	/** A rate chosen by how many of the listed varbits are set (e.g. Atlatl darts by Hunter Rumour tier). */
 	VARBIT_COUNT
 		{

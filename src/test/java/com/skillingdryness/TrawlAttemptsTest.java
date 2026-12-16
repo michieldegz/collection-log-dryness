@@ -1,6 +1,7 @@
 package com.skillingdryness;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -62,6 +63,65 @@ public class TrawlAttemptsTest extends TestSupport
 		assertFalse("a sail trim's XP on the same tick", trawl.endTick(24));
 		trawl.onSailingXp(8);
 		assertFalse("a minute after the last catch: sailing on", trawl.endTick(20 + TrawlAttempts.WINDOW_TICKS + 1));
+	}
+
+	@Test
+	public void theNearestShoalThatYieldsTheFishDecides()
+	{
+		Map<String, Integer> near = new HashMap<>();
+		near.put("shimmering", 3);
+		near.put("giant krill", 20);
+		assertEquals("a haddock catch next to a shimmering shoal", "shimmering", TrawlAttempts.mixedShoal("haddock", near));
+		assertEquals("big fish too", "shimmering", TrawlAttempts.mixedShoal("golden haddock", near));
+		near.put("giant krill", 2);
+		assertEquals("a regular shoal nearer", null, TrawlAttempts.mixedShoal("giant krill", near));
+		// A shimmering shoal yields no marlin: a marlin catch is from elsewhere
+		assertEquals(null, TrawlAttempts.mixedShoal("marlin", near));
+		near.put("glistening", 8);
+		assertEquals("glistening", TrawlAttempts.mixedShoal("marlin", near));
+		assertEquals("no shoal seen: a regular one", null, TrawlAttempts.mixedShoal("haddock", new HashMap<>()));
+		assertEquals("shimmering", TrawlAttempts.SHOAL_OBJECTS.get(59740));
+	}
+
+	@Test
+	public void crewXpMessageTickIsNotAnAttempt()
+	{
+		// In-game: a 7 came with "You gain some experience by watching your crew work."
+		TrawlAttempts trawl = new TrawlAttempts();
+		trawl.onCatch(1);
+		trawl.onSailingXp(7);
+		trawl.onOtherSailingXp();
+		assertFalse(trawl.endTick(2));
+	}
+
+	@Test
+	public void aCatchAtAShimmeringShoalRollsItsWholeTable() throws Exception
+	{
+		// wiki Shimmering shoal: per catch, Giant blue krill 45/100,000, Golden haddock 40/100,000, Orangefin
+		// 10/100,000, Huge halibut 5/100,000, angler's paint 1/16,200
+		DrynessTracker t = tracker();
+		TestLevels shimmering = new TestLevels()
+		{
+			@Override
+			public String trawlShoal()
+			{
+				return "shimmering";
+			}
+		};
+		t.handleMessage("You catch three haddock!", 1, shimmering);
+		assertEquals(2500, oneIn(t, "Golden haddock", "Haddock"), 1e-6);
+		assertEquals(2222.22, oneIn(t, "Giant blue krill", "Haddock"), 1e-6);
+		assertEquals(10000, oneIn(t, "Orangefin", "Haddock"), 1e-6);
+		assertEquals(20000, oneIn(t, "Huge halibut", "Haddock"), 1e-6);
+		assertEquals(16200, oneIn(t, "Angler's paint", "Haddock"), 1e-6);
+		assertEquals("the Heron as for haddock", 1, t.progressFor("Heron").rolls);
+		t.handleMessage("Jolly Jim catches two haddock!", 2, shimmering);
+		assertEquals("a crewmate's catch rolls the table too", 2, t.progressFor("Orangefin").rolls);
+		assertEquals("but not the paint", 1, t.progressFor("Angler's paint").rolls);
+		// A regular haddock shoal: only the golden haddock, at 1/2,000
+		t.handleMessage("You catch a haddock!", 3, new TestLevels());
+		assertEquals(2, t.progressFor("Orangefin").rolls);
+		assertEquals(3, t.progressFor("Golden haddock").rolls);
 	}
 
 	@Test
