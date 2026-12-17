@@ -109,14 +109,21 @@ public class TrawlAttemptsTest extends TestSupport
 			}
 		};
 		t.handleMessage("You catch three haddock!", 1, shimmering);
-		assertEquals(2500, oneIn(t, "Golden haddock", "Haddock"), 1e-6);
-		assertEquals(2222.22, oneIn(t, "Giant blue krill", "Haddock"), 1e-6);
-		assertEquals(10000, oneIn(t, "Orangefin", "Haddock"), 1e-6);
-		assertEquals(20000, oneIn(t, "Huge halibut", "Haddock"), 1e-6);
-		assertEquals(16200, oneIn(t, "Angler's paint", "Haddock"), 1e-6);
+		// Counted under the shoal, not the fish the message names
+		assertEquals(2500, oneIn(t, "Golden haddock", "Shimmering shoal"), 1e-6);
+		assertEquals(2222.22, oneIn(t, "Giant blue krill", "Shimmering shoal"), 1e-6);
+		assertEquals(10000, oneIn(t, "Orangefin", "Shimmering shoal"), 1e-6);
+		assertEquals(20000, oneIn(t, "Huge halibut", "Shimmering shoal"), 1e-6);
+		assertEquals(16200, oneIn(t, "Angler's paint", "Shimmering shoal"), 1e-6);
+		assertEquals(null, t.progressFor("Orangefin").breakdown.get("Haddock"));
 		assertEquals("the Heron as for haddock", 1, t.progressFor("Heron").rolls);
 		t.handleMessage("Jolly Jim catches two haddock!", 2, shimmering);
 		assertEquals("a crewmate's catch rolls the table too", 2, t.progressFor("Orangefin").rolls);
+		assertEquals(1, t.progressFor("Orangefin").breakdown.get("Shimmering shoal (crew)").rolls);
+		// "Counted from" lists the mixed shoals too
+		assertTrue(t.rolledBy("Orangefin").contains("Shimmering shoal"));
+		assertTrue(t.rolledBy("Orangefin").contains("Glistening shoal (crew)"));
+		assertTrue(t.rolledBy("Orangefin").contains("Yellowfin"));
 		assertEquals("but not the paint", 1, t.progressFor("Angler's paint").rolls);
 		// A regular haddock shoal: only the golden haddock, at 1/2,000
 		t.handleMessage("You catch a haddock!", 3, new TestLevels());

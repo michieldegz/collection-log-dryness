@@ -910,10 +910,44 @@ public class DrynessTracker
 						labels.add(t.label);
 					}
 				}
+				if (t.definition.shoalRolls != null)
+				{
+					// A mixed shoal rolls more items than the fish's own trigger lists
+					t.definition.shoalRolls.forEach((shoal, rolls) ->
+					{
+						String label = shoalLabel(shoal, t.label);
+						for (String i : rolls.keySet())
+						{
+							List<String> labels = by.computeIfAbsent(i, k -> new ArrayList<>());
+							if (!labels.contains(label))
+							{
+								labels.add(label);
+							}
+						}
+					});
+				}
 			}
 			rolledBy = by;
 		}
 		return rolledBy.getOrDefault(item, Collections.emptyList());
+	}
+
+	/** "Shimmering shoal", or "Shimmering shoal (crew)" for a crewmate's catch trigger. */
+	static String shoalLabel(String shoal, String triggerLabel)
+	{
+		String name = Character.toUpperCase(shoal.charAt(0)) + shoal.substring(1) + " shoal";
+		return triggerLabel != null && triggerLabel.endsWith(" (crew)") ? name + " (crew)" : name;
+	}
+
+	/**
+	 * The activity a roll is counted under: the trigger's, except for a trawl catch at a mixed shoal, which is counted
+	 * under the shoal ("Shimmering shoal"), whatever fish the catch message names.
+	 */
+	private static String activityLabel(CompiledTrigger trigger, Levels levels)
+	{
+		Map<String, Map<String, RollDefinition>> byShoal = trigger.definition.shoalRolls;
+		String shoal = byShoal == null ? null : levels.trawlShoal();
+		return shoal != null && byShoal.containsKey(shoal) ? shoalLabel(shoal, trigger.label) : trigger.label;
 	}
 
 	public boolean isTracked(String itemName)
@@ -1651,7 +1685,7 @@ public class DrynessTracker
 			}
 			else
 			{
-				progressFor(item).addRolls(trigger.label, count, p);
+				progressFor(item).addRolls(activityLabel(trigger, levels), count, p);
 			}
 			if (trigger.definition.loot != null || trigger.definition.npc != null)
 			{
