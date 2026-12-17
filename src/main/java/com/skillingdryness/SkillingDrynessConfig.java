@@ -122,7 +122,7 @@ public interface SkillingDrynessConfig extends Config
 	@ConfigItem(
 		keyName = "infoBoxLimit",
 		name = "Max info boxes",
-		description = "Info boxes show the items you rolled for most recently, at most this many, driest first",
+		description = "Info boxes show the items you rolled for most recently, at most this many; a box keeps its place",
 		position = 2,
 		section = infoBoxSection
 	)

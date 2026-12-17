@@ -75,9 +75,10 @@ A collapsible tree in the sidebar, like the collection log's tabs:
 
 **Colours:** white until 63% of players would have it (what "1x the rate" means), orange from 63%, red from 90%.
 
-Info boxes show the items you rolled for most recently (at most 4 by default, driest first, items you own left out
-while "Hide items you have" is on). Each box stays until 5 minutes (by default) after that item's last roll, so a kill
-doesn't push out what you were doing a minute ago unless there are more items than fit. Their text is the share of
+Info boxes show the items you rolled for most recently (at most 4 by default, items you own left out while "Hide items
+you have" is on). A box keeps its place while its item keeps rolling, so they don't jump around: new items of the same
+activity take free slots, a different activity takes the slots of the items that rolled longest ago, and each box goes
+5 minutes (by default) after its item's last roll. Their text is the share of
 players who'd have it by now; the tooltip has the count and the rate.
 When you get an item, a chat message tells you how dry you were (for items rarer than 1 in 50 by default; see the
 settings).

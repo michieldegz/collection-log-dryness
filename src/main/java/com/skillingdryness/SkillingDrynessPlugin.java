@@ -1635,7 +1635,9 @@ public class SkillingDrynessPlugin extends Plugin
 			return;
 		}
 		dirty = true;
-		infoBoxes.show(tracker.getEventItems(), tracker, this, this::itemId, navIcon());
+		Set<String> sources = new HashSet<>();
+		rolled.forEach(source -> sources.add(source.id));
+		infoBoxes.show(tracker.getEventItems(), sources, tracker, this, this::itemId, navIcon());
 		for (SourceDefinition source : rolled)
 		{
 			if (config.autoExpand())

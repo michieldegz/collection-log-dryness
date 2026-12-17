@@ -25,7 +25,10 @@ class InfoBoxes
 	private final InfoBoxManager infoBoxManager;
 	private final ItemManager itemManager;
 	private final SkillingDrynessConfig config;
-	private final Map<String, DrynessInfoBox> boxes = new HashMap<>();
+	/** Shown boxes, in the order they were added (the order they appear in). */
+	private final Map<String, DrynessInfoBox> boxes = new java.util.LinkedHashMap<>();
+	/** Sources of the rolls behind the shown boxes: a roll from one of these is the same activity. */
+	private final Set<String> activitySources = new HashSet<>();
 	/** When each item last rolled, for the timeout. */
 	private final Map<String, Instant> lastRolled = new HashMap<>();
 
@@ -47,15 +50,18 @@ class InfoBoxes
 		boxes.values().forEach(infoBoxManager::removeInfoBox);
 		boxes.clear();
 		lastRolled.clear();
+		activitySources.clear();
 	}
 
 	/**
-	 * Items the current kill or action just rolled for. The boxes show the items rolled for most recently, at most
-	 * the set number, each until the timeout after its own last roll; so a kill doesn't push out the boxes of what
-	 * you were doing a minute ago, unless there are more than fit.
+	 * Items the current kill or action just rolled for. Shown boxes stay where they are (a roll only updates their %),
+	 * so they don't swap or flicker: new items of the same activity only take free slots, a different activity takes
+	 * the slots of the items that rolled longest ago. Each box goes the timeout after its item's own last roll.
+	 *
+	 * @param sources ids of the sources this roll belongs to: the same source as the shown boxes is the same activity
 	 */
-	void show(List<String> items, DrynessTracker tracker, Plugin plugin, Function<String, Integer> itemId,
-		BufferedImage fallbackIcon)
+	void show(List<String> items, Set<String> sources, DrynessTracker tracker, Plugin plugin,
+		Function<String, Integer> itemId, BufferedImage fallbackIcon)
 	{
 		if (!config.showInfoBox() || items.isEmpty())
 		{
@@ -66,47 +72,96 @@ class InfoBoxes
 		{
 			lastRolled.put(item, now);
 		}
-		refresh(now, tracker, plugin, itemId, fallbackIcon);
+		boolean sameActivity = !java.util.Collections.disjoint(activitySources, sources);
+		refresh(now, items, sameActivity, tracker, plugin, itemId, fallbackIcon);
+		activitySources.addAll(sources);
 	}
 
-	/** Each tick: an item's box goes once it hasn't rolled for the timeout (an older one may take its place). */
+	/** Each tick: an item's box goes once it hasn't rolled for the timeout; a free slot goes to a recent item. */
 	void expire(DrynessTracker tracker, Plugin plugin, Function<String, Integer> itemId, BufferedImage fallbackIcon)
 	{
 		if (!lastRolled.isEmpty())
 		{
-			refresh(Instant.now(), tracker, plugin, itemId, fallbackIcon);
+			refresh(Instant.now(), java.util.Collections.emptyList(), true, tracker, plugin, itemId, fallbackIcon);
 		}
 	}
 
 	/**
-	 * The items to show: those rolled within the timeout, the most recently rolled first (driest first among those
-	 * rolled together), at most {@code limit}; then in the order shown, driest first.
+	 * The items to show, in the order shown: those already shown first, in their place, while they rolled within the
+	 * timeout; then this roll's new items (driest first) in free slots, or, for a different activity, in the slots of
+	 * the shown items that rolled longest ago; then free slots for other recent items (most recent first).
 	 */
-	static List<String> choose(Map<String, Instant> lastRolled, Instant now, Duration timeout, int limit,
-		Predicate<String> showable, ToDoubleFunction<String> chance)
+	static List<String> next(List<String> shown, Map<String, Instant> lastRolled, List<String> rolledNow,
+		boolean sameActivity, int limit, Instant now, Duration timeout, Predicate<String> showable,
+		ToDoubleFunction<String> chance)
 	{
 		Instant cutoff = now.minus(timeout);
-		List<String> chosen = lastRolled.entrySet().stream()
-			.filter(e -> !e.getValue().isBefore(cutoff) && showable.test(e.getKey()))
-			.sorted(Comparator.comparing((Map.Entry<String, Instant> e) -> e.getValue()).reversed()
-				.thenComparing(e -> -chance.applyAsDouble(e.getKey())))
-			.limit(Math.max(0, limit))
-			.map(Map.Entry::getKey)
-			.collect(Collectors.toCollection(ArrayList::new));
-		chosen.sort(Comparator.comparingDouble(item -> -chance.applyAsDouble(item)));
-		return chosen;
+		Predicate<String> recent = item -> lastRolled.containsKey(item) && !lastRolled.get(item).isBefore(cutoff)
+			&& showable.test(item);
+		List<String> result = new ArrayList<>();
+		for (String item : shown)
+		{
+			if (recent.test(item))
+			{
+				result.add(item);
+			}
+		}
+		List<String> incoming = rolledNow.stream().distinct().filter(i -> !result.contains(i) && recent.test(i))
+			.sorted(Comparator.comparingDouble(i -> -chance.applyAsDouble(i))).collect(Collectors.toList());
+		for (String item : incoming)
+		{
+			if (result.size() < limit)
+			{
+				result.add(item);
+				continue;
+			}
+			if (sameActivity)
+			{
+				break;
+			}
+			// A different activity: replace the shown item that rolled longest ago (not one rolled just now)
+			String oldest = null;
+			for (String candidate : result)
+			{
+				if (!rolledNow.contains(candidate)
+					&& (oldest == null || lastRolled.get(candidate).isBefore(lastRolled.get(oldest))))
+				{
+					oldest = candidate;
+				}
+			}
+			if (oldest == null)
+			{
+				break;
+			}
+			result.set(result.indexOf(oldest), item);
+		}
+		if (result.size() < limit)
+		{
+			lastRolled.entrySet().stream()
+				.filter(e -> !result.contains(e.getKey()) && recent.test(e.getKey()))
+				.sorted(Map.Entry.<String, Instant>comparingByValue().reversed()
+					.thenComparing(e -> -chance.applyAsDouble(e.getKey())))
+				.limit(limit - result.size())
+				.forEach(e -> result.add(e.getKey()));
+		}
+		while (result.size() > limit)
+		{
+			result.remove(result.size() - 1);
+		}
+		return result;
 	}
 
-	private void refresh(Instant now, DrynessTracker tracker, Plugin plugin, Function<String, Integer> itemId,
-		BufferedImage fallbackIcon)
+	private void refresh(Instant now, List<String> rolledNow, boolean sameActivity, DrynessTracker tracker,
+		Plugin plugin, Function<String, Integer> itemId, BufferedImage fallbackIcon)
 	{
 		Duration timeout = Duration.ofMinutes(config.infoBoxTimeout());
 		lastRolled.values().removeIf(at -> at.isBefore(now.minus(timeout)));
-		List<String> shown = choose(lastRolled, now, timeout, config.infoBoxLimit(), item ->
-		{
-			ItemProgress p = tracker.getProgress().get(item);
-			return p != null && p.rolls > 0 && !(config.hideOwned() && tracker.isOwned(item));
-		}, item -> tracker.progressFor(item).chanceToHaveByNow());
+		List<String> shown = next(new ArrayList<>(boxes.keySet()), lastRolled, rolledNow, sameActivity,
+			config.infoBoxLimit(), now, timeout, item ->
+			{
+				ItemProgress p = tracker.getProgress().get(item);
+				return p != null && p.rolls > 0 && !(config.hideOwned() && tracker.isOwned(item));
+			}, item -> tracker.progressFor(item).chanceToHaveByNow());
 
 		Set<String> keep = new HashSet<>(shown);
 		boxes.entrySet().removeIf(e ->
@@ -118,6 +173,10 @@ class InfoBoxes
 			}
 			return false;
 		});
+		if (boxes.isEmpty())
+		{
+			activitySources.clear();
+		}
 		for (String item : shown)
 		{
 			DrynessInfoBox box = boxes.get(item);
