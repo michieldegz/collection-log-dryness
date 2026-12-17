@@ -46,7 +46,7 @@ public interface SkillingDrynessConfig extends Config
 	@ConfigItem(
 		keyName = "infoBoxTimeout",
 		name = "Info box timeout",
-		description = "Hide the info boxes after this many minutes without a roll",
+		description = "An item's info box goes this many minutes after its last roll",
 		position = 3,
 		section = infoBoxSection
 	)
@@ -122,7 +122,7 @@ public interface SkillingDrynessConfig extends Config
 	@ConfigItem(
 		keyName = "infoBoxLimit",
 		name = "Max info boxes",
-		description = "Info boxes show the items your current kill or action rolls for, driest first; at most this many",
+		description = "Info boxes show the items you rolled for most recently, at most this many, driest first",
 		position = 2,
 		section = infoBoxSection
 	)

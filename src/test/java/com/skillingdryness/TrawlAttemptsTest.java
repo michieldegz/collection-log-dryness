@@ -132,17 +132,6 @@ public class TrawlAttemptsTest extends TestSupport
 	}
 
 	@Test
-	public void soupAttemptsKeepTheCatchsInfoBoxes()
-	{
-		// In-game 2026-12-17: only Soup's info box showed while trawling, the attempts (every 3 ticks) replaced the rest
-		java.util.List<String> shown = java.util.Arrays.asList("Heron", "Golden haddock", "Angler's paint");
-		java.util.List<String> soup = Collections.singletonList("Soup");
-		assertEquals(java.util.Arrays.asList("Heron", "Golden haddock", "Angler's paint", "Soup"),
-			InfoBoxes.candidates(soup, shown, true));
-		assertEquals("a new activity replaces them", soup, InfoBoxes.candidates(soup, shown, false));
-	}
-
-	@Test
 	public void soupRollsPerAttemptNotPerCatch() throws Exception
 	{
 		DrynessTracker t = tracker();

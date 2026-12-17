@@ -13,8 +13,6 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -362,7 +360,6 @@ public class SkillingDrynessPlugin extends Plugin
 
 	private NavigationButton navButton;
 	/** Item name -> its info box. Only items the current kill or action rolls for have one. */
-	private Instant lastRollAt;
 	private Map<Integer, Integer> lastInventory;
 	private final Map<Skill, Integer> lastXp = new EnumMap<>(Skill.class);
 	private final Set<Skill> xpGainedThisTick = EnumSet.noneOf(Skill.class);
@@ -643,7 +640,6 @@ public class SkillingDrynessPlugin extends Plugin
 	/** State that belongs to one login session and one account. */
 	private void clearSessionState()
 	{
-		lastRollAt = null;
 		lastInventory = null;
 		lastXp.clear();
 		xpGainedThisTick.clear();
@@ -1084,11 +1080,8 @@ public class SkillingDrynessPlugin extends Plugin
 			saveProgress();
 		}
 
-		Instant cutoff = Instant.now().minus(Duration.ofMinutes(config.infoBoxTimeout()));
-		if (!infoBoxes.isEmpty() && (lastRollAt == null || lastRollAt.isBefore(cutoff)))
-		{
-			infoBoxes.removeAll();
-		}
+		// Each item's box goes the timeout after its own last roll
+		infoBoxes.expire(tracker, this, this::itemId, navIcon());
 	}
 
 	@Subscribe
@@ -1189,8 +1182,8 @@ public class SkillingDrynessPlugin extends Plugin
 		essenceUsedThisTick = 0;
 		if (trawl.endTick(tick))
 		{
-			// Soup rolls per trawling attempt, not per catch; the catch's info boxes stay
-			onRolled(tracker.handleComputed(RunTracker.TRAWL_ATTEMPT, tick, levels), true);
+			// Soup rolls per trawling attempt, not per catch
+			onRolled(tracker.handleComputed(RunTracker.TRAWL_ATTEMPT, tick, levels));
 		}
 
 		for (DrynessTracker.PendingAction harvest : tracker.harvestsAwaitingEmpty())
@@ -1637,19 +1630,12 @@ public class SkillingDrynessPlugin extends Plugin
 
 	private void onRolled(List<SourceDefinition> rolled)
 	{
-		onRolled(rolled, false);
-	}
-
-	/** @param keepInfoBoxes a roll beside the current activity's (Soup per trawling attempt): add, don't replace */
-	private void onRolled(List<SourceDefinition> rolled, boolean keepInfoBoxes)
-	{
 		if (rolled.isEmpty())
 		{
 			return;
 		}
 		dirty = true;
-		lastRollAt = Instant.now();
-		infoBoxes.show(tracker.getEventItems(), keepInfoBoxes, tracker, this, this::itemId, navIcon());
+		infoBoxes.show(tracker.getEventItems(), tracker, this, this::itemId, navIcon());
 		for (SourceDefinition source : rolled)
 		{
 			if (config.autoExpand())
