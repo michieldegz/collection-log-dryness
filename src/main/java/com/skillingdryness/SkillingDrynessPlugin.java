@@ -1189,8 +1189,8 @@ public class SkillingDrynessPlugin extends Plugin
 		essenceUsedThisTick = 0;
 		if (trawl.endTick(tick))
 		{
-			// Soup rolls per trawling attempt, not per catch
-			onRolled(tracker.handleComputed(RunTracker.TRAWL_ATTEMPT, tick, levels));
+			// Soup rolls per trawling attempt, not per catch; the catch's info boxes stay
+			onRolled(tracker.handleComputed(RunTracker.TRAWL_ATTEMPT, tick, levels), true);
 		}
 
 		for (DrynessTracker.PendingAction harvest : tracker.harvestsAwaitingEmpty())
@@ -1637,13 +1637,19 @@ public class SkillingDrynessPlugin extends Plugin
 
 	private void onRolled(List<SourceDefinition> rolled)
 	{
+		onRolled(rolled, false);
+	}
+
+	/** @param keepInfoBoxes a roll beside the current activity's (Soup per trawling attempt): add, don't replace */
+	private void onRolled(List<SourceDefinition> rolled, boolean keepInfoBoxes)
+	{
 		if (rolled.isEmpty())
 		{
 			return;
 		}
 		dirty = true;
 		lastRollAt = Instant.now();
-		infoBoxes.show(tracker.getEventItems(), tracker, this, this::itemId, navIcon());
+		infoBoxes.show(tracker.getEventItems(), keepInfoBoxes, tracker, this, this::itemId, navIcon());
 		for (SourceDefinition source : rolled)
 		{
 			if (config.autoExpand())

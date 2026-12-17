@@ -47,10 +47,33 @@ class InfoBoxes
 	void show(List<String> items, DrynessTracker tracker, Plugin plugin, Function<String, Integer> itemId,
 		BufferedImage fallbackIcon)
 	{
+		show(items, false, tracker, plugin, itemId, fallbackIcon);
+	}
+
+	/** The items to consider: this roll's, plus those already shown when the roll belongs to the same activity. */
+	static List<String> candidates(List<String> items, java.util.Collection<String> shown, boolean keepOthers)
+	{
+		if (!keepOthers)
+		{
+			return items;
+		}
+		Set<String> all = new java.util.LinkedHashSet<>(shown);
+		all.addAll(items);
+		return new ArrayList<>(all);
+	}
+
+	/**
+	 * @param keepOthers add these items' boxes and keep those already shown: a roll that is part of the same activity,
+	 *                   e.g. Soup on every trawling attempt beside the catch's rare fish, paint and Heron
+	 */
+	void show(List<String> items, boolean keepOthers, DrynessTracker tracker, Plugin plugin,
+		Function<String, Integer> itemId, BufferedImage fallbackIcon)
+	{
 		if (!config.showInfoBox() || items.isEmpty())
 		{
 			return;
 		}
+		items = candidates(items, boxes.keySet(), keepOthers);
 		List<String> shown = new ArrayList<>();
 		for (String item : items)
 		{
