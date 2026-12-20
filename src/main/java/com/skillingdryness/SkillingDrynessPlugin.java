@@ -1180,7 +1180,7 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		xpGainedThisTick.clear();
 		essenceUsedThisTick = 0;
-		if (trawl.endTick(tick))
+		if (trawl.endTick(tick, config.trawlingNet()))
 		{
 			// Soup rolls per trawling attempt, not per catch
 			onRolled(tracker.handleComputed(RunTracker.TRAWL_ATTEMPT, tick, levels));

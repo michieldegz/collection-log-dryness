@@ -11,58 +11,88 @@ import org.junit.Test;
 /** Soup per trawling attempt: the player's own attempts picked out of the Sailing XP drops. */
 public class TrawlAttemptsTest extends TestSupport
 {
-	@Test
-	public void sailingXpDropsSeenInGame()
+	private static void counts(TrawlNet net, int... drops)
 	{
-		// In-game 2026-12-16 (Trawling Tracker's drop log): 11 a crewmate alone, 7 or 8 the player, 19 the player and
-		// a crewmate, 29 the player and two crewmates
-		assertFalse(TrawlAttempts.hasOwnAttempt(11));
-		assertFalse(TrawlAttempts.hasOwnAttempt(10));
-		assertTrue(TrawlAttempts.hasOwnAttempt(7));
-		assertTrue(TrawlAttempts.hasOwnAttempt(8));
-		assertTrue(TrawlAttempts.hasOwnAttempt(19));
-		assertTrue(TrawlAttempts.hasOwnAttempt(29));
+		for (int xp : drops)
+		{
+			assertTrue(net + " " + xp, TrawlAttempts.hasOwnAttempt(xp, net));
+		}
+	}
+
+	private static void doesNotCount(TrawlNet net, int... drops)
+	{
+		for (int xp : drops)
+		{
+			assertFalse(net + " " + xp, TrawlAttempts.hasOwnAttempt(xp, net));
+		}
 	}
 
 	@Test
-	public void otherNetsAndCrewSizes()
+	public void hempSeenInGame()
 	{
-		// 15 at the right depth with a better net (15.3 with Horizon's Lure), alone or with crewmates
-		assertTrue(TrawlAttempts.hasOwnAttempt(15));
-		assertTrue(TrawlAttempts.hasOwnAttempt(16));
-		assertTrue(TrawlAttempts.hasOwnAttempt(18));
-		assertTrue(TrawlAttempts.hasOwnAttempt(26));
-		// Crewmates only: two or three on one tick
-		assertFalse(TrawlAttempts.hasOwnAttempt(21));
-		assertFalse(TrawlAttempts.hasOwnAttempt(22));
-		assertFalse(TrawlAttempts.hasOwnAttempt(32));
-		// The player and three crewmates
-		assertTrue(TrawlAttempts.hasOwnAttempt(39));
+		// In-game 2026-12-20, hemp net, crewmate Jolly Jim (Deckhandiness 4) taken off the other net: 11 the player
+		// alone, 7 or 8 the crewmate alone (7.7), 18 or 19 both (18.7)
+		counts(TrawlNet.HEMP, 11, 18, 19);
+		// The wrong depth: the player's 5.5 (5 or 6), 5.5 + 3.8 = 9.3
+		counts(TrawlNet.HEMP, 5, 6, 9);
+		// The crewmate alone (7.7, 3.8 at the wrong depth); two crewmates never on a sloop's two nets with the player
+		doesNotCount(TrawlNet.HEMP, 7, 8, 3, 4, 29);
+	}
+
+	@Test
+	public void cotton()
+	{
+		// 15 the player; 7.5 at the wrong depth; 15 + 10.5 = 25.5; 7.5 + 10.5 = 18 arrives whole
+		counts(TrawlNet.COTTON, 15, 7, 8, 25, 26, 18);
+		// 18 is whole, so never 19; 10.5 and 5.2 are the crewmate alone
+		doesNotCount(TrawlNet.COTTON, 19, 10, 11, 5);
+	}
+
+	@Test
+	public void sizesThatClashWithACrewmateAloneDontCount()
+	{
+		// Linen: the player's 7.5 + 3.1 at the wrong depth = 7.6, but a crewmate's 6.3 also arrives as 7
+		doesNotCount(TrawlNet.LINEN, 7);
+		// Rope: the player's 3.5 at the wrong depth, but a crewmate's 4.9 also arrives as 4
+		doesNotCount(TrawlNet.ROPE, 4);
+	}
+
+	@Test
+	public void netSizesInTenths()
+	{
+		assertEquals(110, TrawlNet.HEMP.playerTenths(true));
+		assertEquals(55, TrawlNet.HEMP.playerTenths(false));
+		assertEquals(77, TrawlNet.HEMP.crewTenths(true));
+		assertEquals(38, TrawlNet.HEMP.crewTenths(false));
+		// The wiki's cotton crewmate at Deckhandiness 4: 10.5, 5.2 at the wrong depth
+		assertEquals(105, TrawlNet.COTTON.crewTenths(true));
+		assertEquals(52, TrawlNet.COTTON.crewTenths(false));
 	}
 
 	@Test
 	public void onlyWhileTrawlingAndNotWithASailTrim()
 	{
 		TrawlAttempts trawl = new TrawlAttempts();
-		trawl.onSailingXp(8);
-		assertFalse("no catch yet: not trawling", trawl.endTick(10));
+		trawl.onSailingXp(11);
+		assertFalse("no catch yet: not trawling", trawl.endTick(10, TrawlNet.HEMP));
 
 		assertTrue(TrawlAttempts.CATCH.matcher("You catch three haddock!").find());
 		assertTrue(TrawlAttempts.CATCH.matcher("Jolly Jim catches a golden haddock!").find());
 		assertFalse(TrawlAttempts.CATCH.matcher("You catch a shark.").find());
 		trawl.onCatch(20);
-		trawl.onSailingXp(7);
-		assertTrue(trawl.endTick(21));
 		trawl.onSailingXp(11);
-		assertFalse("a crewmate's attempt", trawl.endTick(22));
+		assertTrue(trawl.endTick(21, TrawlNet.HEMP));
+		trawl.onSailingXp(8);
+		assertFalse("a crewmate's attempt", trawl.endTick(22, TrawlNet.HEMP));
 		trawl.onSailingXp(4);
 		trawl.onSailingXp(15);
-		assertTrue("one tick's drops add up: 4 + 15 is the player and a crewmate", trawl.endTick(23));
-		trawl.onSailingXp(8);
+		assertTrue("one tick's drops add up: 4 + 15 is the player and a crewmate", trawl.endTick(23, TrawlNet.HEMP));
+		trawl.onSailingXp(11);
 		trawl.onOtherSailingXp();
-		assertFalse("a sail trim's XP on the same tick", trawl.endTick(24));
-		trawl.onSailingXp(8);
-		assertFalse("a minute after the last catch: sailing on", trawl.endTick(20 + TrawlAttempts.WINDOW_TICKS + 1));
+		assertFalse("a sail trim's XP on the same tick", trawl.endTick(24, TrawlNet.HEMP));
+		trawl.onSailingXp(11);
+		assertFalse("a minute after the last catch: sailing on",
+			trawl.endTick(20 + TrawlAttempts.WINDOW_TICKS + 1, TrawlNet.HEMP));
 	}
 
 	@Test
@@ -86,12 +116,12 @@ public class TrawlAttemptsTest extends TestSupport
 	@Test
 	public void crewXpMessageTickIsNotAnAttempt()
 	{
-		// In-game: a 7 came with "You gain some experience by watching your crew work."
+		// In-game: a drop came with "You gain some experience by watching your crew work."
 		TrawlAttempts trawl = new TrawlAttempts();
 		trawl.onCatch(1);
-		trawl.onSailingXp(7);
+		trawl.onSailingXp(11);
 		trawl.onOtherSailingXp();
-		assertFalse(trawl.endTick(2));
+		assertFalse(trawl.endTick(2, TrawlNet.HEMP));
 	}
 
 	@Test

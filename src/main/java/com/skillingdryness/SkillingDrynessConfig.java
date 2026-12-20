@@ -31,6 +31,23 @@ public interface SkillingDrynessConfig extends Config
 		+ "Runs while the plugin is on use what happened in them.", position = 4, closedByDefault = true)
 	String importSection = "importRuns";
 
+	@ConfigSection(name = "Deep sea trawling", description = "Telling your own trawling attempts (which roll Soup) "
+		+ "from your crewmates' by their Sailing XP", position = 5)
+	String trawlingSection = "trawling";
+
+	@ConfigItem(
+		keyName = "trawlingNet",
+		name = "Your trawling net",
+		description = "The net you trawl with: it sets the Sailing XP of your own attempts, which roll Soup, and "
+			+ "your crewmates'",
+		position = 1,
+		section = trawlingSection
+	)
+	default TrawlNet trawlingNet()
+	{
+		return TrawlNet.HEMP;
+	}
+
 	@ConfigItem(
 		keyName = "showInfoBox",
 		name = "Show info boxes",
