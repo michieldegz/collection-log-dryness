@@ -292,6 +292,17 @@ public class SkillingDrynessPlugin extends Plugin
 	private boolean catchUpPending;
 	private final RunTracker runTracker = new RunTracker();
 	private final TrawlAttempts trawl = new TrawlAttempts();
+	/** The port task slots and each slot's bounty items collected (game order: slot 0 to 4). */
+	private static final int[] PORT_TASK_SLOT_IDS = {VarbitID.PORT_TASK_SLOT_0_ID, VarbitID.PORT_TASK_SLOT_1_ID,
+		VarbitID.PORT_TASK_SLOT_2_ID, VarbitID.PORT_TASK_SLOT_3_ID, VarbitID.PORT_TASK_SLOT_4_ID};
+	private static final int[] BOUNTY_ITEM_COUNTERS = {VarbitID.BOUNTY_TASK_ITEM_COUNTER_1,
+		VarbitID.BOUNTY_TASK_ITEM_COUNTER_2, VarbitID.BOUNTY_TASK_ITEM_COUNTER_3, VarbitID.BOUNTY_TASK_ITEM_COUNTER_4,
+		VarbitID.BOUNTY_TASK_ITEM_COUNTER_5};
+	private final PortTasks portTasks = new PortTasks();
+	/** Port task id -> the task from the game's table (null: not a task the table has). */
+	private final Map<Integer, PortTasks.Task> portTaskTable = new HashMap<>();
+	/** While a finished port task's message is rolled: the task's level (0 when not known). */
+	private int finishedPortTaskLevel;
 	/** Deep sea trawling shoals in view (their clickable objects) and their names, to tell mixed shoals apart. */
 	private final Map<GameObject, String> shoals = new HashMap<>();
 	/** The mixed shoal of the catch being handled, or null (a regular shoal). */
@@ -426,6 +437,18 @@ public class SkillingDrynessPlugin extends Plugin
 			// Several tasks can count ("Araxytes|Spiders")
 			String current = currentSlayerTask();
 			return current != null && java.util.Arrays.stream(task.split("\\|")).anyMatch(current::equalsIgnoreCase);
+		}
+
+		@Override
+		public boolean onBountyTask(String npc)
+		{
+			return portTasks.boosted(npc);
+		}
+
+		@Override
+		public int portTaskLevel()
+		{
+			return finishedPortTaskLevel;
 		}
 
 		@Override
@@ -654,6 +677,79 @@ public class SkillingDrynessPlugin extends Plugin
 		awakenedBoss = null;
 		pendingClueEvents.clear();
 		poppingEgg = -1;
+		portTasks.clear();
+	}
+
+	/** Each tick: the port tasks in the slots, for bounty boosts and the level of a task just finished. */
+	private void readPortTasks()
+	{
+		int tick = client.getTickCount();
+		PortTasks.Task[] tasks = new PortTasks.Task[PortTasks.SLOTS];
+		int[] collected = new int[PortTasks.SLOTS];
+		for (int i = 0; i < PortTasks.SLOTS; i++)
+		{
+			int id = client.getVarbitValue(PORT_TASK_SLOT_IDS[i]);
+			tasks[i] = id > 0 ? portTask(id) : null;
+			collected[i] = client.getVarbitValue(BOUNTY_ITEM_COUNTERS[i]);
+		}
+		portTasks.update(tick, tasks, collected);
+		PortTasks.Finished finished = portTasks.resolve(tick);
+		if (finished != null)
+		{
+			onPortTaskFinished(finished);
+		}
+	}
+
+	private void onPortTaskFinished(PortTasks.Finished finished)
+	{
+		finishedPortTaskLevel = finished.level;
+		try
+		{
+			onRolled(tracker.handleMessage(finished.message, client.getTickCount(), levels));
+		}
+		finally
+		{
+			finishedPortTaskLevel = 0;
+		}
+	}
+
+	private PortTasks.Task portTask(int id)
+	{
+		if (!portTaskTable.containsKey(id))
+		{
+			portTaskTable.put(id, readPortTask(id));
+		}
+		return portTaskTable.get(id);
+	}
+
+	/** A port task from the game's table: level, and for a bounty the monster and the items to collect. */
+	private PortTasks.Task readPortTask(int id)
+	{
+		try
+		{
+			List<Integer> rows = client.getDBRowsByValue(DBTableID.PortTask.ID, DBTableID.PortTask.COL_TASK_ID, 0, id);
+			if (rows.isEmpty())
+			{
+				return null;
+			}
+			int row = rows.get(0);
+			Integer level = dbInt(row, DBTableID.PortTask.COL_LEVEL_REQUIRED);
+			Integer npcId = dbInt(row, DBTableID.PortTask.COL_BOUNTY_TARGET_ALIVE);
+			Integer required = dbInt(row, DBTableID.PortTask.COL_BOUNTY_OBJECT_AMOUNT);
+			String target = npcId == null || npcId < 0 ? null : client.getNpcDefinition(npcId).getName();
+			return new PortTasks.Task(id, level == null ? 0 : level, target, required == null ? 0 : required);
+		}
+		catch (RuntimeException e)
+		{
+			log.debug("Unable to read port task {}", id, e);
+			return null;
+		}
+	}
+
+	private Integer dbInt(int row, int column)
+	{
+		Object[] field = client.getDBTableField(row, column, 0);
+		return field == null || field.length == 0 || !(field[0] instanceof Integer) ? null : (Integer) field[0];
 	}
 
 	/** Item name -> item id, for icons (generated from the wiki). */
@@ -926,6 +1022,11 @@ public class SkillingDrynessPlugin extends Plugin
 		if (event.getGameState() == GameState.LOGIN_SCREEN || event.getGameState() == GameState.HOPPING)
 		{
 			shoals.clear();
+			PortTasks.Finished finished = portTasks.flush();
+			if (finished != null && tracker != null)
+			{
+				onPortTaskFinished(finished);
+			}
 			// Kills still waiting to see if loot follows won't get any now
 			flushPendingDeaths();
 			saveProgress();
@@ -1053,6 +1154,10 @@ public class SkillingDrynessPlugin extends Plugin
 				runTracker.onFracturedStart();
 			}
 			inFractured = inRaid;
+		}
+		if (tracksThisWorld() && client.getGameState() == GameState.LOGGED_IN)
+		{
+			readPortTasks();
 		}
 		logReader.onTick();
 		processXpDrops();
@@ -1353,6 +1458,17 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			// A pet you already have: the log gets no new item
 			drops.onPetMessage(tick, message.contains("would have been followed"));
+			return;
+		}
+
+		if (PortTasks.FINISHED.matcher(message).find())
+		{
+			// Rolled once the finished task has left its slot, which gives the task's level
+			PortTasks.Finished earlier = portTasks.onFinished(message, tick);
+			if (earlier != null)
+			{
+				onPortTaskFinished(earlier);
+			}
 			return;
 		}
 

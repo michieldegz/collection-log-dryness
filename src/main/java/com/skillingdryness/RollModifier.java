@@ -69,6 +69,65 @@ enum RollModifier
 			}
 		},
 
+	/** On a Sailing bounty task for the monster: the boosted rates replace the others. */
+	BOUNTY_TASK
+		{
+			@Override
+			boolean appliesTo(TriggerDefinition d)
+			{
+				return d.bountyRolls != null && d.npc != null;
+			}
+
+			@Override
+			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
+				DrynessTracker.Levels levels, Predicate<String> owned)
+			{
+				if (!levels.onBountyTask(d.npc))
+				{
+					return rolls;
+				}
+				Map<String, RollDefinition> boosted = new LinkedHashMap<>(rolls);
+				for (Map.Entry<String, RollDefinition> e : d.bountyRolls.entrySet())
+				{
+					if (boosted.containsKey(e.getKey()))
+					{
+						boosted.put(e.getKey(), e.getValue());
+					}
+				}
+				return boosted;
+			}
+		},
+
+	/** A finished port task of a known level: the rate for that level instead of the assumed one. */
+	PORT_TASK_LEVEL
+		{
+			@Override
+			boolean appliesTo(TriggerDefinition d)
+			{
+				return d.portTaskLevelRolls != null;
+			}
+
+			@Override
+			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
+				DrynessTracker.Levels levels, Predicate<String> owned)
+			{
+				int level = levels.portTaskLevel();
+				if (level <= 0)
+				{
+					return rolls;
+				}
+				Map<String, RollDefinition> scaled = new LinkedHashMap<>(rolls);
+				for (Map.Entry<String, TriggerDefinition.LevelRange> e : d.portTaskLevelRolls.entrySet())
+				{
+					if (scaled.containsKey(e.getKey()))
+					{
+						scaled.put(e.getKey(), oneIn(portTaskOneIn(e.getValue(), level)));
+					}
+				}
+				return scaled;
+			}
+		},
+
 	/** Rates that change once the player owns an item (the Unsired after the Abyssal orphan). */
 	OWNED_ROLLS
 		{
@@ -539,6 +598,13 @@ enum RollModifier
 			}
 		}
 		return 0;
+	}
+
+	/** 1 in this for a task of this level: straight from the level-1 rate to the level-99 one (wiki Soup). */
+	static double portTaskOneIn(TriggerDefinition.LevelRange range, int level)
+	{
+		int l = Math.max(1, Math.min(99, level));
+		return range.atLevel1 - (range.atLevel1 - range.atLevel99) / 98 * (l - 1);
 	}
 
 	private static RollDefinition oneIn(double n)

@@ -193,4 +193,19 @@ public class TriggerDefinition
 	 * {@link #rolls} hold the rate per item (the hidden roll's rate divided by n).
 	 */
 	public Map<String, Integer> hitsPerDrop;
+	/**
+	 * Sailing bounty tasks: the rates while on a bounty task for this monster, until the task's items are collected
+	 * (wiki Bounty tasks, and each monster's "increased while on a ... bounty task"). They replace {@link #rolls}.
+	 */
+	public Map<String, RollDefinition> bountyRolls;
+	/**
+	 * Rates that scale with the finished port task's level (wiki Soup: 1 in 6000 - 2850/98 x (level - 1)): item ->
+	 * the rate at level 1 and at level 99. {@link #rolls} hold the rate assumed when the level isn't known.
+	 */
+	public Map<String, LevelRange> portTaskLevelRolls;
+	public static final class LevelRange
+	{
+		public double atLevel1;
+		public double atLevel99;
+	}
 }

@@ -19,6 +19,20 @@ abstract class TestSupport
 		boolean skulled;
 		boolean ring;
 		int team = 1;
+		String bounty;
+		int portTaskLevel;
+
+		@Override
+		public boolean onBountyTask(String npc)
+		{
+			return npc.equalsIgnoreCase(bounty);
+		}
+
+		@Override
+		public int portTaskLevel()
+		{
+			return portTaskLevel;
+		}
 
 		@Override
 		public int teamSize(String npc)

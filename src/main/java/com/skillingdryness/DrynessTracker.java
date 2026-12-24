@@ -108,6 +108,18 @@ public class DrynessTracker
 			return false;
 		}
 
+		/** Whether kills of this monster ("Orca") get a Sailing bounty task's boosted rates right now. */
+		default boolean onBountyTask(String npc)
+		{
+			return false;
+		}
+
+		/** The level of the port task just finished, or 0 when not known. */
+		default int portTaskLevel()
+		{
+			return 0;
+		}
+
 		/** Chance per item for a computed model (e.g. "barrows"), from the current run; null or empty if unknown. */
 		default Map<String, Double> computedChances(String model)
 		{
