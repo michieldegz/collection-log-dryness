@@ -70,6 +70,10 @@ final class PortTasks
 	}
 
 	private final Task[] slots = new Task[SLOTS];
+	/** The slot's task has collected all its items once: no more boost for it. */
+	private final boolean[] met = new boolean[SLOTS];
+	/** The slot's task has been seen with items still to collect. */
+	private final boolean[] seenRemaining = new boolean[SLOTS];
 	private Set<String> boostedNow = new HashSet<>();
 	private Set<String> boostedBefore = new HashSet<>();
 	private final List<Cleared> cleared = new ArrayList<>();
@@ -77,9 +81,13 @@ final class PortTasks
 	private int pendingTick;
 
 	/**
-	 * Each tick: the task in each slot (null if empty or unknown) and each slot's bounty items collected so far.
+	 * Each tick: the task in each slot (null if empty or unknown) and each slot's bounty items still to collect (the
+	 * game's counter counts down, as the port-tasks hub plugin reads it: collected = required - counter).
+	 * <p>
+	 * The boost ends for good once a task's count first reaches 0: items lost or destroyed afterwards don't bring it
+	 * back (wiki Bounty tasks, from the developers).
 	 */
-	void update(int tick, Task[] tasks, int[] collected)
+	void update(int tick, Task[] tasks, int[] remaining)
 	{
 		Set<String> boosted = new HashSet<>();
 		for (int i = 0; i < SLOTS; i++)
@@ -88,9 +96,24 @@ final class PortTasks
 			if (slots[i] != null && (now == null || now.id != slots[i].id))
 			{
 				cleared.add(new Cleared(slots[i], tick));
+				met[i] = false;
+				seenRemaining[i] = false;
 			}
 			slots[i] = now;
-			if (now != null && now.target != null && collected[i] < now.required)
+			if (now == null || now.target == null)
+			{
+				continue;
+			}
+			if (remaining[i] > 0)
+			{
+				seenRemaining[i] = true;
+			}
+			else if (seenRemaining[i])
+			{
+				// Counted down to 0 while watched: the task's items are in
+				met[i] = true;
+			}
+			if (remaining[i] > 0 && !met[i])
 			{
 				boosted.add(now.target.toLowerCase(Locale.ROOT));
 			}
@@ -172,6 +195,8 @@ final class PortTasks
 	void clear()
 	{
 		java.util.Arrays.fill(slots, null);
+		java.util.Arrays.fill(met, false);
+		java.util.Arrays.fill(seenRemaining, false);
 		boostedNow = new HashSet<>();
 		boostedBefore = new HashSet<>();
 		cleared.clear();

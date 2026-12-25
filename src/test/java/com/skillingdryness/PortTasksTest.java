@@ -29,19 +29,38 @@ public class PortTasksTest extends TestSupport
 	@Test
 	public void boostedUntilTheTasksItemsAreCollected()
 	{
+		// The game's counter is the items still to collect (5 for a fresh ink sac task)
 		PortTasks p = new PortTasks();
-		p.update(1, slots(COURIER, VEILED), counts(0, 0));
+		p.update(1, slots(COURIER, VEILED), counts(0, 5));
 		assertTrue(p.boosted("Veiled kraken"));
 		assertTrue("names as the loot event gives them", p.boosted("veiled kraken"));
 		assertFalse(p.boosted("Orca"));
-		p.update(2, slots(COURIER, VEILED), counts(0, 5));
+		p.update(2, slots(COURIER, VEILED), counts(0, 1));
+		assertTrue(p.boosted("Veiled kraken"));
+		p.update(3, slots(COURIER, VEILED), counts(0, 0));
 		// wiki Bounty tasks: "up until the task's required item count is met for the first time"; the kill that got
 		// the last item still had the boost when its loot comes a tick later
 		assertTrue(p.boosted("Veiled kraken"));
-		p.update(3, slots(COURIER, VEILED), counts(0, 5));
+		p.update(4, slots(COURIER, VEILED), counts(0, 0));
 		assertFalse(p.boosted("Veiled kraken"));
-		p.update(4, slots(COURIER), counts(0, 0));
+		// Items destroyed: the counter may go up again, but the boost doesn't come back
+		p.update(5, slots(COURIER, VEILED), counts(0, 2));
+		p.update(6, slots(COURIER, VEILED), counts(0, 2));
 		assertFalse(p.boosted("Veiled kraken"));
+		// A new task for the same monster boosts again
+		p.update(7, slots(COURIER), counts());
+		p.update(8, slots(COURIER, new PortTasks.Task(605, 80, "Veiled kraken", 5)), counts(0, 5));
+		assertTrue(p.boosted("Veiled kraken"));
+	}
+
+	@Test
+	public void aCountNeverSeenAboveZeroIsntTakenAsDone()
+	{
+		// The counter may still read 0 on the tick the task arrives in its slot
+		PortTasks p = new PortTasks();
+		p.update(1, slots(VEILED), counts(0));
+		p.update(2, slots(VEILED), counts(5));
+		assertTrue(p.boosted("Veiled kraken"));
 	}
 
 	@Test

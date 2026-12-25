@@ -292,7 +292,7 @@ public class SkillingDrynessPlugin extends Plugin
 	private boolean catchUpPending;
 	private final RunTracker runTracker = new RunTracker();
 	private final TrawlAttempts trawl = new TrawlAttempts();
-	/** The port task slots and each slot's bounty items collected (game order: slot 0 to 4). */
+	/** The port task slots and each slot's bounty items still to collect (game order: slot 0 to 4). */
 	private static final int[] PORT_TASK_SLOT_IDS = {VarbitID.PORT_TASK_SLOT_0_ID, VarbitID.PORT_TASK_SLOT_1_ID,
 		VarbitID.PORT_TASK_SLOT_2_ID, VarbitID.PORT_TASK_SLOT_3_ID, VarbitID.PORT_TASK_SLOT_4_ID};
 	private static final int[] BOUNTY_ITEM_COUNTERS = {VarbitID.BOUNTY_TASK_ITEM_COUNTER_1,
@@ -685,14 +685,14 @@ public class SkillingDrynessPlugin extends Plugin
 	{
 		int tick = client.getTickCount();
 		PortTasks.Task[] tasks = new PortTasks.Task[PortTasks.SLOTS];
-		int[] collected = new int[PortTasks.SLOTS];
+		int[] remaining = new int[PortTasks.SLOTS];
 		for (int i = 0; i < PortTasks.SLOTS; i++)
 		{
 			int id = client.getVarbitValue(PORT_TASK_SLOT_IDS[i]);
 			tasks[i] = id > 0 ? portTask(id) : null;
-			collected[i] = client.getVarbitValue(BOUNTY_ITEM_COUNTERS[i]);
+			remaining[i] = client.getVarbitValue(BOUNTY_ITEM_COUNTERS[i]);
 		}
-		portTasks.update(tick, tasks, collected);
+		portTasks.update(tick, tasks, remaining);
 		PortTasks.Finished finished = portTasks.resolve(tick);
 		if (finished != null)
 		{
