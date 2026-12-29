@@ -95,6 +95,11 @@ public class TriggerDefinition
 	{
 		public java.util.List<Integer> varbits;
 		public java.util.Map<String, java.util.List<Double>> oneIn;
+		/**
+		 * When given, the varbits are tiers in order and the highest one with this value picks the rate (Combat
+		 * Achievements: 2 is a claimed reward tier), instead of how many are set.
+		 */
+		public Integer tierValue;
 	}
 	/** 1 in this many per player in the team (Little Nightmare), capped by contributionMaxOneIn */
 	public java.util.Map<String, Double> teamSizeOneIn;

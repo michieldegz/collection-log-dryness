@@ -463,4 +463,20 @@ public class RollModifierTest extends TestSupport
 		assertEquals(380, oneIn(t, "Dark totem base", "Dagannoth (Catacombs of Kourend)"), 0.01);
 		assertEquals(253, oneIn(t, "Ancient shard", "Dagannoth (Catacombs of Kourend)"), 1);
 	}
+
+	@Test
+	public void combatAchievementRewardsRaiseTheEcumenicalKey() throws Exception
+	{
+		// wiki Ecumenical key: 1/60; 1/55, 1/50, 1/45, 1/40 with the hard to grandmaster rewards. Status 2 is claimed
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		String imp = "Imp (Wilderness God Wars Dungeon)";
+		levels.varbits.put(net.runelite.api.gameval.VarbitID.CA_TIER_STATUS_HARD, 1);
+		t.handleNpcKill("Imp", 1, 12190, levels);
+		assertEquals("completed but not claimed", 60, oneIn(t, "Ecumenical key", imp), 1e-6);
+		DrynessTracker t2 = tracker();
+		levels.varbits.put(net.runelite.api.gameval.VarbitID.CA_TIER_STATUS_ELITE, 2);
+		t2.handleNpcKill("Imp", 1, 12190, levels);
+		assertEquals("the highest claimed tier", 50, oneIn(t2, "Ecumenical key", imp), 1e-6);
+	}
 }

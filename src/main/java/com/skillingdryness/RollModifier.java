@@ -209,7 +209,7 @@ enum RollModifier
 			}
 		},
 
-	/** A rate chosen by how many of the listed varbits are set (e.g. Atlatl darts by Hunter Rumour tier). */
+	/** A rate chosen by how many of the listed varbits are set (Atlatl darts by Moons defeated), or by the highest tier. */
 	VARBIT_COUNT
 		{
 			@Override
@@ -224,9 +224,20 @@ enum RollModifier
 				DrynessTracker.Levels levels, Predicate<String> owned)
 			{
 				int set = 0;
+				int position = 0;
+				Integer tierValue = d.varbitCountRolls.tierValue;
 				for (Integer v : d.varbitCountRolls.varbits)
 				{
-					if (v != null && levels.varbit(v) != 0)
+					position++;
+					if (v == null)
+					{
+						continue;
+					}
+					if (tierValue != null && levels.varbit(v) == tierValue)
+					{
+						set = position;
+					}
+					else if (tierValue == null && levels.varbit(v) != 0)
 					{
 						set++;
 					}
