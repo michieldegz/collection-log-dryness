@@ -399,4 +399,16 @@ public class RealDataSourcesTest extends TestSupport
 		t.handleNpcKill("Hill Giant", 20, 12345, levels);
 		assertEquals(1, t.progressFor("Giant champion scroll").rolls);
 	}
+
+	@Test
+	public void bountyCratesRollTheAncientArtefacts() throws Exception
+	{
+		// wiki Bounty crate (tier 1) to (tier 9): the same artefact rates on each
+		DrynessTracker t = tracker();
+		t.handleLoot("Bounty crate (tier 1)", 1, 1, new TestLevels());
+		t.handleLoot("Bounty crate (tier 9)", 1, 2, new TestLevels());
+		assertEquals(25, oneIn(t, "Ancient emblem", "Bounty crate (tier 1)"), 1e-6);
+		assertEquals(500, oneIn(t, "Ancient relic", "Bounty crate (tier 9)"), 1e-6);
+		assertEquals(2, t.progressFor("Ancient relic").rolls);
+	}
 }
