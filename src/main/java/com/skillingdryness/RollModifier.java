@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import net.runelite.api.gameval.VarbitID;
 
 /**
  * The steps that turn a trigger's rates into the rates of one roll right now, applied in declaration order by
@@ -98,13 +99,68 @@ enum RollModifier
 			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
 				DrynessTracker.Levels levels, Predicate<String> owned)
 			{
-				if (!levels.onSlayerTask(d.slayerTask))
+				if (!levels.onSlayerTask(d.slayerTask) || (d.exceptSlayerMaster != null
+					&& levels.varbit(VarbitID.SLAYER_MASTER) == d.exceptSlayerMaster))
 				{
 					return rolls;
 				}
 				Map<String, RollDefinition> onTask = new LinkedHashMap<>(rolls);
 				onTask.putAll(d.onTaskRolls);
 				return onTask;
+			}
+		},
+
+	/** A casket opened on Entrana: without weapons, armour and uniques the other rewards come up more. */
+	ENTRANA
+		{
+			@Override
+			boolean appliesTo(TriggerDefinition d)
+			{
+				return d.entranaFactor != null;
+			}
+
+			@Override
+			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
+				DrynessTracker.Levels levels, Predicate<String> owned)
+			{
+				if (!levels.onEntrana())
+				{
+					return rolls;
+				}
+				Map<String, Double> factors = new LinkedHashMap<>();
+				rolls.keySet().forEach(item -> factors.put(item, d.entranaFactor));
+				return scaled(rolls, factors);
+			}
+		},
+
+	/** A Slayer task from Mortimer with more superior uniques: their tables are hit that much more often. */
+	SUPERIOR_UNIQUES
+		{
+			@Override
+			boolean appliesTo(TriggerDefinition d)
+			{
+				return d.superiorUniques != null;
+			}
+
+			@Override
+			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
+				DrynessTracker.Levels levels, Predicate<String> owned)
+			{
+				if (levels.varbit(VarbitID.SLAYER_MODIFIER_ID) != SUPERIOR_CHANCE_MODIFIER)
+				{
+					return rolls;
+				}
+				double bonus = levels.varbit(VarbitID.SLAYER_MODIFIER_VALUE) / 100.0;
+				Map<String, RollDefinition> boosted = new LinkedHashMap<>(rolls);
+				for (Map.Entry<String, Double> e : d.superiorUniques.entrySet())
+				{
+					RollDefinition r = rolls.get(e.getKey());
+					if (r != null && r.oneIn != null)
+					{
+						boosted.put(e.getKey(), oneIn(1 / (1 / r.oneIn + bonus / e.getValue())));
+					}
+				}
+				return boosted;
 			}
 		},
 
@@ -216,7 +272,7 @@ enum RollModifier
 			}
 		},
 
-	/** A rate chosen by how many of the listed varbits are set (e.g. Atlatl darts by Hunter Rumour tier). */
+	/** A rate chosen by how many of the listed varbits are set (Atlatl darts by Moons defeated), or by the highest tier. */
 	VARBIT_COUNT
 		{
 			@Override
@@ -231,9 +287,20 @@ enum RollModifier
 				DrynessTracker.Levels levels, Predicate<String> owned)
 			{
 				int set = 0;
+				int position = 0;
+				Integer tierValue = d.varbitCountRolls.tierValue;
 				for (Integer v : d.varbitCountRolls.varbits)
 				{
-					if (v != null && levels.varbit(v) != 0)
+					position++;
+					if (v == null)
+					{
+						continue;
+					}
+					if (tierValue != null && levels.varbit(v) == tierValue)
+					{
+						set = position;
+					}
+					else if (tierValue == null && levels.varbit(v) != 0)
 					{
 						set++;
 					}
@@ -329,16 +396,25 @@ enum RollModifier
 				{
 					return rolls;
 				}
-				Map<String, RollDefinition> skulled = new LinkedHashMap<>(rolls);
-				for (Map.Entry<String, Double> e : d.skulledFactor.entrySet())
-				{
-					RollDefinition r = rolls.get(e.getKey());
-					if (r != null && r.oneIn != null && e.getValue() > 0)
-					{
-						skulled.put(e.getKey(), oneIn(r.oneIn * e.getValue()));
-					}
-				}
-				return skulled;
+				return scaled(rolls, d.skulledFactor);
+			}
+		},
+
+	/** A level of the monster with its own rates (the level 146 Araxyte's boots are twice as common). */
+	COMBAT_LEVEL
+		{
+			@Override
+			boolean appliesTo(TriggerDefinition d)
+			{
+				return d.combatLevelFactor != null && d.npc != null;
+			}
+
+			@Override
+			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
+				DrynessTracker.Levels levels, Predicate<String> owned)
+			{
+				Map<String, Double> factors = d.combatLevelFactor.get(String.valueOf(levels.combatLevel()));
+				return factors == null ? rolls : scaled(rolls, factors);
 			}
 		},
 
@@ -443,6 +519,67 @@ enum RollModifier
 			}
 		},
 
+	/** The Nightmare with more than 5 players: a chance at a second roll of the unique tables. */
+	SECOND_ROLL
+		{
+			@Override
+			boolean appliesTo(TriggerDefinition d)
+			{
+				return d.secondRollAbove != null && d.contributionItems != null && d.npc != null;
+			}
+
+			@Override
+			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
+				DrynessTracker.Levels levels, Predicate<String> owned)
+			{
+				// wiki The Nightmare: "(partySize - 5)%, clamped between 0 and 75 percent"
+				double second = Math.min(levels.teamSize(d.npc) - d.secondRollAbove, 75) / 100.0;
+				if (second <= 0)
+				{
+					return rolls;
+				}
+				Map<String, RollDefinition> twice = new LinkedHashMap<>(rolls);
+				for (String item : d.contributionItems)
+				{
+					RollDefinition r = rolls.get(item);
+					if (r != null && r.oneIn != null && !Double.isInfinite(r.oneIn))
+					{
+						double p = 1 / r.oneIn;
+						twice.put(item, oneIn(1 / (1 - (1 - p) * (1 - second * p))));
+					}
+				}
+				return twice;
+			}
+		},
+
+	/** Yama in a duo: with a smaller share the unique and dossier rolls miss more often, so the later ones come up more. */
+	AFTER_CONTRIBUTION
+		{
+			@Override
+			boolean appliesTo(TriggerDefinition d)
+			{
+				return d.afterContribution != null && d.npc != null;
+			}
+
+			@Override
+			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
+				DrynessTracker.Levels levels, Predicate<String> owned)
+			{
+				double share = Math.max(0, Math.min(1, levels.contribution(d.npc)));
+				double factor = 1;
+				for (Double n : d.afterContribution.before)
+				{
+					factor *= (1 - 1 / n) / (1 - share / n);
+				}
+				Map<String, Double> factors = new LinkedHashMap<>();
+				for (String item : d.afterContribution.items)
+				{
+					factors.put(item, factor);
+				}
+				return factor == 1 ? rolls : scaled(rolls, factors);
+			}
+		},
+
 	/** Rates per player in the fight (1 in rate × team size), never rarer than {@code contributionMaxOneIn}. */
 	TEAM_SIZE
 		{
@@ -494,6 +631,8 @@ enum RollModifier
 
 	/** Wiki Vardorvis: "Roll 1/136 for the tradeable unique drop table (3/136 for awakened variant)". */
 	static final double AWAKENED_FACTOR = 3;
+	/** The game's slayer_modifiers table: id 4, shown as "+N% Superior unique chance" with N the value varbit. */
+	static final int SUPERIOR_CHANCE_MODIFIER = 4;
 
 	/** Whether the trigger has this step's fields at all. */
 	abstract boolean appliesTo(TriggerDefinition d);
@@ -644,6 +783,21 @@ enum RollModifier
 	{
 		int l = Math.max(1, Math.min(99, level));
 		return range.atLevel1 - (range.atLevel1 - range.atLevel99) / 98 * (l - 1);
+	}
+
+	/** The rolls with each listed item's 1-in-N multiplied by its factor. */
+	private static Map<String, RollDefinition> scaled(Map<String, RollDefinition> rolls, Map<String, Double> factors)
+	{
+		Map<String, RollDefinition> scaled = new LinkedHashMap<>(rolls);
+		for (Map.Entry<String, Double> e : factors.entrySet())
+		{
+			RollDefinition r = rolls.get(e.getKey());
+			if (r != null && r.oneIn != null && e.getValue() > 0)
+			{
+				scaled.put(e.getKey(), oneIn(r.oneIn * e.getValue()));
+			}
+		}
+		return scaled;
 	}
 
 	private static RollDefinition oneIn(double n)

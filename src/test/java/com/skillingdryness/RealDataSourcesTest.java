@@ -295,4 +295,120 @@ public class RealDataSourcesTest extends TestSupport
 		assertTrue(!SkillingDrynessPlugin.entranaCasketItem("Ranger boots"));
 		assertTrue(!SkillingDrynessPlugin.entranaCasketItem("Black pickaxe"));
 	}
+
+	@Test
+	public void newestAgilityCoursesRollTheSquirrel() throws Exception
+	{
+		// Game updates of 9 and 16 December 2026: base 7,650, 21,377 and 15,250; at level 80, 25 x 80 off
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		t.handleMessage("Your Colossal Wyrm Agility Course (Basic) lap count is: 12.", 1, levels);
+		t.handleMessage("Your Colossal Wyrm Agility Course (Advanced) lap count is: 1,234.", 2, levels);
+		t.handleMessage("Your Prison of R\u00e6un lap count is: 100.", 3, levels);
+		assertEquals(19377, oneIn(t, "Giant Squirrel", "Colossal Wyrm Basic"), 1e-6);
+		assertEquals(13250, oneIn(t, "Giant Squirrel", "Colossal Wyrm Advanced"), 1e-6);
+		assertEquals(5650, oneIn(t, "Giant Squirrel", "Prison of R\u00e6un"), 1e-6);
+		assertEquals(3, t.progressFor("Giant Squirrel").rolls);
+	}
+
+	@Test
+	public void oldColossalWyrmLapsAreNotFilledInAutomatically() throws Exception
+	{
+		// The rate was raised on 19 August 2026 from one that was never published
+		DrynessTracker t = tracker();
+		t.updateOwned("Giant Squirrel", false);
+		assertTrue(t.catchUp("Colossal Wyrm Agility Course (Advanced)", 1000, 0, new TestLevels()).isEmpty());
+		assertEquals(0, t.progressFor("Giant Squirrel").rolls);
+		DrynessTracker.ImportCandidate c = line(importOf(t, "Colossal Wyrm Agility Course (Advanced)", 1000),
+			"Giant Squirrel");
+		assertTrue("still offered in Import...", c != null && c.isTypicalRate());
+		assertEquals("the new course has had one rate", 1,
+			t.catchUp("Prison of R\u00e6un", 50, 0, new TestLevels()).size());
+	}
+
+	@Test
+	public void prisonOfRaeunChestRollsOnItsThievingXp() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		t.handleMenuClick("Open", "Chest", 63481, 1, levels);
+		assertEquals("only once it gave XP", 0, t.progressFor("Fremennik sail fabric").rolls);
+		t.handleXpDrop("THIEVING", 4, 0, 10916, levels);
+		assertEquals(36, oneIn(t, "Fremennik graceful ornament kit", "Prison of R\u00e6un chest"), 1e-6);
+		assertEquals(200, oneIn(t, "Fremennik sail fabric", "Prison of R\u00e6un chest"), 1e-6);
+		t.handleMenuClick("Open", "Chest", 12345, 10, levels);
+		t.handleXpDrop("THIEVING", 12, 0, 10916, levels);
+		assertEquals("another chest", 1, t.progressFor("Fremennik sail fabric").rolls);
+	}
+
+	@Test
+	public void petGamblesRollOnWhatTheNpcSays() throws Exception
+	{
+		// Wiki transcripts of TzHaar-Mej-Jal, TzHaar-Ket-Keh and Minimus; the dialogue event reads "Name|text"
+		DrynessTracker t = real();
+		TestLevels levels = new TestLevels();
+		String lost = "TzHaar-Mej-Jal|You not lucky. Maybe next time, JalYt.";
+		t.handleMessage(lost, 1, levels);
+		assertEquals("not a game message", 0, t.progressFor("TzRek-Jad").rolls);
+		t.handleMessage(lost, true, 2, levels);
+		t.handleMessage("TzHaar-Mej-Jal|You lucky. Better train him good else TzTok-Jad find you, JalYt.", true, 3, levels);
+		t.handleMessage("TzHaar-Mej-Jal|Wise choice, JalYt.", true, 4, levels);
+		assertEquals(2, t.progressFor("TzRek-Jad").rolls);
+		assertEquals(200, oneIn(t, "TzRek-Jad", "Fire cape gamble"), 1e-6);
+
+		t.handleMessage("TzHaar-Ket-Keh|No Jal-Nib-Rek for you.", true, 5, levels);
+		t.handleMessage("TzHaar-Ket-Keh|Luck be a TzHaar tonight. Jal-Nib-Rek is yours.", true, 6, levels);
+		assertEquals(2, t.progressFor("Jal-Nib-Rek").rolls);
+		assertEquals(100, oneIn(t, "Jal-Nib-Rek", "Infernal cape gamble"), 1e-6);
+
+		t.handleMessage("Minimus|He doesn't want to go with you. Sorry.", true, 7, levels);
+		t.handleMessage("Minimus|He seems to like you. Smol heredit is yours.", true, 8, levels);
+		assertEquals(2, t.progressFor("Smol Heredit").rolls);
+		assertEquals(200, oneIn(t, "Smol Heredit", "Dizana's quiver gamble"), 1e-6);
+
+		t.handleMessage("Friendly Forester|Well done, you've saved the fox from the poachers!", true, 9, levels);
+		assertEquals("game message triggers ignore dialogue", 0, t.progressFor("Fox whistle").rolls);
+	}
+
+	@Test
+	public void nechryarchRollsTheGreaterNechryaelTableWhereThoseAre() throws Exception
+	{
+		// wiki Nechryarch: Rune boots 1/116 or, in the Catacombs and the Wilderness Slayer Cave, 1/128, three rolls each
+		DrynessTracker t = tracker();
+		t.handleNpcKill("Nechryarch", 1, 13623, new TestLevels());
+		assertEquals(39, oneIn(t, "Rune boots", "Nechryarch"), 1e-6);
+		t.handleNpcKill("Nechryarch", 2, 6557, new TestLevels());
+		t.handleNpcKill("Nechryarch", 3, 13469, new TestLevels());
+		String greater = "Nechryarch (Catacombs, Wilderness Slayer Cave)";
+		assertEquals(43, oneIn(t, "Rune boots", greater), 1e-6);
+		assertEquals("one roll per kill", 3, t.progressFor("Rune boots").rolls);
+		assertEquals(77672.6, oneIn(t, "Dragon spear", greater), 1);
+		assertEquals(3, t.progressFor("Imbued heart").rolls);
+	}
+
+	@Test
+	public void championScrollsNeed32QuestPoints() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.questPoints = 31;
+		t.handleNpcKill("Hill Giant", 1, 12345, levels);
+		assertEquals(0, t.progressFor("Giant champion scroll").rolls);
+		assertEquals("the rest of the table still rolls", 1, t.progressFor("Giant key").rolls);
+		levels.questPoints = 32;
+		t.handleNpcKill("Hill Giant", 20, 12345, levels);
+		assertEquals(1, t.progressFor("Giant champion scroll").rolls);
+	}
+
+	@Test
+	public void bountyCratesRollTheAncientArtefacts() throws Exception
+	{
+		// wiki Bounty crate (tier 1) to (tier 9): the same artefact rates on each
+		DrynessTracker t = tracker();
+		t.handleLoot("Bounty crate (tier 1)", 1, 1, new TestLevels());
+		t.handleLoot("Bounty crate (tier 9)", 1, 2, new TestLevels());
+		assertEquals(25, oneIn(t, "Ancient emblem", "Bounty crate (tier 1)"), 1e-6);
+		assertEquals(500, oneIn(t, "Ancient relic", "Bounty crate (tier 9)"), 1e-6);
+		assertEquals(2, t.progressFor("Ancient relic").rolls);
+	}
 }

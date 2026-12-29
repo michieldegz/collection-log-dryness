@@ -621,6 +621,29 @@ final class RunRewards
 		return chances;
 	}
 
+	/**
+	 * wiki Zalcano: every kill has a 1/200 chance at the tool seed table (1/40 of it the onyx), given to one player,
+	 * likelier with more points; the shard is every player's own roll, "between 1/750 and 1/1500 depending on
+	 * contribution". Points are health damage + 2 x shield damage, for the shard at most 400 and 300 of each. The shard's
+	 * rate goes straight between the two, as the pet's did in Mod Lenny's example (550 of 1,000 points: 1/2,175).
+	 *
+	 * @param share the player's share of everyone's points
+	 */
+	static Map<String, Double> zalcano(double share, long healthDamage, long shieldDamage)
+	{
+		Map<String, Double> chances = new LinkedHashMap<>();
+		if (healthDamage + shieldDamage < 31)
+		{
+			// wiki: "31 combined damage to be eligible for uniques and pet"
+			return chances;
+		}
+		double points = Math.min(healthDamage, 400) + 2.0 * Math.min(shieldDamage, 300);
+		putIfPositive(chances, "Crystal tool seed", share * 39 / 8000);
+		putIfPositive(chances, "Uncut onyx", share / 8000);
+		chances.put("Zalcano shard", 1 / (1500 - 750 * points / 1000));
+		return chances;
+	}
+
 	// ---------------------------------------------------------------------------------------------------------
 
 	static double atLeastOnce(double p, int rolls)

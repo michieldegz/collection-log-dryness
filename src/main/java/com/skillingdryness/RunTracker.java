@@ -43,6 +43,7 @@ class RunTracker
 	static final String TFA = "tfa";
 	static final String BARRACUDA_TRIAL = "barracuda_trial";
 	static final String FOUNTAIN_OF_RUNE = "fountain_of_rune";
+	static final String ZALCANO = "zalcano";
 	/** One of the player's own deep sea trawling attempts, picked out of the Sailing XP drops ({@link TrawlAttempts}). */
 	static final String TRAWL_ATTEMPT = "trawl_attempt";
 	/** One cutting action on raw squid: 1 with a knife, 2 to 4 on one tick at a boat's chum facility. */
@@ -97,8 +98,11 @@ class RunTracker
 		CONTRIBUTION_FIGHTS.put("callisto", "callisto");
 		CONTRIBUTION_FIGHTS.put("vet'ion", "vet'ion");
 		CONTRIBUTION_FIGHTS.put("venenatis", "venenatis");
+		CONTRIBUTION_FIGHTS.put(ZALCANO, ZALCANO);
 	}
 
+	/** The player's damage to Zalcano's health and to her shield in this fight. */
+	private final long[] zalcanoDamage = new long[2];
 	/** Fight -> {own damage, all damage}. */
 	private final Map<String, long[]> fightDamage = new HashMap<>();
 	/** Fight -> tick its loot came; hits more than FIGHT_END_DELAY ticks later are a new fight. */
@@ -548,6 +552,16 @@ class RunTracker
 		}
 	}
 
+	/** A hit on Zalcano. Her drops go by points: damage to her health, and twice the damage to her shield (wiki). */
+	void onZalcanoHit(int amount, boolean shield, boolean mine, boolean others, int tick)
+	{
+		onHit(ZALCANO, shield ? 2 * amount : amount, mine, others, false, tick);
+		if (mine)
+		{
+			zalcanoDamage[shield ? 1 : 0] += amount;
+		}
+	}
+
 	/** The player's share of the damage of the fight with this boss; 1 if no hits were seen. */
 	double contribution(String npcName)
 	{
@@ -596,6 +610,7 @@ class RunTracker
 	private void clearFights()
 	{
 		fightDamage.clear();
+		Arrays.fill(zalcanoDamage, 0);
 		fightEnded.clear();
 		fightTeam.clear();
 		fightStart.clear();
@@ -605,6 +620,10 @@ class RunTracker
 	private void clearFight(String fight)
 	{
 		fightDamage.remove(fight);
+		if (ZALCANO.equals(fight))
+		{
+			Arrays.fill(zalcanoDamage, 0);
+		}
 		fightEnded.remove(fight);
 		fightTeam.remove(fight);
 		fightStart.remove(fight);
@@ -877,6 +896,11 @@ class RunTracker
 			}
 			case FOUNTAIN_OF_RUNE:
 				return Collections.singletonMap("Amulet of eternal glory", 1.0 / 25_000);
+			case ZALCANO:
+				// No hits seen (the plugin was just turned on): the rates of doing all the damage
+				return fightDamage.containsKey(ZALCANO)
+					? RunRewards.zalcano(contribution(ZALCANO), zalcanoDamage[0], zalcanoDamage[1])
+					: RunRewards.zalcano(1, 400, 300);
 			case TRAWL_ATTEMPT:
 				// wiki Soup: 1/360,000 per "fishing attempt", i.e. per Sailing experience drop
 				return Collections.singletonMap("Soup", 1.0 / 360_000);

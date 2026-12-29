@@ -36,6 +36,7 @@ import net.runelite.api.Client;
 import net.runelite.api.Experience;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
+import net.runelite.api.HitsplatID;
 import net.runelite.api.NPC;
 import net.runelite.api.MenuAction;
 import net.runelite.api.ObjectComposition;
@@ -308,6 +309,8 @@ public class SkillingDrynessPlugin extends Plugin
 	private final Map<Integer, PortTasks.Task> portTaskTable = new HashMap<>();
 	/** While a finished port task's message is rolled: the task's level (0 when not known). */
 	private int finishedPortTaskLevel;
+	/** While a kill is rolled: the monster's combat level (-1 otherwise). */
+	private int killLevel = -1;
 	/** Deep sea trawling shoals in view (their clickable objects) and their names, to tell mixed shoals apart. */
 	private final Map<GameObject, String> shoals = new HashMap<>();
 	/** The mixed shoal of the catch being handled, or null (a regular shoal). */
@@ -331,7 +334,9 @@ public class SkillingDrynessPlugin extends Plugin
 		@Override
 		public void kill(String npc, int combatLevel, int tick, int region, Set<String> lootOnly)
 		{
+			killLevel = combatLevel;
 			onRolled(tracker.handleNpcKill(npc, combatLevel, tick, region, levels, lootOnly));
+			killLevel = -1;
 		}
 
 		@Override
@@ -466,6 +471,24 @@ public class SkillingDrynessPlugin extends Plugin
 		public int portTaskLevel()
 		{
 			return finishedPortTaskLevel;
+		}
+
+		@Override
+		public boolean onEntrana()
+		{
+			return ENTRANA_REGIONS.contains(currentRegion());
+		}
+
+		@Override
+		public int questPoints()
+		{
+			return client.getVarpValue(VarPlayerID.QP);
+		}
+
+		@Override
+		public int combatLevel()
+		{
+			return killLevel;
 		}
 
 		@Override
@@ -1378,6 +1401,12 @@ public class SkillingDrynessPlugin extends Plugin
 			runTracker.onChat(Text.removeTags(event.getMessage()));
 			return;
 		}
+		if (type == ChatMessageType.DIALOG)
+		{
+			// What an NPC says, as "Name|text": only the pet gambles' outcomes roll from it
+			onRolled(tracker.handleMessage(Text.removeTags(event.getMessage()), true, client.getTickCount(), levels));
+			return;
+		}
 		if (type != ChatMessageType.GAMEMESSAGE && type != ChatMessageType.SPAM && type != ChatMessageType.MESBOX)
 		{
 			return;
@@ -1449,7 +1478,7 @@ public class SkillingDrynessPlugin extends Plugin
 				// The Loot Tracker reads this message with "[0-9]+", so "1,234" gets no casket event from it
 				// No Loot Tracker event can come: roll now, before this tick's collection log message is resolved
 				String casket = CollectionLogReader.clueEvent(clue.group(2));
-				onRolled(tracker.handleLoot(casket, 1, tick, levels, ENTRANA_REGIONS.contains(currentRegion())
+				onRolled(tracker.handleLoot(casket, 1, tick, levels, levels.onEntrana()
 					? SkillingDrynessPlugin::entranaCasketItem : null));
 				rolledFromMessage.add(casket);
 				pendingClueEvents.add(new PendingCasket(casket, tick));
@@ -1521,6 +1550,11 @@ public class SkillingDrynessPlugin extends Plugin
 			titanSacrificeTick = -100;
 		}
 		onRolled(tracker.handleMessage(message, tick, levels));
+		if (countsSeen.containsKey("Zalcano"))
+		{
+			// Rolled from her kill count message: hits from now on are the next fight's
+			runTracker.onBossLoot("Zalcano", tick);
+		}
 		// After this message's own roll (lap counts roll on the count message itself)
 		// One roll of slack for the event that follows the message, unless it was rolled from the message itself
 		countsSeen.forEach((name, count) -> catchUp(name, count, !rolledFromMessage.contains(name)));
@@ -1571,6 +1605,15 @@ public class SkillingDrynessPlugin extends Plugin
 		if (event.getActor() instanceof NPC)
 		{
 			NPC npc = (NPC) event.getActor();
+			int type = event.getHitsplat().getHitsplatType();
+			if ("Zalcano".equals(npc.getName()))
+			{
+				// Orange hits are on her shield (RuneLite's Zalcano plugin)
+				runTracker.onZalcanoHit(event.getHitsplat().getAmount(), type == HitsplatID.DAMAGE_ME_ORANGE
+					|| type == HitsplatID.DAMAGE_MAX_ME_ORANGE || type == HitsplatID.DAMAGE_OTHER_ORANGE,
+					event.getHitsplat().isMine(), event.getHitsplat().isOthers(), client.getTickCount());
+				return;
+			}
 			// Everyone's hits count towards the damage share at group bosses and in the Fractured Archive
 			runTracker.onHit(npc.getName(), event.getHitsplat().getAmount(), event.getHitsplat().isMine(),
 				event.getHitsplat().isOthers(), inFractured, client.getTickCount(), this::playersAround);
@@ -1771,7 +1814,7 @@ public class SkillingDrynessPlugin extends Plugin
 			obtainedFromLoot(event.getItems(), tick);
 			return;
 		}
-		boolean entrana = event.getName().startsWith("Clue Scroll (") && ENTRANA_REGIONS.contains(currentRegion());
+		boolean entrana = event.getName().startsWith("Clue Scroll (") && levels.onEntrana();
 		onRolled(tracker.handleLoot(event.getName(), amount, tick, levels,
 			entrana ? SkillingDrynessPlugin::entranaCasketItem : null));
 		if (model != null)

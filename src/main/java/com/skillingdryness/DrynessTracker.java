@@ -120,6 +120,24 @@ public class DrynessTracker
 			return false;
 		}
 
+		/** Whether the player is on Entrana, where caskets roll another table. */
+		default boolean onEntrana()
+		{
+			return false;
+		}
+
+		/** The player's quest points; more than any requirement when not known. */
+		default int questPoints()
+		{
+			return Integer.MAX_VALUE;
+		}
+
+		/** The combat level of the monster whose kill is being rolled; -1 when not known. */
+		default int combatLevel()
+		{
+			return -1;
+		}
+
 		/** The level of the port task just finished, or 0 when not known. */
 		default int portTaskLevel()
 		{
@@ -1088,6 +1106,12 @@ public class DrynessTracker
 
 	public List<SourceDefinition> handleMessage(String message, int tick, Levels levels)
 	{
+		return handleMessage(message, false, tick, levels);
+	}
+
+	/** @param dialogue what an NPC says ("Name|text"): only the triggers for dialogue match, and only those */
+	public List<SourceDefinition> handleMessage(String message, boolean dialogue, int tick, Levels levels)
+	{
 		List<SourceDefinition> rolled = new ArrayList<>();
 		startEvent();
 		// Of the triggers that need a recent item (e.g. one per allotment crop), only the one whose item came in last
@@ -1099,7 +1123,7 @@ public class DrynessTracker
 		for (CompiledTrigger trigger : triggers)
 		{
 			Matcher m = trigger.pattern.matcher(message);
-			if (!m.find())
+			if (trigger.definition.dialogue != dialogue || !m.find())
 			{
 				continue;
 			}
@@ -1640,6 +1664,9 @@ public class DrynessTracker
 		// Brutus's members' drops (wiki: members = Yes)
 		"Bottomless milk bucket (empty)", "Cow slippers", "Beef"));
 
+	/** wiki Champion's scroll (Mod Ash): "You need 32+ QP, and to be on a members' world." */
+	private static final int CHAMPION_SCROLL_QUEST_POINTS = 32;
+
 	private boolean membersWorld = true;
 
 	/** False on a free-to-play world: only {@link #F2P_ACTIVITIES} roll there. */
@@ -1730,7 +1757,8 @@ public class DrynessTracker
 				continue;
 			}
 			String item = entry.getKey();
-			if (skipItems.contains(item))
+			if (skipItems.contains(item) || (item.endsWith(" champion scroll")
+				&& levels.questPoints() < CHAMPION_SCROLL_QUEST_POINTS))
 			{
 				continue;
 			}
@@ -2290,7 +2318,8 @@ public class DrynessTracker
 					String item = roll.getKey();
 					RollDefinition rate = usual.getOrDefault(item, roll.getValue());
 					// A key chest reached through its boss's kill count: opening it after a kill is optional
-					boolean unsure = d.consumes != null && !key(trigger.label).equals(key(count.getKey()));
+					boolean unsure = d.pastRateUnknown
+						|| (d.consumes != null && !key(trigger.label).equals(key(count.getKey())));
 					if (setItems.contains(item))
 					{
 						rate = setRates.get(item);

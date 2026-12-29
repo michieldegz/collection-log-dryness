@@ -15,7 +15,8 @@
 {"loot":"Doom of Mokhaiotl","computed":"doom","label":"Delve claim","rolls":{"Mokhaiotl cloth":{"oneIn":111.41},"Eye of Ayak (uncharged)":{"oneIn":116.56},"Avernic treads":{"oneIn":123.71},"Dom":{"oneIn":120.34}}}
 ]},
 {"id":"fortis_colosseum","name":"Fortis Colosseum","category":"Boss","items":["Echo crystal","Sunfire fanatic helm","Sunfire fanatic cuirass","Sunfire fanatic chausses","Tonalztics of Ralos (uncharged)","Smol Heredit","Uncut onyx"],"triggers":[
-{"loot":"Fortis Colosseum","computed":"fortis","label":"Colosseum claim","rolls":{"Echo crystal":{"oneIn":12.44},"Sunfire fanatic helm":{"oneIn":24.47},"Sunfire fanatic cuirass":{"oneIn":24.47},"Sunfire fanatic chausses":{"oneIn":24.47},"Tonalztics of Ralos (uncharged)":{"oneIn":83.61},"Smol Heredit":{"oneIn":200.0},"Uncut onyx":{"oneIn":43.64}}}
+{"loot":"Fortis Colosseum","computed":"fortis","label":"Colosseum claim","rolls":{"Echo crystal":{"oneIn":12.44},"Sunfire fanatic helm":{"oneIn":24.47},"Sunfire fanatic cuirass":{"oneIn":24.47},"Sunfire fanatic chausses":{"oneIn":24.47},"Tonalztics of Ralos (uncharged)":{"oneIn":83.61},"Smol Heredit":{"oneIn":200.0},"Uncut onyx":{"oneIn":43.64}}},
+{"pattern":"^Minimus\\|He (?:doesn't want to go with you|seems to like you)","dialogue":true,"label":"Dizana's quiver gamble","rolls":{"Smol Heredit":{"oneIn":200}}}
 ]},
 {"id":"maggot_king","name":"Maggot King","category":"Boss","items":["Elder venator fang","Crimson kisten","Maggot marquess","Venator fang","Venator tooth"],"triggers":[
 {"computed":"maggot_stomach","label":"Open-stomach","rolls":{"Elder venator fang":{"oneIn":340.0},"Crimson kisten":{"oneIn":520.0},"Maggot marquess":{"oneIn":3500.0},"Venator fang":{"oneIn":79.5},"Venator tooth":{"oneIn":79.5}}},

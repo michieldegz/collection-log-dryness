@@ -23,6 +23,8 @@ public class TriggerDefinition
 	/** Activity name shown in the per-activity breakdown, e.g. "Pay-dirt". Derived when missing. */
 	public String label;
 	public String pattern;
+	/** The pattern is matched against NPC dialogue ("TzHaar-Mej-Jal|You not lucky. ..."), not game messages. */
+	public boolean dialogue;
 	public String npc;
 	public String loot;
 	/**
@@ -30,6 +32,11 @@ public class TriggerDefinition
 	 * (e.g. 100 Vale offerings per rummage).
 	 */
 	public Integer amountPerRoll;
+	/**
+	 * Reward caskets opened on Entrana: factor on every item's 1-in-N there (the items that can't drop there are left out by
+	 * the plugin, which makes the others about twice as common).
+	 */
+	public Double entranaFactor;
 	/** One roll per Loot Tracker event, whatever its amount (e.g. Courier tasks reports the reward quantity). */
 	public Boolean onePerEvent;
 	/**
@@ -52,6 +59,19 @@ public class TriggerDefinition
 	 * {@link #rolls} are the rates for doing all the damage.
 	 */
 	public java.util.List<String> contributionItems;
+	/**
+	 * With more players than this at the start, each player over it adds 1% chance (at most 75%) that the unique tables are
+	 * rolled a second time (The Nightmare: 5): {@link #contributionItems} get that second chance.
+	 */
+	public Integer secondRollAbove;
+	/** Items only rolled when the share-scaled rolls before them missed: likelier with a smaller share (a Yama duo). */
+	public AfterContribution afterContribution;
+	public static final class AfterContribution
+	{
+		public java.util.List<String> items;
+		/** 1 in this, doing all the damage, for each roll that comes before them; {@link #rolls} include them missing. */
+		public java.util.List<Double> before;
+	}
 	/** For {@link #contributionItems}: the rarest the share-scaled rate gets (Little Nightmare: 1/4,000). */
 	public java.util.Map<String, Double> contributionMaxOneIn;
 	/**
@@ -67,8 +87,18 @@ public class TriggerDefinition
 	public java.util.List<String> awakenedItems;
 	/** While skulled: item -> factor on its 1-in-N (revenants: 0.55 for uniques and artefacts, 3.3 for the emblem). */
 	public java.util.Map<String, Double> skulledFactor;
+	/**
+	 * Superior Slayer monsters: item -> 1 in this from the superior unique tables, the part of {@link #rolls} that
+	 * Mortimer's "Superior unique chance" task modifier raises.
+	 */
+	public java.util.Map<String, Double> superiorUniques;
 	public String slayerTask;
 	public java.util.Map<String, RollDefinition> onTaskRolls;
+	/**
+	 * A task from this Slayer master (varbit SLAYER_MASTER) doesn't count for {@link #onTaskRolls}: Krystilia's moss giant
+	 * task only raises the Mossy key in the Wilderness.
+	 */
+	public Integer exceptSlayerMaster;
 	/** Rates while this varbit is set (an achievement diary reward) */
 	public VarbitRolls varbitRolls;
 
@@ -88,6 +118,11 @@ public class TriggerDefinition
 	{
 		public java.util.List<Integer> varbits;
 		public java.util.Map<String, java.util.List<Double>> oneIn;
+		/**
+		 * When given, the varbits are tiers in order and the highest one with this value picks the rate (Combat
+		 * Achievements: 2 is a claimed reward tier), instead of how many are set.
+		 */
+		public Integer tierValue;
 	}
 	/** 1 in this many per player in the team (Little Nightmare), capped by contributionMaxOneIn */
 	public java.util.Map<String, Double> teamSizeOneIn;
@@ -95,6 +130,11 @@ public class TriggerDefinition
 	public java.util.Map<String, RollDefinition> ringOfWealthRolls;
 	/** Imported and caught-up kills use the base rates, not the on-task ones (most kills are done off task) */
 	public boolean importOffTask;
+	/**
+	 * The chance was changed and the earlier one isn't known (Colossal Wyrm laps before 19 August 2026): a count of past
+	 * rolls isn't filled in automatically, only offered in Import... as a typical rate.
+	 */
+	public boolean pastRateUnknown;
 
 	public static class BadLuck
 	{
@@ -157,6 +197,11 @@ public class TriggerDefinition
 	 * armour); null for every level.
 	 */
 	public java.util.List<Integer> combatLevels;
+	/**
+	 * Monsters whose levels have different rates: combat level -> item -> factor on its 1-in-N ({"146": {"Aranea boots":
+	 * 0.5}}: twice as common from the level 146 Araxyte). {@link #rolls} hold the rate of the other levels.
+	 */
+	public Map<String, Map<String, Double>> combatLevelFactor;
 	public java.util.List<Integer> excludeRegions;
 	public Map<String, RollDefinition> rolls = new LinkedHashMap<>();
 	public Integer rollsGroup;

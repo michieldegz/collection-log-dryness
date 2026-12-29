@@ -21,6 +21,28 @@ abstract class TestSupport
 		int team = 1;
 		String bounty;
 		int portTaskLevel;
+		int combatLevel = -1;
+		boolean entrana;
+
+		@Override
+		public boolean onEntrana()
+		{
+			return entrana;
+		}
+
+		int questPoints = 300;
+
+		@Override
+		public int questPoints()
+		{
+			return questPoints;
+		}
+
+		@Override
+		public int combatLevel()
+		{
+			return combatLevel;
+		}
 
 		@Override
 		public boolean onBountyTask(String npc)

@@ -101,4 +101,16 @@ public class SourcesJsonTest
 		}
 		assertEquals(ids.size(), defs.sources.size());
 	}
+
+	@Test
+	public void iconsAreOfTheUndamagedItems() throws Exception
+	{
+		try (Reader r = new InputStreamReader(SkillingDrynessPlugin.class.getResourceAsStream("item_ids.json"),
+			StandardCharsets.UTF_8))
+		{
+			com.google.gson.JsonObject ids = new Gson().fromJson(r, com.google.gson.JsonObject.class);
+			assertEquals(net.runelite.api.gameval.ItemID.BARROWS_AHRIM_HEAD, ids.get("Ahrim's hood").getAsInt());
+			assertEquals(net.runelite.api.gameval.ItemID.DRAGON_PARRYINGDAGGER, ids.get("Dragon defender").getAsInt());
+		}
+	}
 }

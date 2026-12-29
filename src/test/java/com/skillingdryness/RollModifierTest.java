@@ -396,4 +396,245 @@ public class RollModifierTest extends TestSupport
 		// wiki: the quartz roll reaches 1/50, after the unique and orb rolls miss: 1/51.65 per kill at Duke Sucellus
 		assertEquals(1.0 / 51.65, t.progressFor("Ice quartz").expected, 1e-12);
 	}
+
+	@Test
+	public void mortimersModifierRaisesSuperiorUniques() throws Exception
+	{
+		// The game shows "+150% Superior unique chance" for modifier 4 with value 150
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.varbits.put(net.runelite.api.gameval.VarbitID.SLAYER_MODIFIER_ID, 5);
+		levels.varbits.put(net.runelite.api.gameval.VarbitID.SLAYER_MODIFIER_VALUE, 150);
+		t.handleNpcKill("Nechryarch", 1, 0, levels);
+		assertEquals("another modifier (Slayer XP)", 440, oneIn(t, "Imbued heart", "Nechryarch"), 1e-6);
+		DrynessTracker t2 = tracker();
+		levels.varbits.put(net.runelite.api.gameval.VarbitID.SLAYER_MODIFIER_ID, 4);
+		t2.handleNpcKill("Nechryarch", 1, 0, levels);
+		assertEquals(440 / 2.5, oneIn(t2, "Imbued heart", "Nechryarch"), 1e-6);
+		assertEquals("not on the superior tables", 39, oneIn(t2, "Rune boots", "Nechryarch"), 1e-6);
+		// The three rolls on the dust devil's own table keep their 1/4,000
+		t2.handleNpcKill("Choke devil", 2, 0, levels);
+		assertEquals(1 / (2.5 / 194.29 + 3.0 / 4000), oneIn(t2, "Dust battlestaff", "Choke devil"), 0.1);
+	}
+
+	@Test
+	public void chokeDevilRollsTheDustDevilTableThreeTimes() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleNpcKill("Choke devil", 1, 0, new TestLevels());
+		assertEquals(1 / (1 / 194.29 + 3.0 / 4000), oneIn(t, "Dust battlestaff", "Choke devil"), 0.2);
+		assertEquals(194.29, oneIn(t, "Mist battlestaff", "Choke devil"), 1e-6);
+	}
+
+	@Test
+	public void eachLevelOfAMonsterRollsAtItsOwnRate() throws Exception
+	{
+		// wiki Araxyte: boots 1/4,000 at level 96 and 1/2,000 at level 146; on task 1/1,600 and 1/800
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.combatLevel = 96;
+		t.handleNpcKill("Araxyte", 96, 1, 0, levels, null);
+		assertEquals(4000, oneIn(t, "Aranea boots", "Araxyte"), 1e-6);
+		DrynessTracker t2 = tracker();
+		levels.combatLevel = 146;
+		t2.handleNpcKill("Araxyte", 146, 1, 0, levels, null);
+		assertEquals(2000, oneIn(t2, "Aranea boots", "Araxyte"), 1e-6);
+		DrynessTracker t3 = tracker();
+		levels.task = "Araxytes|Spiders";
+		t3.handleNpcKill("Araxyte", 146, 1, 0, levels, null);
+		assertEquals(800, oneIn(t3, "Aranea boots", "Araxyte"), 1e-6);
+
+		// wiki Crab 1/16 and 1/8, Mogre (land, level 60) hat 5/128 and Mogre (sea) 2/60
+		levels.combatLevel = 23;
+		t.handleNpcKill("Crab", 23, 2, 0, levels, null);
+		assertEquals(8, oneIn(t, "Fresh crab claw", "Crab"), 1e-6);
+		levels.combatLevel = 60;
+		t.handleNpcKill("Mogre", 60, 3, 0, levels, null);
+		assertEquals(25.6, oneIn(t, "Mudskipper hat", "Mogre"), 0.01);
+		assertEquals(64, oneIn(t, "Flippers", "Mogre"), 1e-3);
+		levels.combatLevel = 54;
+		t2.handleNpcKill("Mogre", 54, 3, 0, levels, null);
+		assertEquals(30, oneIn(t2, "Mudskipper hat", "Mogre"), 1e-3);
+		assertEquals(60, oneIn(t2, "Flippers", "Mogre"), 1e-3);
+
+		// wiki Dark totem: 1/(500 - hitpoints): 430 for the level 74 dagannoth, 380 for the level 92 one; next piece only
+		levels.combatLevel = 92;
+		t.handleNpcKill("Dagannoth", 92, 4, 6556, levels, null);
+		assertEquals(380, oneIn(t, "Dark totem base", "Dagannoth (Catacombs of Kourend)"), 0.01);
+		assertEquals(253, oneIn(t, "Ancient shard", "Dagannoth (Catacombs of Kourend)"), 1);
+	}
+
+	@Test
+	public void combatAchievementRewardsRaiseTheEcumenicalKey() throws Exception
+	{
+		// wiki Ecumenical key: 1/60; 1/55, 1/50, 1/45, 1/40 with the hard to grandmaster rewards. Status 2 is claimed
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		String imp = "Imp (Wilderness God Wars Dungeon)";
+		levels.varbits.put(net.runelite.api.gameval.VarbitID.CA_TIER_STATUS_HARD, 1);
+		t.handleNpcKill("Imp", 1, 12190, levels);
+		assertEquals("completed but not claimed", 60, oneIn(t, "Ecumenical key", imp), 1e-6);
+		DrynessTracker t2 = tracker();
+		levels.varbits.put(net.runelite.api.gameval.VarbitID.CA_TIER_STATUS_ELITE, 2);
+		t2.handleNpcKill("Imp", 1, 12190, levels);
+		assertEquals("the highest claimed tier", 50, oneIn(t2, "Ecumenical key", imp), 1e-6);
+	}
+
+	@Test
+	public void krystiliasMossGiantTaskOnlyCountsInTheWilderness() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.task = "Moss Giants";
+		levels.varbits.put(net.runelite.api.gameval.VarbitID.SLAYER_MASTER, 7);
+		t.handleNpcKill("Moss giant", 1, 12441, levels);
+		t.handleNpcKill("Moss giant", 2, 12603, levels);
+		t.handleNpcKill("Moss giant", 3, 12737, levels);
+		t.handleNpcKill("Bryophyta", 4, 12955, levels);
+		assertEquals(150, oneIn(t, "Mossy key", "Moss giant"), 1e-6);
+		assertEquals(75, oneIn(t, "Mossy key", "Moss giant (Wilderness)"), 1e-6);
+		assertEquals(120, oneIn(t, "Mossy key", "Moss giant (Iorwerth Dungeon)"), 1e-6);
+		assertEquals(16, oneIn(t, "Mossy key", "Bryophyta"), 1e-6);
+		DrynessTracker t2 = tracker();
+		levels.varbits.put(net.runelite.api.gameval.VarbitID.SLAYER_MASTER, 6);
+		t2.handleNpcKill("Moss giant", 1, 12441, levels);
+		t2.handleNpcKill("Bryophyta", 2, 12955, levels);
+		assertEquals("another master's task", 75, oneIn(t2, "Mossy key", "Moss giant"), 1e-6);
+		assertEquals(8, oneIn(t2, "Mossy key", "Bryophyta"), 1e-6);
+	}
+
+	/** A group fight: this team size and share of the damage. */
+	private static TestLevels fight(int team, double share)
+	{
+		TestLevels levels = new TestLevels()
+		{
+			@Override
+			public double contribution(String npc)
+			{
+				return share;
+			}
+		};
+		levels.team = team;
+		return levels;
+	}
+
+	@Test
+	public void massNightmaresCanRollTheUniquesTwice() throws Exception
+	{
+		// wiki The Nightmare: a second roll of both unique tables, (party size - 5)%, at most 75%
+		DrynessTracker t = tracker();
+		t.handleNpcKill("The Nightmare", 1, 0, fight(5, 0.2));
+		assertEquals("not up to 5 players", 750 / 0.2, oneIn(t, "Inquisitor's mace", "The Nightmare"), 1e-6);
+		DrynessTracker t2 = tracker();
+		t2.handleNpcKill("The Nightmare", 1, 0, fight(45, 0.02));
+		assertEquals(750 / 0.02 / 1.4, oneIn(t2, "Inquisitor's mace", "The Nightmare"), 1);
+		assertEquals("the pet isn't on those tables", 4000, oneIn(t2, "Little Nightmare", "The Nightmare"), 1e-6);
+		DrynessTracker t3 = tracker();
+		t3.handleNpcKill("The Nightmare", 1, 0, fight(100, 0.02));
+		assertEquals("capped", 750 / 0.02 / 1.75, oneIn(t3, "Inquisitor's mace", "The Nightmare"), 1);
+	}
+
+	@Test
+	public void yamaDuoRollsTheLaterTablesMoreOften() throws Exception
+	{
+		// wiki Yama: unique 1/120 and dossier 1/12 by share, then the lockbox 1/30, the shards 1/15, the standard table
+		DrynessTracker solo = tracker();
+		solo.handleNpcKill("Yama", 1, 0, fight(1, 1));
+		assertEquals(33, oneIn(solo, "Forgotten lockbox", "Yama"), 1e-6);
+		DrynessTracker duo = tracker();
+		duo.handleNpcKill("Yama", 1, 0, fight(2, 0.5));
+		assertEquals(30 / ((1 - 0.5 / 120) * (1 - 0.5 / 12)), oneIn(duo, "Forgotten lockbox", "Yama"), 0.05);
+		assertEquals("rarer than solo", 600, oneIn(duo, "Soulflame horn", "Yama"), 1e-6);
+		assertEquals("fixed", 2500, oneIn(duo, "Yami", "Yama"), 1e-6);
+	}
+
+	@Test
+	public void entranaCasketsRollTheirRewardsTwiceAsOften() throws Exception
+	{
+		// wiki Reward casket (easy), Entrana table: Saradomin page 1 1/408 per draw instead of 11/9,504; medium 1/408 for 10/8,184
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.entrana = true;
+		t.handleLoot("Clue Scroll (Easy)", 1, 1, levels, SkillingDrynessPlugin::entranaCasketItem);
+		t.handleLoot("Clue Scroll (Medium)", 1, 20, levels, SkillingDrynessPlugin::entranaCasketItem);
+		assertEquals("3 draws", 408 / 3.0, oneIn(t, "Saradomin page 1", "Clue Scroll (Easy)"), 0.5);
+		assertEquals("4 draws", 408 / 4.0, oneIn(t, "Saradomin page 1", "Clue Scroll (Medium)"), 0.5);
+		assertEquals("not on Entrana", 0, t.progressFor("Ranger boots").rolls);
+		DrynessTracker t2 = tracker();
+		levels.entrana = false;
+		t2.handleLoot("Clue Scroll (Easy)", 1, 1, levels);
+		assertEquals(288.37, oneIn(t2, "Saradomin page 1", "Clue Scroll (Easy)"), 1e-6);
+	}
+
+	@Test
+	public void zalcanoGoesByYourShareOfThePoints() throws Exception
+	{
+		RunTracker rt = new RunTracker();
+		String kill = "Your Zalcano kill count is: 12.";
+		TestLevels levels = new TestLevels()
+		{
+			@Override
+			public Map<String, Double> computedChances(String model)
+			{
+				return rt.chances(model, id -> 0, id -> 0, Collections.emptySet());
+			}
+		};
+		// Solo: 1,000 health and 600 shield, all by the player
+		rt.onZalcanoHit(600, true, true, false, 1);
+		rt.onZalcanoHit(1000, false, true, false, 2);
+		DrynessTracker solo = real();
+		solo.handleMessage(kill, 3, levels);
+		assertEquals(8000 / 39.0, oneIn(solo, "Crystal tool seed", "Zalcano"), 0.01);
+		assertEquals(750, oneIn(solo, "Zalcano shard", "Zalcano"), 1e-6);
+		assertEquals(2250, oneIn(solo, "Smolcano", "Zalcano"), 1e-6);
+		assertEquals("one kill", 1L, (long) solo.getActivityCounts().get("Zalcano"));
+		rt.onBossLoot("Zalcano", 3);
+
+		// A team: 100 health + 2 x 50 shield of the player's, 800 points of the others: a fifth
+		rt.onZalcanoHit(50, true, true, false, 50);
+		rt.onZalcanoHit(100, true, false, true, 51);
+		rt.onZalcanoHit(100, false, true, false, 60);
+		rt.onZalcanoHit(600, false, false, true, 61);
+		DrynessTracker team = real();
+		team.handleMessage(kill, 62, levels);
+		assertEquals(8000 / 39.0 * 5, oneIn(team, "Crystal tool seed", "Zalcano"), 0.01);
+		assertEquals(40_000, oneIn(team, "Uncut onyx", "Zalcano"), 0.01);
+		assertEquals("200 of 1,000 points", 1350, oneIn(team, "Zalcano shard", "Zalcano"), 1e-6);
+		assertEquals("a fixed chance", 2250, oneIn(team, "Smolcano", "Zalcano"), 1e-6);
+	}
+
+	@Test
+	public void zalcanoWithoutHitsSeenOrBelowTheThreshold() throws Exception
+	{
+		RunTracker rt = new RunTracker();
+		assertEquals("nothing seen: a solo kill", 1 / 750.0,
+			rt.chances(RunTracker.ZALCANO, id -> 0, id -> 0, Collections.emptySet()).get("Zalcano shard"), 1e-9);
+		rt.onZalcanoHit(30, false, true, false, 1);
+		rt.onZalcanoHit(500, false, false, true, 2);
+		assertTrue("wiki: 31 damage for the uniques",
+			rt.chances(RunTracker.ZALCANO, id -> 0, id -> 0, Collections.emptySet()).isEmpty());
+	}
+
+	@Test
+	public void pastZalcanoKillsOnlyFillInThePet() throws Exception
+	{
+		// How the team split those kills isn't known, the pet's chance never depended on it
+		DrynessTracker t = real();
+		t.updateOwned("Smolcano", false);
+		t.updateOwned("Crystal tool seed", false);
+		List<DrynessTracker.ImportCandidate> added = t.catchUp("Zalcano", 100, 0, new TestLevels());
+		assertEquals(1, added.size());
+		assertEquals("Smolcano", added.get(0).getItem());
+	}
+
+	@Test
+	public void slepeyTabletIsGuaranteedOnThe25thPhosaniKill() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleNpcKill("Phosani's Nightmare", 1, 0, with(null, 1, 24));
+		assertEquals(25, oneIn(t, "Slepey tablet", "Phosani's Nightmare"), 1e-6);
+		t.handleNpcKill("Phosani's Nightmare", 50, 0, with(null, 1, 25));
+		assertTrue(t.progressFor("Slepey tablet").chanceToHaveByNow() > 0.999);
+		assertTrue(t.progressFor("Inquisitor's mace").chanceToHaveByNow() < 0.01);
+	}
 }

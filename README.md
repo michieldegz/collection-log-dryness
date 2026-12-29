@@ -103,6 +103,8 @@ settings).
   (no kill credit), otherwise when they did at least as much damage (the drop is theirs).
 - **Chests, crates, reward pools and caskets:** RuneLite's Loot Tracker events.
 - **Obor's and Bryophyta's chests:** opening the chest with a key.
+- **Pet gambles:** a fire cape, infernal cape or Dizana's quiver given up for a chance at the pet, from what the NPC
+  says.
 - **Runs:** the chance is worked out when the reward arrives, from the wiki's reward mechanics:
   - Barrows: brothers killed and reward potential.
   - Chambers of Xeric: your points and the team's (Challenge Mode dust and kit within the time limit).
@@ -117,9 +119,10 @@ settings).
   below 15% of the damage), scale with your share of the damage, measured from your own and everyone's hits on the
   boss. Little Nightmare goes by the number of players at the start of the fight. The Scurrius pet is only for the top
   damager: more than half the damage counts as top, in a duo less than half doesn't, and in bigger teams your share
-  is the estimate.
+  is the estimate. Zalcano's tool seed and onyx go by your share of the points, her shard by your own points.
 - **Slayer:** on a Drakes, Wyrms, Hydras, Aquanites, Araxytes, Gryphons or Basilisks task, those monsters' on-task
-  rates are used (read from the current task, like RuneLite's Slayer plugin).
+  rates are used (read from the current task, like RuneLite's Slayer plugin). A Mortimer task with a "Superior unique
+  chance" modifier raises the superior uniques by that much.
 - **Ring of wealth:** worn, the Shield left half and Dragon spear (rare drop table) use the wiki's ring rates. A
   TzTok-Jad or TzKal-Zuk Slayer task makes their pets more likely (1/100 and 1/75).
 - **Awakened Desert Treasure II bosses:** the unique table is 3 times as likely, when the kill count message names the

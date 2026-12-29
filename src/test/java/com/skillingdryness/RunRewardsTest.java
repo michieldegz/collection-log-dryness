@@ -254,6 +254,11 @@ public class RunRewardsTest
 		{
 			for (com.skillingdryness.data.TriggerDefinition t : source.triggers)
 			{
+				if (t.computed == null)
+				{
+					// A fixed-rate roll next to a run's (the quiver gamble)
+					continue;
+				}
 				Map<String, Double> sample = samples.get(t.computed);
 				assertTrue("no sample for " + t.computed, sample != null);
 				for (String item : sample.keySet())
