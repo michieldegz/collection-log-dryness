@@ -2026,7 +2026,7 @@ public class SkillingDrynessPlugin extends Plugin
 			return;
 		}
 		// The previous page's line, also where the new page gets none (an untracked world)
-		logHeader.setLine(null, null);
+		logHeader.setLine(null);
 		if (tracker == null || !tracksThisWorld())
 		{
 			return;
@@ -2070,7 +2070,7 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			return;
 		}
-		// The page's driest missing item sets the colour, as in the panel
+		// Rare items only, as in the panel
 		double driest = 0;
 		for (String item : tracker.itemsOf(source))
 		{
@@ -2080,7 +2080,8 @@ public class SkillingDrynessPlugin extends Plugin
 				driest = Math.max(driest, p.chanceToHaveByNow());
 			}
 		}
-		logHeader.setLine("Dryness: " + text.substring(" · ".length()), DrynessPanel.colorFor(driest));
+		logHeader.setLine(new CollectionLogHeaderOverlay.Line(text.substring(" · ".length()),
+			driest > 0 ? " · driest " + Format.infoBox(driest) : null, DrynessPanel.colorFor(driest)));
 	}
 
 	@Subscribe

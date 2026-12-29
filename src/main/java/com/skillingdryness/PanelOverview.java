@@ -278,9 +278,7 @@ class PanelOverview
 					ActivityProgress a = i.getProgress().breakdown().get(label);
 					if (a != null && a.rolls > 0 && a.expected > 0)
 					{
-						double each = Math.min(a.expected / a.rolls, ItemProgress.MAX_P);
-						none *= 1 - ItemProgress.chanceOfDrop(NEXT * each, NEXT * Math.log1p(-each),
-							i.getProgress().hitsPerDrop);
+						none *= 1 - i.getProgress().chanceInNext(NEXT, a.expected / a.rolls);
 					}
 				}
 			}

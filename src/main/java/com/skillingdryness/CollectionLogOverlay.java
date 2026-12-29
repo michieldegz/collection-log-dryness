@@ -1,7 +1,6 @@
 package com.skillingdryness;
 
 import java.awt.Color;
-import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.util.function.Function;
@@ -18,6 +17,8 @@ import net.runelite.client.ui.overlay.WidgetItemOverlay;
  */
 class CollectionLogOverlay extends WidgetItemOverlay
 {
+	private static final Color STRIP = new Color(0, 0, 0, 150);
+
 	private final IntFunction<String> itemName;
 	private final Function<String, ItemProgress> progress;
 	private final Supplier<Boolean> enabled;
@@ -51,17 +52,18 @@ class CollectionLogOverlay extends WidgetItemOverlay
 			return;
 		}
 		double chance = p.chanceToHaveByNow();
-		String text = showRate.get() ? Format.rate(p.expected) : Format.percent(chance);
+		// Whole percentages: a decimal more doesn't fit over the smaller items
+		String text = showRate.get() ? Format.rate(p.expected) : Format.infoBox(chance);
 		Rectangle r = widgetItem.getCanvasBounds();
 		graphics.setFont(FontManager.getRunescapeSmallFont());
-		Font font = graphics.getFont();
-		int width = graphics.getFontMetrics(font).stringWidth(text);
+		int width = graphics.getFontMetrics().stringWidth(text);
 		int x = r.x + (r.width - width) / 2;
-		int y = r.y + r.height;
-		graphics.setColor(Color.BLACK);
-		graphics.drawString(text, x + 1, y + 1);
+		int bottom = r.y + r.height;
+		// A dark strip: readable over any item
+		graphics.setColor(STRIP);
+		graphics.fillRect(x - 2, bottom - 9, width + 4, 11);
 		// The same colours as the panel and info boxes
 		graphics.setColor(DrynessPanel.colorFor(chance));
-		graphics.drawString(text, x, y);
+		graphics.drawString(text, x, bottom + 1);
 	}
 }

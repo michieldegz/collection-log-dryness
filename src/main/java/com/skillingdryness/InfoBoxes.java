@@ -20,6 +20,7 @@ import javax.inject.Inject;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.ui.overlay.infobox.InfoBoxManager;
+import net.runelite.client.util.ColorUtil;
 
 /** One info box per item the current kill or action rolled for, driest first. Runs on the client thread. */
 class InfoBoxes
@@ -264,29 +265,45 @@ class InfoBoxes
 		box.setLines(lines(p, tracker.rollNoun(p), tracker.isOwned(box.getItem())));
 	}
 
-	/** Tooltip: the item's totals, then where the rolls came from (up to 5 activities). */
-	private static List<String> lines(ItemProgress p, String noun, boolean owned)
+	/** Activities named in a tooltip; the panel lists them all. */
+	private static final int TOOLTIP_ACTIVITIES = 3;
+
+	/** Tooltip: how dry first, in its colour, then one fact per line, then where the rolls came from. */
+	static List<String> lines(ItemProgress p, String noun, boolean owned)
 	{
 		List<String> lines = new ArrayList<>();
-		lines.add(Format.count(p.rolls, noun) + " · " + (p.expected > 0 ? Format.approxOneIn(p.averageOneIn()) + " · " : "")
-			+ Format.percent(p.chanceToHaveByNow()) + (p.obtained > 0 || owned ? " would have another" : " would have it"));
+		if (p.rolls <= 0)
+		{
+			lines.add("No rolls since your last drop");
+			return lines;
+		}
+		double chance = p.chanceToHaveByNow();
+		String word = PanelRows.word(chance);
+		lines.add(ColorUtil.wrapWithColorTag(Format.infoBox(chance) + " would have " + (p.obtained > 0 || owned ? "another" : "it")
+			+ " by now" + (word.isEmpty() ? "" : " (" + word + ")"), DrynessPanel.colorFor(chance)));
+		lines.add(Format.count(p.rolls, noun) + (p.expected > 0 ? " at " + Format.approxOneIn(p.averageOneIn()) : ""));
+		if (p.expected > 0)
+		{
+			lines.add("Next " + PanelOverview.NEXT + " " + noun + "s: "
+				+ Format.infoBox(p.chanceInNext(PanelOverview.NEXT, p.expected / p.rolls)));
+		}
 		Map<String, ActivityProgress> breakdown = p.breakdownForDisplay();
 		if (breakdown.size() < 2)
 		{
 			return lines;
 		}
-		List<Map.Entry<String, ActivityProgress>> sorted = new ArrayList<>(breakdown.entrySet());
-		sorted.sort((a, b) -> Long.compare(b.getValue().rolls, a.getValue().rolls));
-		for (int i = 0; i < sorted.size() && i < 5; i++)
+		breakdown.entrySet().stream().sorted((a, b) -> Long.compare(b.getValue().rolls, a.getValue().rolls))
+			.limit(TOOLTIP_ACTIVITIES).forEach(e -> lines.add(muted(e.getKey() + ": " + Format.rolls(e.getValue().rolls)
+				+ (e.getValue().expected > 0 ? " at " + Format.oneIn(e.getValue().averageOneIn()).replace("1 in ", "1/") : ""))));
+		if (breakdown.size() > TOOLTIP_ACTIVITIES)
 		{
-			ActivityProgress a = sorted.get(i).getValue();
-			lines.add("  " + sorted.get(i).getKey() + ": " + Format.rolls(a.rolls) + " ("
-				+ Format.oneIn(a.averageOneIn()) + ") · " + Format.percent(a.chanceToHaveByNow()));
-		}
-		if (sorted.size() > 5)
-		{
-			lines.add("  + " + (sorted.size() - 5) + " more");
+			lines.add(muted("and " + (breakdown.size() - TOOLTIP_ACTIVITIES) + " more"));
 		}
 		return lines;
+	}
+
+	private static String muted(String text)
+	{
+		return ColorUtil.wrapWithColorTag(text, PanelRows.MUTED);
 	}
 }

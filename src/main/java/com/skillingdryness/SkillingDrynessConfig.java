@@ -219,7 +219,7 @@ public interface SkillingDrynessConfig extends Config
 		keyName = "logHeader",
 		name = "Kills to finish on log pages",
 		description = "In the collection log, add a line to a page's header with the kills or rolls it takes on "
-			+ "average to get everything you're missing there, once the page has been opened",
+			+ "average to get everything you're missing there, and how dry your driest item is",
 		position = 3,
 		section = logSection
 	)

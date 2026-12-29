@@ -39,8 +39,8 @@ item. So the totals are exact, not based on a single average rate.
   the log does ("3/10 in log"); a group shows it once all its pages have been opened.
 - **Kills to finish:** when one monster or activity can drop everything you're still missing on a page (Vorkath, not
   the Slayer page), its source says how many more kills that takes on average ("~8,600 kills to finish"; hover for
-  the number by which half of players would have it all). The same line is added to the page's header in the
-  collection log (setting "Kills to finish on log pages").
+  the number by which half of players would have it all). The page's header in the collection log shows the
+  same, with your driest item there: "~3,900 kills to finish · driest 43%" (setting "Kills to finish on log pages").
 - **Drop history:** hover an item to see your earlier drops: after how many kills, how dry you were then
   ("at 61%"), and the date.
 - **Order:** the groups and sources your last kill or action rolled for are on top (specific pages such as Slayer
@@ -85,7 +85,8 @@ you have" is on). A box keeps its place while its item keeps rolling, so they do
 activity take free slots, a different activity takes the slots of the items that rolled longest ago (a boss's own items
 before what many monsters drop), and each box goes
 5 minutes (by default) after its item's last roll. Their text is the share of
-players who'd have it by now; the tooltip has the count and the rate.
+players who'd have it by now; the tooltip also has the count, the rate, the chance in the next 100 kills and where your
+rolls came from.
 When you get an item, a chat message tells you how dry you were (for items rarer than 1 in 50 by default; see the
 settings).
 

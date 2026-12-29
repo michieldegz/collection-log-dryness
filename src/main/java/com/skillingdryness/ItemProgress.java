@@ -205,6 +205,29 @@ public class ItemProgress
 		return chanceOfDrop(expected, logNone, hitsPerDrop);
 	}
 
+	/**
+	 * Chance of a drop within the next n rolls, given that it hasn't come yet. For an item that needs several hidden
+	 * successes, the ones the player probably had already count.
+	 *
+	 * @param each chance per roll of those rolls
+	 */
+	double chanceInNext(long n, double each)
+	{
+		double p = Math.min(each, MAX_P);
+		if (!(p > 0) || n <= 0)
+		{
+			return 0;
+		}
+		double more = n * Math.log1p(-p);
+		double without = 1 - chanceToHaveByNow();
+		if (hitsPerDrop <= 1 || without < 1e-9)
+		{
+			// Every roll is the same: what came before doesn't matter
+			return chanceOfDrop(n * p, more, 1);
+		}
+		return 1 - (1 - chanceOfDrop(expected + n * p, logNone + more, hitsPerDrop)) / without;
+	}
+
 	/** Average chance per roll, as N in "1 in N"; 0 when there are no rolls. */
 	double averageOneIn()
 	{
