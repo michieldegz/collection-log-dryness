@@ -22,6 +22,13 @@ abstract class TestSupport
 		String bounty;
 		int portTaskLevel;
 		int combatLevel = -1;
+		int questPoints = 300;
+
+		@Override
+		public int questPoints()
+		{
+			return questPoints;
+		}
 
 		@Override
 		public int combatLevel()

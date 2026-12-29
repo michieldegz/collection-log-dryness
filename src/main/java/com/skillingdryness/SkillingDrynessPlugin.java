@@ -456,6 +456,12 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 
 		@Override
+		public int questPoints()
+		{
+			return client.getVarpValue(VarPlayerID.QP);
+		}
+
+		@Override
 		public int combatLevel()
 		{
 			return killLevel;

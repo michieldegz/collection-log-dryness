@@ -385,4 +385,18 @@ public class RealDataSourcesTest extends TestSupport
 		assertEquals(77672.6, oneIn(t, "Dragon spear", greater), 1);
 		assertEquals(3, t.progressFor("Imbued heart").rolls);
 	}
+
+	@Test
+	public void championScrollsNeed32QuestPoints() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.questPoints = 31;
+		t.handleNpcKill("Hill Giant", 1, 12345, levels);
+		assertEquals(0, t.progressFor("Giant champion scroll").rolls);
+		assertEquals("the rest of the table still rolls", 1, t.progressFor("Giant key").rolls);
+		levels.questPoints = 32;
+		t.handleNpcKill("Hill Giant", 20, 12345, levels);
+		assertEquals(1, t.progressFor("Giant champion scroll").rolls);
+	}
 }
