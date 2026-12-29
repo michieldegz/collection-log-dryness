@@ -1,5 +1,6 @@
 package com.skillingdryness;
 
+import com.skillingdryness.data.SourceDefinition;
 import java.awt.image.BufferedImage;
 import java.time.Duration;
 import java.time.Instant;
@@ -13,6 +14,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
+import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
 import net.runelite.client.game.ItemManager;
@@ -34,6 +36,8 @@ class InfoBoxes
 	private final Set<String> currentActivity = new HashSet<>();
 	/** When each item last rolled, for the timeout. */
 	private final Map<String, Instant> lastRolled = new HashMap<>();
+	/** How specific each item is to what it last rolled for ({@link #priorities}). */
+	private final Map<String, Integer> priority = new HashMap<>();
 
 	@Inject
 	InfoBoxes(InfoBoxManager infoBoxManager, ItemManager itemManager, SkillingDrynessConfig config)
@@ -53,6 +57,7 @@ class InfoBoxes
 		boxes.values().forEach(infoBoxManager::removeInfoBox);
 		boxes.clear();
 		lastRolled.clear();
+		priority.clear();
 		currentActivity.clear();
 	}
 
@@ -63,8 +68,9 @@ class InfoBoxes
 	 *
 	 * @param activity what this roll belongs to ({@link #activityKeys}): one in common with the shown boxes is the same
 	 *                 activity
+	 * @param priorities which items get a slot first ({@link #priorities})
 	 */
-	void show(List<String> items, Set<String> activity, DrynessTracker tracker, Plugin plugin,
+	void show(List<String> items, Set<String> activity, Map<String, Integer> priorities, DrynessTracker tracker, Plugin plugin,
 		Function<String, Integer> itemId, BufferedImage fallbackIcon)
 	{
 		if (!config.showInfoBox() || items.isEmpty())
@@ -72,6 +78,7 @@ class InfoBoxes
 			return;
 		}
 		Instant now = Instant.now();
+		priority.putAll(priorities);
 		for (String item : items)
 		{
 			lastRolled.put(item, now);
@@ -83,6 +90,22 @@ class InfoBoxes
 			currentActivity.clear();
 		}
 		currentActivity.addAll(activity);
+	}
+
+	/**
+	 * Which items get a free slot first: 0 for those of the page itself (Cerberus's crystals), 1 for those of a page like
+	 * Slayer, 2 for what many monsters drop (Shield left half, on Miscellaneous only).
+	 */
+	static Map<String, Integer> priorities(List<String> items, List<SourceDefinition> rolled, DrynessTracker tracker)
+	{
+		Map<String, Integer> result = new HashMap<>();
+		for (SourceDefinition page : rolled)
+		{
+			int rank = "miscellaneous".equals(page.id) ? 2 : SHARED_PAGES.contains(page.id) ? 1 : 0;
+			Set<String> onPage = new HashSet<>(tracker.itemsOf(page));
+			items.stream().filter(onPage::contains).forEach(i -> result.merge(i, rank, Math::min));
+		}
+		return result;
 	}
 
 	/**
@@ -113,8 +136,9 @@ class InfoBoxes
 	 */
 	static List<String> next(List<String> shown, Map<String, Instant> lastRolled, List<String> rolledNow,
 		boolean sameActivity, int limit, Instant now, Duration timeout, Predicate<String> showable,
-		ToDoubleFunction<String> chance)
+		ToDoubleFunction<String> chance, ToIntFunction<String> priority)
 	{
+		Comparator<String> ownThenDriest = Comparator.comparingInt(priority).thenComparingDouble(i -> -chance.applyAsDouble(i));
 		Instant cutoff = now.minus(timeout);
 		Predicate<String> recent = item -> lastRolled.containsKey(item) && !lastRolled.get(item).isBefore(cutoff)
 			&& showable.test(item);
@@ -127,7 +151,7 @@ class InfoBoxes
 			}
 		}
 		List<String> incoming = rolledNow.stream().distinct().filter(i -> !result.contains(i) && recent.test(i))
-			.sorted(Comparator.comparingDouble(i -> -chance.applyAsDouble(i))).collect(Collectors.toList());
+			.sorted(ownThenDriest).collect(Collectors.toList());
 		for (String item : incoming)
 		{
 			if (result.size() < limit)
@@ -160,7 +184,7 @@ class InfoBoxes
 			lastRolled.entrySet().stream()
 				.filter(e -> !result.contains(e.getKey()) && recent.test(e.getKey()))
 				.sorted(Map.Entry.<String, Instant>comparingByValue().reversed()
-					.thenComparing(e -> -chance.applyAsDouble(e.getKey())))
+					.thenComparing(Map.Entry::getKey, ownThenDriest))
 				.limit(limit - result.size())
 				.forEach(e -> result.add(e.getKey()));
 		}
@@ -181,7 +205,8 @@ class InfoBoxes
 			{
 				ItemProgress p = tracker.getProgress().get(item);
 				return p != null && p.rolls > 0 && !(config.hideOwned() && tracker.isOwned(item));
-			}, item -> tracker.progressFor(item).chanceToHaveByNow());
+			}, item -> tracker.progressFor(item).chanceToHaveByNow(),
+			item -> priority.getOrDefault(item, 0));
 
 		Set<String> keep = new HashSet<>(shown);
 		boxes.entrySet().removeIf(e ->

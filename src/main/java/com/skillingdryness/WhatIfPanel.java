@@ -3,13 +3,10 @@ package com.skillingdryness;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import javax.swing.BoxLayout;
@@ -28,14 +25,12 @@ import net.runelite.client.ui.FontManager;
  */
 class WhatIfPanel extends JPanel
 {
-	private final JLabel header = new JLabel();
 	private final JPanel body = new JPanel();
 	private final JTextField rate = field("1/512");
 	private final JTextField kills = field("1,000");
 	private final JTextField drops = field("0");
 	private final JLabel result = new JLabel();
 	private final int width;
-	private boolean open;
 
 	WhatIfPanel(int width)
 	{
@@ -45,18 +40,9 @@ class WhatIfPanel extends JPanel
 		setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		setBorder(new EmptyBorder(4, 6, 6, 6));
 
-		header.setFont(FontManager.getRunescapeBoldFont());
-		header.setForeground(Color.WHITE);
-		header.setToolTipText("For any drop rate: how players with the same kills would have done");
-		header.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		header.addMouseListener(new MouseAdapter()
-		{
-			@Override
-			public void mouseClicked(MouseEvent e)
-			{
-				setOpen(!open);
-			}
-		});
+		JLabel close = PanelRows.label("Close", PanelRows.MUTED, PanelRows.small());
+		PanelRows.clickable(close, () -> setOpen(false));
+		JPanel header = PanelRows.title(null, PanelRows.label("What if… calculator", Color.WHITE, PanelRows.bold()), close);
 		add(header, BorderLayout.NORTH);
 
 		body.setOpaque(false);
@@ -121,13 +107,21 @@ class WhatIfPanel extends JPanel
 		return new BigDecimal(oneIn).round(new MathContext(4)).stripTrailingZeros().toPlainString();
 	}
 
+	/** Opens or closes the calculator (its button). */
+	void toggle()
+	{
+		setOpen(!isVisible());
+	}
+
 	private void setOpen(boolean open)
 	{
-		this.open = open;
-		header.setText((open ? "▾ " : "▸ ") + "What if… calculator");
-		body.setVisible(open);
+		setVisible(open);
 		revalidate();
-		repaint();
+		if (open)
+		{
+			// It's under the list: once laid out, bring it into view
+			javax.swing.SwingUtilities.invokeLater(() -> scrollRectToVisible(new java.awt.Rectangle(0, 0, getWidth(), getHeight())));
+		}
 	}
 
 	private void update()

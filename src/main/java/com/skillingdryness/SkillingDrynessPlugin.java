@@ -721,6 +721,7 @@ public class SkillingDrynessPlugin extends Plugin
 		portTasks.clear();
 		seedPacks.clear();
 		titanSacrificeTick = -100;
+		panelView.clearCurrent();
 	}
 
 	/** Each tick: the port tasks in the slots, for bounty boosts and the level of a task just finished. */
@@ -1855,11 +1856,9 @@ public class SkillingDrynessPlugin extends Plugin
 		dirty = true;
 		Set<String> sources = new HashSet<>();
 		rolled.forEach(source -> sources.add(source.id));
-		infoBoxes.show(tracker.getEventItems(), InfoBoxes.activityKeys(sources, tracker.getEventActivities()), tracker, this, this::itemId, navIcon());
-		if (config.autoExpand())
-		{
-			panelView.autoExpand(rolled);
-		}
+		Set<String> activity = InfoBoxes.activityKeys(sources, tracker.getEventActivities());
+		panelView.rolled(activity, tracker.getEventItems(), tracker.getEventActivities());
+		infoBoxes.show(tracker.getEventItems(), activity, InfoBoxes.priorities(tracker.getEventItems(), rolled, tracker), tracker, this, this::itemId, navIcon());
 		panelDirty = true;
 	}
 
@@ -2076,7 +2075,7 @@ public class SkillingDrynessPlugin extends Plugin
 		for (String item : tracker.itemsOf(source))
 		{
 			ItemProgress p = tracker.getProgress().get(item);
-			if (p != null && !tracker.getOwned().contains(item) && Double.isFinite(p.chanceToHaveByNow()))
+			if (PanelModel.isRare(p) && !tracker.getOwned().contains(item) && Double.isFinite(p.chanceToHaveByNow()))
 			{
 				driest = Math.max(driest, p.chanceToHaveByNow());
 			}
@@ -2155,12 +2154,6 @@ public class SkillingDrynessPlugin extends Plugin
 		public void setExpanded(String id, boolean open)
 		{
 			panelView.setExpanded(id, open);
-		}
-
-		@Override
-		public void expandAll()
-		{
-			panelView.expandAll();
 		}
 
 		@Override

@@ -18,16 +18,23 @@ you're gathering (`1 / (base − 25 × level)`, 15× at 200m experience), and ev
 item. So the totals are exact, not based on a single average rate.
 
 <p>
-  <img src="https://raw.githubusercontent.com/michieldegz/collection-log-dryness/main/docs/panel.png" width="225" alt="The panel: bosses expanded, each item with its rolls, average rate and the share of players who would have it">
+  <img src="https://raw.githubusercontent.com/michieldegz/collection-log-dryness/main/docs/panel.png" width="225" alt="The panel: what you're doing now with a bar per item, the five driest items, and all pages">
   <img src="https://raw.githubusercontent.com/michieldegz/collection-log-dryness/main/docs/getting-started.png" width="225" alt="The Getting started steps at the top of the panel">
 </p>
 
 ## The panel
 
-A collapsible tree in the sidebar, like the collection log's tabs:
-
-- **Group** (Bosses, Clues, Minigames, Skilling, Slayer, Sailing, Other) → **source** (e.g. Mining, Cerberus) →
-  **item** → the **activities** your rolls came from (ores, monsters, chests...), each with its own chance and %.
+- **Now:** what you're killing or doing, with a bar per item (the marks are at 63% and 90%), the chance of getting any of
+  them in the next 100 kills, and how many kills it takes to finish the page. It appears with your first kill or action
+  after logging in. You can turn it off ("Show what you're working on").
+- **Driest:** your five driest items from anywhere. Drops more common than 1/50 are left out here, and don't count for
+  how dry a page is.
+- **All pages:** a tree like the collection log's tabs: **group** (Bosses, Clues, Minigames, Skilling, Slayer, Sailing,
+  Other) → **source** (e.g. Mining, Cerberus) → **item** → the **activities** your rolls came from (ores, monsters,
+  chests...), each with its own chance and %. Long pages show their ten driest items first.
+- **Only pages you've done** are listed: whip rolls from abyssal demons don't put the Abyssal Sire in your list. An item
+  that is on no other page keeps its page. "List items you haven't tried for yet" lists every page.
+- **"2 dry"** under a source is how many of its items are past their drop rate.
 - **Completion:** once you've opened a page in the collection log, its source shows how much of it you have, like
   the log does ("3/10 in log"); a group shows it once all its pages have been opened.
 - **Kills to finish:** when one monster or activity can drop everything you're still missing on a page (Vorkath, not
@@ -36,11 +43,8 @@ A collapsible tree in the sidebar, like the collection log's tabs:
   collection log (setting "Kills to finish on log pages").
 - **Drop history:** hover an item to see your earlier drops: after how many kills, how dry you were then
   ("at 61%"), and the date.
-- **The % on a group or source** is its driest item's: the share of players who would have that item by now. With
-  many items on a page, one of them is often dry.
 - **Order:** the groups and sources your last kill or action rolled for are on top (specific pages such as Slayer
-  or a boss before Miscellaneous), then the driest; items within a source are driest first. "Open what you're working on" opens
-  the current group and source, but never reopens what you collapsed yourself.
+  or a boss before Miscellaneous), then the driest; items within a source are driest first.
 - **Hidden items:** items already in your collection log are hidden once you've opened their page in the collection
   log, and as soon as you get one. You can turn that off in the settings.
 - **Right-click an item to:**
@@ -63,21 +67,23 @@ A collapsible tree in the sidebar, like the collection log's tabs:
   Fractured Archive team and share, the Nightmare team size, and your usual damage share at each group boss. The
   defaults are the typical runs the data shows (e.g. CoX 30,000 points, a ToB team of 4, ToA raid level 300 with
   25,000 points); a share of 100% is a solo kill. Runs while the plugin is on use what happened in them.
-- **What if… calculator:** at the top of the panel. Enter any drop rate ("1/512"), a kill count and the drops you
+- **What if… calculator:** the button at the bottom of the panel. Enter any drop rate ("1/512"), a kill count and the drops you
   had, for any item, tracked or not: the share of players who'd have had a drop by then, or with as many drops as
   you, the drops you'd expect, and the kills by which half and 90% of players get one. Right-click an item and choose
   "What if…" to fill in its own numbers (not for Desert Treasure II vestiges, which need three hidden successes).
-- **Compact panel (opt-in):** one line per item with the % on the right; the rolls and rate are in the tooltip.
+- **Compact panel (opt-in):** one line per item with the % on the right; hover an item for its rolls and rate.
 - **Collection log slots (opt-in):** turn on "Dryness on collection log slots" in the settings to see, on each
   tracked slot you don't have yet and have rolls for, how many players would have had it by now (or the x rate).
 - **Chat:** type `!dryness <item>` (or `!dryness` for your driest item), or Check an item in the collection log, to see how
   dry you are on it. Others see what you typed; only you see the answer.
 
-**Colours:** white until 63% of players would have it (what "1x the rate" means), orange from 63%, red from 90%.
+**Colours:** white until 63% of players would have it (what "1x the rate" means), orange and "dry" from 63%, red and "very
+dry" from 90%.
 
 Info boxes show the items you rolled for most recently (at most 4 by default, items you own left out while "Hide items
 you have" is on). A box keeps its place while its item keeps rolling, so they don't jump around: new items of the same
-activity take free slots, a different activity takes the slots of the items that rolled longest ago, and each box goes
+activity take free slots, a different activity takes the slots of the items that rolled longest ago (a boss's own items
+before what many monsters drop), and each box goes
 5 minutes (by default) after its item's last roll. Their text is the share of
 players who'd have it by now; the tooltip has the count and the rate.
 When you get an item, a chat message tells you how dry you were (for items rarer than 1 in 50 by default; see the

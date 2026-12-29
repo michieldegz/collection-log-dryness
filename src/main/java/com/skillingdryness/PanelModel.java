@@ -19,6 +19,14 @@ final class PanelModel
 	{
 	}
 
+	/** Drops more common than 1 in this don't count for how dry a page is, nor for the driest items. */
+	static final int RARE_ONE_IN = 50;
+
+	static boolean isRare(ItemProgress p)
+	{
+		return p != null && p.rolls > 0 && Math.round(p.averageOneIn()) >= RARE_ONE_IN;
+	}
+
 	@Value
 	static class ActivityNode
 	{
@@ -76,7 +84,10 @@ final class PanelModel
 		String id;
 		String name;
 		List<ItemNode> items;
+		/** Of its rare items ({@link #isRare}): a very common drop you miss doesn't make a page dry. */
 		double highestChance;
+		/** How many of its rare items are past their drop rate. */
+		int dry;
 		Completion completion;
 		/** Rolls to get everything still missing; null when unknown (page not seen, or several activities). */
 		PageFinish finish;
@@ -104,28 +115,6 @@ final class PanelModel
 		{"Boss", "Bosses"}, {"Clue", "Clues"}, {"Minigame", "Minigames"}, {"Skilling", "Skilling"},
 		{"Slayer", "Slayer"}, {"Sailing", "Sailing"}, {"Other", "Other"},
 	};
-
-	/** Item whose icon represents a group. */
-	static String groupIcon(String group)
-	{
-		switch (group)
-		{
-			case "Bosses":
-				return "Hellpuppy";
-			case "Clues":
-				return "Reward casket (master)";
-			case "Minigames":
-				return "Tiny tempor";
-			case "Skilling":
-				return "Rock golem";
-			case "Slayer":
-				return "Slayer helmet";
-			case "Sailing":
-				return "Soup";
-			default:
-				return "Coins";
-		}
-	}
 
 	static String groupName(String category)
 	{
@@ -232,6 +221,7 @@ final class PanelModel
 		{
 			List<ItemNode> items = new ArrayList<>();
 			double highest = 0;
+			int dry = 0;
 			for (String item : tracker.itemsOf(source))
 			{
 				ItemProgress p = progress.get(item);
@@ -261,9 +251,10 @@ final class PanelModel
 					activities.sort(Comparator
 						.comparing((ActivityNode a) -> !a.getLabel().equals(currentActivity))
 						.thenComparing(a -> -a.getProgress().chanceToHaveByNow()));
-					if (Double.isFinite(p.chanceToHaveByNow()))
+					if (!owned.contains(item) && isRare(p) && Double.isFinite(p.chanceToHaveByNow()))
 					{
 						highest = Math.max(highest, p.chanceToHaveByNow());
+						dry += p.chanceToHaveByNow() >= Format.DROP_RATE_CHANCE ? 1 : 0;
 					}
 				}
 				items.add(new ItemNode(nodeId(source, item), item, p, allKills, owned.contains(item),
@@ -275,7 +266,7 @@ final class PanelModel
 				Completion completion = Completion.of(tracker.itemsOf(source), owned, tracker.getLogSeen());
 				// Only once the page has been seen: otherwise items already owned would count as missing
 				PageFinish finish = completion.isKnown() ? tracker.finishEstimate(source, owned, progress) : null;
-				result.add(new SourceNode(source.id, source.name, items, highest, completion, finish));
+				result.add(new SourceNode(source.id, source.name, items, highest, dry, completion, finish));
 			}
 		}
 		// Current activity first, then driest first. The sort is stable, so ties keep the data order.

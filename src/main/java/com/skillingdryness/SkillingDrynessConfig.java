@@ -139,8 +139,8 @@ public interface SkillingDrynessConfig extends Config
 
 	@ConfigItem(
 		keyName = "autoExpand",
-		name = "Open what you're working on",
-		description = "Expand a source in the side panel when you roll for it",
+		name = "Show what you're working on",
+		description = "\"Now\" at the top of the side panel: the items your current kill or action rolls for",
 		position = 4,
 		section = panelSection
 	)
@@ -243,7 +243,7 @@ public interface SkillingDrynessConfig extends Config
 	@ConfigItem(
 		keyName = "compactMode",
 		name = "Compact panel (one line per item)",
-		description = "One line per item with the % on the right (rolls and rate in the tooltip), no explanation",
+		description = "One line per item: rolls, rate and the word \"dry\" are left out (hover an item for them)",
 		position = 1,
 		section = panelSection
 	)

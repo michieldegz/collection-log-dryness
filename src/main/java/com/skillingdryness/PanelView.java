@@ -1,7 +1,6 @@
 package com.skillingdryness;
 
-import com.skillingdryness.data.SourceDefinition;
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -31,11 +30,11 @@ class PanelView
 
 	private DrynessPanel panel;
 	private Supplier<DrynessTracker> tracker = () -> null;
-	/** Expanded source/item ids. Only touched on the Swing thread. */
+	/** Expanded group, source and item ids. Only touched on the Swing thread. */
 	private Set<String> expanded = new HashSet<>();
-	/** Ids the player collapsed by hand; auto-expand leaves those closed. Only touched on the Swing thread. */
-	private Set<String> userCollapsed = new HashSet<>();
-	private volatile List<PanelModel.GroupNode> lastModel = new ArrayList<>();
+	private volatile PanelOverview lastModel = new PanelOverview(null, Collections.emptyList(), Collections.emptyList());
+	/** Client thread only. */
+	private final CurrentActivity current = new CurrentActivity();
 	/** The panel changed while it was closed. */
 	private volatile boolean stale = true;
 	/** Scaled icons, so redraws don't rescale. */
@@ -56,7 +55,6 @@ class PanelView
 	{
 		this.tracker = tracker;
 		expanded = store.loadExpanded();
-		userCollapsed = store.loadCollapsed();
 		panel = new DrynessPanel(actions, (item, width, height, target) -> applyIcon(itemId.apply(item), width, height,
 			target));
 		panel.setOnShown(() -> clientThread.invoke(() ->
@@ -107,8 +105,9 @@ class PanelView
 			Map<String, ItemProgress> snapshot = new HashMap<>();
 			t.getProgress().forEach((item, progress) -> snapshot.put(item, progress.copy()));
 			Set<String> owned = new HashSet<>(t.getOwned());
-			lastModel = PanelModel.group(t, PanelModel.build(t, snapshot, owned,
-				config.showUnrolled(), config.hideOwned()), t.getCurrentSources(), owned);
+			lastModel = PanelOverview.of(t, PanelModel.group(t, PanelModel.build(t, snapshot, owned,
+				config.showUnrolled(), config.hideOwned()), t.getCurrentSources(), owned),
+				config.autoExpand() ? current : new CurrentActivity(), config.showUnrolled());
 			boolean hides = config.hideOwned();
 			// For the empty panel's message: items with rolls that are hidden because they're owned
 			boolean anyHidden = hides && snapshot.entrySet().stream()
@@ -125,44 +124,25 @@ class PanelView
 		});
 	}
 
-	/** These sources just rolled: they and their groups open, unless the player collapsed them by hand. */
-	void autoExpand(List<SourceDefinition> sources)
+	/** Client thread. A kill or action rolled these items: it is what the player is doing now. */
+	void rolled(Set<String> activityKeys, List<String> items, Set<String> activities)
 	{
-		Set<String> ids = new HashSet<>();
-		for (SourceDefinition source : sources)
-		{
-			ids.add(source.id);
-			ids.add("group:" + PanelModel.groupName(source.category));
-		}
-		SwingUtilities.invokeLater(() ->
-		{
-			ids.removeAll(userCollapsed);
-			if (expanded.addAll(ids))
-			{
-				saveExpanded();
-				DrynessPanel p = panel;
-				if (p != null && p.isActive())
-				{
-					rerender();
-				}
-				else
-				{
-					// Drawn when the panel is opened
-					stale = true;
-				}
-			}
-		});
+		current.rolled(activityKeys, items, activities);
 	}
 
-	/** Another RuneLite profile: it has its own expanded and collapsed nodes. */
+	/** Client thread. Logged out or another account. */
+	void clearCurrent()
+	{
+		current.clear();
+	}
+
+	/** Another RuneLite profile: it has its own expanded nodes. */
 	void reloadExpanded()
 	{
 		Set<String> open = store.loadExpanded();
-		Set<String> closed = store.loadCollapsed();
 		SwingUtilities.invokeLater(() ->
 		{
 			expanded = open;
-			userCollapsed = closed;
 			rerender();
 		});
 	}
@@ -171,7 +151,11 @@ class PanelView
 	void setExpanded(String id, boolean open)
 	{
 		boolean changed = open ? expanded.add(id) : expanded.remove(id);
-		changed |= open ? userCollapsed.remove(id) : userCollapsed.add(id);
+		if (!open)
+		{
+			// A long page starts short again
+			changed |= expanded.remove(DrynessPanel.ALL + id);
+		}
 		if (changed)
 		{
 			saveExpanded();
@@ -180,34 +164,8 @@ class PanelView
 	}
 
 	/** Swing thread. */
-	void expandAll()
-	{
-		for (PanelModel.SourceNode source : lastModel.stream().flatMap(g -> g.getSources().stream())
-			.collect(java.util.stream.Collectors.toList()))
-		{
-			expanded.add(source.getId());
-			for (PanelModel.ItemNode item : source.getItems())
-			{
-				if (!item.getActivities().isEmpty())
-				{
-					expanded.add(item.getId());
-				}
-			}
-		}
-		lastModel.forEach(g -> expanded.add(g.getId()));
-		userCollapsed.clear();
-		saveExpanded();
-		rerender();
-	}
-
-	/** Swing thread. Collapsing everything by hand: kept that way until the player opens something again. */
 	void collapseAll()
 	{
-		for (PanelModel.GroupNode group : lastModel)
-		{
-			userCollapsed.add(group.getId());
-			group.getSources().forEach(source -> userCollapsed.add(source.getId()));
-		}
 		expanded.clear();
 		saveExpanded();
 		rerender();
@@ -215,7 +173,7 @@ class PanelView
 
 	private void saveExpanded()
 	{
-		store.saveExpanded(expanded, userCollapsed);
+		store.saveExpanded(expanded);
 	}
 
 	/** Renders the last model again, e.g. after expanding or collapsing. */

@@ -853,6 +853,23 @@ public class DrynessTracker
 		countsChanged = true;
 	}
 
+	/** Activity -> how often the player did it: counted live, plus what was imported, caught up or entered by hand. */
+	Map<String, Long> lifetimeCounts()
+	{
+		Map<String, Long> earlier = new HashMap<>();
+		importedCounts.forEach((key, n) ->
+		{
+			if (!key.endsWith(DISMISSED))
+			{
+				// "item|label": the items of an activity were mostly added together, so the most of any item
+				earlier.merge(key.substring(key.indexOf('|') + 1), n, Math::max);
+			}
+		});
+		Map<String, Long> all = new HashMap<>(activityCounts);
+		earlier.forEach((label, n) -> all.merge(label, n, Long::sum));
+		return all;
+	}
+
 	/** Items whose progress may have changed since the last call (a superset: reads through progressFor count too). */
 	public Set<String> takeTouched()
 	{

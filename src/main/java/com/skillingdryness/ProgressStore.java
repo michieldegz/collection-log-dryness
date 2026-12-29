@@ -31,8 +31,11 @@ class ProgressStore
 	private static final String GAME_COUNTS_KEY = "gameCounts";
 	private static final String RUN_STATE_KEY = "runState";
 	private static final String IMPORTED_COUNTS_KEY = "importedCounts";
-	private static final String EXPANDED_KEY = "expanded";
-	private static final String COLLAPSED_KEY = "collapsed";
+	/** The groups, pages and items open in the panel. */
+	private static final String EXPANDED_KEY = "openPages";
+	/** The same for the panel before "Now" and "Driest": it opened every page the player worked on. */
+	private static final String OLD_EXPANDED_KEY = "expanded";
+	private static final String OLD_COLLAPSED_KEY = "collapsed";
 	/** Per account: the "Getting started" steps were done (an import) or hidden. */
 	private static final String GETTING_STARTED_DONE_KEY = "gettingStartedDone";
 	/** RuneLite's chat commands plugin: the last kill count it saw per boss, lower-case. */
@@ -83,7 +86,7 @@ class ProgressStore
 	{
 		return key != null && (PROGRESS_KEY.equals(key) || key.endsWith("_backup") || key.startsWith(ITEM_KEY_PREFIX)
 			|| OWNED_KEY.equals(key) || LOG_SEEN_KEY.equals(key) || EXPANDED_KEY.equals(key)
-			|| COLLAPSED_KEY.equals(key) || ACTIVITY_COUNTS_KEY.equals(key) || GAME_COUNTS_KEY.equals(key)
+			|| OLD_EXPANDED_KEY.equals(key) || OLD_COLLAPSED_KEY.equals(key) || ACTIVITY_COUNTS_KEY.equals(key) || GAME_COUNTS_KEY.equals(key)
 			|| IMPORTED_COUNTS_KEY.equals(key) || RUN_STATE_KEY.equals(key) || GETTING_STARTED_DONE_KEY.equals(key));
 	}
 
@@ -235,22 +238,22 @@ class ProgressStore
 		}
 	}
 
-	/** The panel's expanded and collapsed nodes (not per account). */
+	/** The panel's expanded nodes (not per account). */
 	Set<String> loadExpanded()
 	{
+		for (String old : new String[]{OLD_EXPANDED_KEY, OLD_COLLAPSED_KEY})
+		{
+			if (configManager.getConfiguration(SkillingDrynessConfig.GROUP, old) != null)
+			{
+				configManager.unsetConfiguration(SkillingDrynessConfig.GROUP, old);
+			}
+		}
 		return loadIdSet(EXPANDED_KEY);
 	}
 
-	Set<String> loadCollapsed()
-	{
-		return loadIdSet(COLLAPSED_KEY);
-	}
-
-	void saveExpanded(Set<String> expanded, Set<String> collapsed)
+	void saveExpanded(Set<String> expanded)
 	{
 		configManager.setConfiguration(SkillingDrynessConfig.GROUP, EXPANDED_KEY, gson.toJson(expanded, STRING_SET_TYPE));
-		configManager.setConfiguration(SkillingDrynessConfig.GROUP, COLLAPSED_KEY,
-			gson.toJson(collapsed, STRING_SET_TYPE));
 	}
 
 	/** Saves one key; a key that couldn't be read is left alone (it is kept for a fix), and one failure doesn't stop the rest. */

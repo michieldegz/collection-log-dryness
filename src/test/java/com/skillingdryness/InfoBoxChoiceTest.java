@@ -23,12 +23,13 @@ public class InfoBoxChoiceTest
 	private static final Duration FIVE_MIN = Duration.ofMinutes(5);
 	private final Map<String, Double> chance = new HashMap<>();
 	private final Map<String, Instant> rolled = new HashMap<>();
+	private final Map<String, Integer> priority = new HashMap<>();
 
 	private List<String> roll(List<String> shown, List<String> items, boolean sameActivity, Instant at)
 	{
 		items.forEach(i -> rolled.put(i, at));
 		return InfoBoxes.next(shown, rolled, items, sameActivity, 4, at, FIVE_MIN, i -> true,
-			i -> chance.getOrDefault(i, 0.0));
+			i -> chance.getOrDefault(i, 0.0), i -> priority.getOrDefault(i, 0));
 	}
 
 	@Test
@@ -85,7 +86,7 @@ public class InfoBoxChoiceTest
 		assertEquals("in the replaced box's place", "Kill", boxes.get(0));
 		// Five minutes after B's last roll it goes; C, D and the kill stay until theirs
 		boxes = InfoBoxes.next(boxes, rolled, Collections.emptyList(), true, 4, T0.plus(FIVE_MIN).plusSeconds(1),
-			FIVE_MIN, i -> true, i -> chance.getOrDefault(i, 0.0));
+			FIVE_MIN, i -> true, i -> chance.getOrDefault(i, 0.0), i -> 0);
 		assertEquals(Arrays.asList("Kill", "C", "D"), boxes);
 	}
 
@@ -105,5 +106,27 @@ public class InfoBoxChoiceTest
 	{
 		return InfoBoxes.activityKeys(new java.util.HashSet<>(java.util.Arrays.asList(sources)),
 			java.util.Collections.singleton(activity));
+	}
+
+	@Test
+	public void aBosssOwnItemsGoBeforeWhatManyMonstersDrop() throws Exception
+	{
+		DrynessTracker t = TestSupport.tracker();
+		List<com.skillingdryness.data.SourceDefinition> pages = null;
+		for (int i = 0; i < 60; i++)
+		{
+			t.handleNpcKill("Zulrah", i, 0, new TestSupport.TestLevels());
+		}
+		for (int i = 0; i < 10; i++)
+		{
+			pages = t.handleNpcKill("Cerberus", 100 + i, 0, new TestSupport.TestLevels());
+		}
+		t.getProgress().forEach((item, p) -> chance.put(item, p.chanceToHaveByNow()));
+		priority.putAll(InfoBoxes.priorities(t.getEventItems(), pages, t));
+		assertEquals(Integer.valueOf(0), priority.get("Primordial crystal"));
+		assertEquals(Integer.valueOf(2), priority.get("Shield left half"));
+		List<String> boxes = roll(Collections.emptyList(), t.getEventItems(), false, T0);
+		assertEquals(4, boxes.size());
+		assertTrue(boxes.toString(), boxes.stream().allMatch(i -> priority.get(i) == 0));
 	}
 }

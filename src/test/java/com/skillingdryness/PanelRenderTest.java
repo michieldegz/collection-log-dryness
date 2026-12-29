@@ -81,6 +81,9 @@ public class PanelRenderTest
 		t.getProgress().forEach((k, v) -> snapshot.put(k, v.copy()));
 		List<PanelModel.GroupNode> groups = PanelModel.group(t,
 			PanelModel.build(t, snapshot, t.getOwned(), false, true), t.getCurrentSources());
+		CurrentActivity current = new CurrentActivity();
+		current.rolled(java.util.Collections.singleton("activity:Greater abyssal demon"), t.getEventItems(), t.getEventActivities());
+		PanelOverview view = PanelOverview.of(t, groups, current, false);
 		Set<String> expanded = new HashSet<>();
 		for (PanelModel.GroupNode g : groups)
 		{
@@ -94,11 +97,13 @@ public class PanelRenderTest
 
 		for (boolean compact : new boolean[]{false, true})
 		{
-			renderAndCheck(groups, expanded, compact);
+			renderAndCheck(view, expanded, compact, true);
+			renderAndCheck(view, expanded, compact, false);
 		}
 	}
 
-	private static void renderAndCheck(List<PanelModel.GroupNode> groups, Set<String> expanded, boolean compact)
+	private static void renderAndCheck(PanelOverview view, Set<String> expanded, boolean compact,
+		boolean steps)
 		throws Exception
 	{
 		BufferedImage[] shot = new BufferedImage[1];
@@ -108,8 +113,8 @@ public class PanelRenderTest
 			DrynessPanel panel = new DrynessPanel(new NoActions(), PanelRenderTest::previewIcon);
 			panel.setCompact(compact);
 			// The widest counter text: it must still fit
-			panel.setGettingStarted(new int[]{1285, 1285});
-			panel.render(groups, expanded);
+			panel.setGettingStarted(steps ? new int[]{1285, 1285} : null);
+			panel.render(view, expanded);
 			Dimension pref = panel.getPreferredSize();
 			panel.setSize(PluginPanel.PANEL_WIDTH, pref.height);
 			layoutAll(panel);
@@ -186,11 +191,6 @@ public class PanelRenderTest
 	{
 		@Override
 		public void setExpanded(String id, boolean expanded)
-		{
-		}
-
-		@Override
-		public void expandAll()
 		{
 		}
 
