@@ -626,4 +626,15 @@ public class RollModifierTest extends TestSupport
 		assertEquals(1, added.size());
 		assertEquals("Smolcano", added.get(0).getItem());
 	}
+
+	@Test
+	public void slepeyTabletIsGuaranteedOnThe25thPhosaniKill() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleNpcKill("Phosani's Nightmare", 1, 0, with(null, 1, 24));
+		assertEquals(25, oneIn(t, "Slepey tablet", "Phosani's Nightmare"), 1e-6);
+		t.handleNpcKill("Phosani's Nightmare", 50, 0, with(null, 1, 25));
+		assertTrue(t.progressFor("Slepey tablet").chanceToHaveByNow() > 0.999);
+		assertTrue(t.progressFor("Inquisitor's mace").chanceToHaveByNow() < 0.01);
+	}
 }
