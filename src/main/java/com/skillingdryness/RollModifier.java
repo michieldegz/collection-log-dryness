@@ -71,6 +71,29 @@ enum RollModifier
 			}
 		},
 
+	/** A casket opened on Entrana: without weapons, armour and uniques the other rewards come up more. */
+	ENTRANA
+		{
+			@Override
+			boolean appliesTo(TriggerDefinition d)
+			{
+				return d.entranaFactor != null;
+			}
+
+			@Override
+			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
+				DrynessTracker.Levels levels, Predicate<String> owned)
+			{
+				if (!levels.onEntrana())
+				{
+					return rolls;
+				}
+				Map<String, Double> factors = new LinkedHashMap<>();
+				rolls.keySet().forEach(item -> factors.put(item, d.entranaFactor));
+				return scaled(rolls, factors);
+			}
+		},
+
 	/** A Slayer task from Mortimer with more superior uniques: their tables are hit that much more often. */
 	SUPERIOR_UNIQUES
 		{

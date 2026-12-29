@@ -32,6 +32,11 @@ public class TriggerDefinition
 	 * (e.g. 100 Vale offerings per rummage).
 	 */
 	public Integer amountPerRoll;
+	/**
+	 * Reward caskets opened on Entrana: factor on every item's 1-in-N there (the items that can't drop there are left out by
+	 * the plugin, which makes the others about twice as common).
+	 */
+	public Double entranaFactor;
 	/** One roll per Loot Tracker event, whatever its amount (e.g. Courier tasks reports the reward quantity). */
 	public Boolean onePerEvent;
 	/**

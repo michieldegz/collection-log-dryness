@@ -114,6 +114,12 @@ public class DrynessTracker
 			return false;
 		}
 
+		/** Whether the player is on Entrana, where caskets roll another table. */
+		default boolean onEntrana()
+		{
+			return false;
+		}
+
 		/** The player's quest points; more than any requirement when not known. */
 		default int questPoints()
 		{

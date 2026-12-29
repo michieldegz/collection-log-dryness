@@ -456,6 +456,12 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 
 		@Override
+		public boolean onEntrana()
+		{
+			return ENTRANA_REGIONS.contains(currentRegion());
+		}
+
+		@Override
 		public int questPoints()
 		{
 			return client.getVarpValue(VarPlayerID.QP);
@@ -1433,7 +1439,7 @@ public class SkillingDrynessPlugin extends Plugin
 				// The Loot Tracker reads this message with "[0-9]+", so "1,234" gets no casket event from it
 				// No Loot Tracker event can come: roll now, before this tick's collection log message is resolved
 				String casket = CollectionLogReader.clueEvent(clue.group(2));
-				onRolled(tracker.handleLoot(casket, 1, tick, levels, ENTRANA_REGIONS.contains(currentRegion())
+				onRolled(tracker.handleLoot(casket, 1, tick, levels, levels.onEntrana()
 					? SkillingDrynessPlugin::entranaCasketItem : null));
 				rolledFromMessage.add(casket);
 				pendingClueEvents.add(new PendingCasket(casket, tick));
@@ -1734,7 +1740,7 @@ public class SkillingDrynessPlugin extends Plugin
 			obtainedFromLoot(event.getItems(), tick);
 			return;
 		}
-		boolean entrana = event.getName().startsWith("Clue Scroll (") && ENTRANA_REGIONS.contains(currentRegion());
+		boolean entrana = event.getName().startsWith("Clue Scroll (") && levels.onEntrana();
 		onRolled(tracker.handleLoot(event.getName(), amount, tick, levels,
 			entrana ? SkillingDrynessPlugin::entranaCasketItem : null));
 		if (model != null)

@@ -547,4 +547,22 @@ public class RollModifierTest extends TestSupport
 		assertEquals("rarer than solo", 600, oneIn(duo, "Soulflame horn", "Yama"), 1e-6);
 		assertEquals("fixed", 2500, oneIn(duo, "Yami", "Yama"), 1e-6);
 	}
+
+	@Test
+	public void entranaCasketsRollTheirRewardsTwiceAsOften() throws Exception
+	{
+		// wiki Reward casket (easy), Entrana table: Saradomin page 1 1/408 per draw instead of 11/9,504; medium 1/408 for 10/8,184
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.entrana = true;
+		t.handleLoot("Clue Scroll (Easy)", 1, 1, levels, SkillingDrynessPlugin::entranaCasketItem);
+		t.handleLoot("Clue Scroll (Medium)", 1, 20, levels, SkillingDrynessPlugin::entranaCasketItem);
+		assertEquals("3 draws", 408 / 3.0, oneIn(t, "Saradomin page 1", "Clue Scroll (Easy)"), 0.5);
+		assertEquals("4 draws", 408 / 4.0, oneIn(t, "Saradomin page 1", "Clue Scroll (Medium)"), 0.5);
+		assertEquals("not on Entrana", 0, t.progressFor("Ranger boots").rolls);
+		DrynessTracker t2 = tracker();
+		levels.entrana = false;
+		t2.handleLoot("Clue Scroll (Easy)", 1, 1, levels);
+		assertEquals(288.37, oneIn(t2, "Saradomin page 1", "Clue Scroll (Easy)"), 1e-6);
+	}
 }
