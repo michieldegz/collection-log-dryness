@@ -565,4 +565,65 @@ public class RollModifierTest extends TestSupport
 		t2.handleLoot("Clue Scroll (Easy)", 1, 1, levels);
 		assertEquals(288.37, oneIn(t2, "Saradomin page 1", "Clue Scroll (Easy)"), 1e-6);
 	}
+
+	@Test
+	public void zalcanoGoesByYourShareOfThePoints() throws Exception
+	{
+		RunTracker rt = new RunTracker();
+		String kill = "Your Zalcano kill count is: 12.";
+		TestLevels levels = new TestLevels()
+		{
+			@Override
+			public Map<String, Double> computedChances(String model)
+			{
+				return rt.chances(model, id -> 0, id -> 0, Collections.emptySet());
+			}
+		};
+		// Solo: 1,000 health and 600 shield, all by the player
+		rt.onZalcanoHit(600, true, true, false, 1);
+		rt.onZalcanoHit(1000, false, true, false, 2);
+		DrynessTracker solo = real();
+		solo.handleMessage(kill, 3, levels);
+		assertEquals(8000 / 39.0, oneIn(solo, "Crystal tool seed", "Zalcano"), 0.01);
+		assertEquals(750, oneIn(solo, "Zalcano shard", "Zalcano"), 1e-6);
+		assertEquals(2250, oneIn(solo, "Smolcano", "Zalcano"), 1e-6);
+		assertEquals("one kill", 1L, (long) solo.getActivityCounts().get("Zalcano"));
+		rt.onBossLoot("Zalcano", 3);
+
+		// A team: 100 health + 2 x 50 shield of the player's, 800 points of the others: a fifth
+		rt.onZalcanoHit(50, true, true, false, 50);
+		rt.onZalcanoHit(100, true, false, true, 51);
+		rt.onZalcanoHit(100, false, true, false, 60);
+		rt.onZalcanoHit(600, false, false, true, 61);
+		DrynessTracker team = real();
+		team.handleMessage(kill, 62, levels);
+		assertEquals(8000 / 39.0 * 5, oneIn(team, "Crystal tool seed", "Zalcano"), 0.01);
+		assertEquals(40_000, oneIn(team, "Uncut onyx", "Zalcano"), 0.01);
+		assertEquals("200 of 1,000 points", 1350, oneIn(team, "Zalcano shard", "Zalcano"), 1e-6);
+		assertEquals("a fixed chance", 2250, oneIn(team, "Smolcano", "Zalcano"), 1e-6);
+	}
+
+	@Test
+	public void zalcanoWithoutHitsSeenOrBelowTheThreshold() throws Exception
+	{
+		RunTracker rt = new RunTracker();
+		assertEquals("nothing seen: a solo kill", 1 / 750.0,
+			rt.chances(RunTracker.ZALCANO, id -> 0, id -> 0, Collections.emptySet()).get("Zalcano shard"), 1e-9);
+		rt.onZalcanoHit(30, false, true, false, 1);
+		rt.onZalcanoHit(500, false, false, true, 2);
+		assertTrue("wiki: 31 damage for the uniques",
+			rt.chances(RunTracker.ZALCANO, id -> 0, id -> 0, Collections.emptySet()).isEmpty());
+	}
+
+	@Test
+	public void pastZalcanoKillsOnlyFillInThePet() throws Exception
+	{
+		// How the team split those kills isn't known, the pet's chance never depended on it
+		DrynessTracker t = real();
+		t.updateOwned("Smolcano", false);
+		t.updateOwned("Crystal tool seed", false);
+		List<DrynessTracker.ImportCandidate> added = t.catchUp("Zalcano", 100, 0, new TestLevels());
+		assertEquals(1, added.size());
+		assertEquals("Smolcano", added.get(0).getItem());
+	}
 }

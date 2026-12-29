@@ -119,7 +119,7 @@ settings).
   below 15% of the damage), scale with your share of the damage, measured from your own and everyone's hits on the
   boss. Little Nightmare goes by the number of players at the start of the fight. The Scurrius pet is only for the top
   damager: more than half the damage counts as top, in a duo less than half doesn't, and in bigger teams your share
-  is the estimate.
+  is the estimate. Zalcano's tool seed and onyx go by your share of the points, her shard by your own points.
 - **Slayer:** on a Drakes, Wyrms, Hydras, Aquanites, Araxytes, Gryphons or Basilisks task, those monsters' on-task
   rates are used (read from the current task, like RuneLite's Slayer plugin). A Mortimer task with a "Superior unique
   chance" modifier raises the superior uniques by that much.

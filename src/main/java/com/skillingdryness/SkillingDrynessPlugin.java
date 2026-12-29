@@ -36,6 +36,7 @@ import net.runelite.api.Client;
 import net.runelite.api.Experience;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
+import net.runelite.api.HitsplatID;
 import net.runelite.api.NPC;
 import net.runelite.api.MenuAction;
 import net.runelite.api.ObjectComposition;
@@ -1501,6 +1502,11 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 
 		onRolled(tracker.handleMessage(message, tick, levels));
+		if (countsSeen.containsKey("Zalcano"))
+		{
+			// Rolled from her kill count message: hits from now on are the next fight's
+			runTracker.onBossLoot("Zalcano", tick);
+		}
 		// After this message's own roll (lap counts roll on the count message itself)
 		// One roll of slack for the event that follows the message, unless it was rolled from the message itself
 		countsSeen.forEach((name, count) -> catchUp(name, count, !rolledFromMessage.contains(name)));
@@ -1551,6 +1557,15 @@ public class SkillingDrynessPlugin extends Plugin
 		if (event.getActor() instanceof NPC)
 		{
 			NPC npc = (NPC) event.getActor();
+			int type = event.getHitsplat().getHitsplatType();
+			if ("Zalcano".equals(npc.getName()))
+			{
+				// Orange hits are on her shield (RuneLite's Zalcano plugin)
+				runTracker.onZalcanoHit(event.getHitsplat().getAmount(), type == HitsplatID.DAMAGE_ME_ORANGE
+					|| type == HitsplatID.DAMAGE_MAX_ME_ORANGE || type == HitsplatID.DAMAGE_OTHER_ORANGE,
+					event.getHitsplat().isMine(), event.getHitsplat().isOthers(), client.getTickCount());
+				return;
+			}
 			// Everyone's hits count towards the damage share at group bosses and in the Fractured Archive
 			runTracker.onHit(npc.getName(), event.getHitsplat().getAmount(), event.getHitsplat().isMine(),
 				event.getHitsplat().isOthers(), inFractured, client.getTickCount(), this::playersAround);
