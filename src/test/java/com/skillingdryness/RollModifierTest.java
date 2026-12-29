@@ -479,4 +479,27 @@ public class RollModifierTest extends TestSupport
 		t2.handleNpcKill("Imp", 1, 12190, levels);
 		assertEquals("the highest claimed tier", 50, oneIn(t2, "Ecumenical key", imp), 1e-6);
 	}
+
+	@Test
+	public void krystiliasMossGiantTaskOnlyCountsInTheWilderness() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.task = "Moss Giants";
+		levels.varbits.put(net.runelite.api.gameval.VarbitID.SLAYER_MASTER, 7);
+		t.handleNpcKill("Moss giant", 1, 12441, levels);
+		t.handleNpcKill("Moss giant", 2, 12603, levels);
+		t.handleNpcKill("Moss giant", 3, 12737, levels);
+		t.handleNpcKill("Bryophyta", 4, 12955, levels);
+		assertEquals(150, oneIn(t, "Mossy key", "Moss giant"), 1e-6);
+		assertEquals(75, oneIn(t, "Mossy key", "Moss giant (Wilderness)"), 1e-6);
+		assertEquals(120, oneIn(t, "Mossy key", "Moss giant (Iorwerth Dungeon)"), 1e-6);
+		assertEquals(16, oneIn(t, "Mossy key", "Bryophyta"), 1e-6);
+		DrynessTracker t2 = tracker();
+		levels.varbits.put(net.runelite.api.gameval.VarbitID.SLAYER_MASTER, 6);
+		t2.handleNpcKill("Moss giant", 1, 12441, levels);
+		t2.handleNpcKill("Bryophyta", 2, 12955, levels);
+		assertEquals("another master's task", 75, oneIn(t2, "Mossy key", "Moss giant"), 1e-6);
+		assertEquals(8, oneIn(t2, "Mossy key", "Bryophyta"), 1e-6);
+	}
 }

@@ -60,7 +60,8 @@ enum RollModifier
 			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
 				DrynessTracker.Levels levels, Predicate<String> owned)
 			{
-				if (!levels.onSlayerTask(d.slayerTask))
+				if (!levels.onSlayerTask(d.slayerTask) || (d.exceptSlayerMaster != null
+					&& levels.varbit(VarbitID.SLAYER_MASTER) == d.exceptSlayerMaster))
 				{
 					return rolls;
 				}

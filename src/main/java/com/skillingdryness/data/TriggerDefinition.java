@@ -76,6 +76,11 @@ public class TriggerDefinition
 	public java.util.Map<String, Double> superiorUniques;
 	public String slayerTask;
 	public java.util.Map<String, RollDefinition> onTaskRolls;
+	/**
+	 * A task from this Slayer master (varbit SLAYER_MASTER) doesn't count for {@link #onTaskRolls}: Krystilia's moss giant
+	 * task only raises the Mossy key in the Wilderness.
+	 */
+	public Integer exceptSlayerMaster;
 	/** Rates while this varbit is set (an achievement diary reward) */
 	public VarbitRolls varbitRolls;
 
