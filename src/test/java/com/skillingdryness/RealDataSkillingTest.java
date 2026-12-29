@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /** Replays the triggers added for wider collection log coverage against the bundled sources.json. */
@@ -243,22 +244,58 @@ public class RealDataSkillingTest
 		assertEquals(1, root.rolls);
 		assertEquals(pet(385426), root.breakdown.get("Grape vine").averageOneIn(), 1e-6);
 
-		t.noteItemsGained(Collections.singletonList("Umbral coral"), 200);
-		t.handleMessage("The coral nursery is now empty.", 210, LEVELS);
+		harvest(t, "Collect", "Umbral coral", 200, 6);
 		assertEquals(2, root.rolls);
 		assertEquals(pet(98364), root.breakdown.get("Coral").averageOneIn(), 1e-6);
 		assertNull(root.breakdown.get("Herb patch"));
 	}
 
-	@Test
-	public void belladonnaRollsTangleRootWithTheFarmedNightshade() throws Exception
+	/** Clicks a grown patch, picks it {@code picks} times and empties it: RuneLite's PatchImplementation names. */
+	private static void harvest(DrynessTracker t, String option, String crop, int tick, int picks)
 	{
-		// wiki Belladonna (15 February 2023): farmed nightshade is the untradeable "Nightshade", not Cave nightshade
+		long before = t.progressFor("Tangleroot").rolls;
+		t.handleMenuClick(option, crop, 30500, tick, LEVELS);
+		assertTrue("nothing to wait for before the first pick", t.harvestsAwaitingEmpty().isEmpty());
+		for (int i = 1; i <= picks; i++)
+		{
+			t.handleXpDrop("FARMING", tick + 2 * i, 0, 0, LEVELS);
+			t.expirePending(tick + 2 * i);
+		}
+		assertEquals("a pick that leaves something on the patch doesn't roll", before,
+			t.progressFor("Tangleroot").rolls);
+		assertEquals(1, t.harvestsAwaitingEmpty().size());
+		// The plugin sees that the object no longer shows the crop
+		t.harvestEmptied(t.harvestsAwaitingEmpty().get(0), tick + 2 * picks, LEVELS);
+		assertTrue(t.harvestsAwaitingEmpty().isEmpty());
+	}
+
+	@Test
+	public void patchesWithoutAnEmptyMessageRollOnceWhenTheyShowNoCrop() throws Exception
+	{
+		String[][] patches = {{"Pick", "Seaweed", "Giant seaweed", "7500"},
+			{"Pick", "Bittercap Mushrooms", "Bittercap mushrooms", "7500"},
+			{"Pick", "Belladonna", "Belladonna", "8000"}, {"Collect", "Elkhorn coral", "Coral", "98364"},
+			{"Pick", "Marigold", "Flower patch", "281040"}, {"Pick", "Limpwurt plant", "Flower patch", "281040"},
+			{"Pick", "White lily", "Flower patch", "281040"}, {"Pick", "Woad plant", "Flower patch", "281040"}};
+		for (String[] patch : patches)
+		{
+			DrynessTracker t = tracker();
+			harvest(t, patch[0], patch[1], 100, 5);
+			ItemProgress root = t.progressFor("Tangleroot");
+			assertEquals(patch[1], 1, root.rolls);
+			assertEquals(patch[1], pet(Integer.parseInt(patch[3])), root.breakdown.get(patch[2]).averageOneIn(), 1e-6);
+		}
+	}
+
+	@Test
+	public void calcifiedRocksRollRockGolemForTheBoneShardsToo() throws Exception
+	{
+		// wiki Calcified rocks: 74 of 75 successes are bone shards; the message is in the wiki's crowdsourcing plugin
 		DrynessTracker t = tracker();
-		t.noteItemsGained(Collections.singletonList("Nightshade"), 100);
-		t.handleMessage("The belladonna patch is now empty.", 110, LEVELS);
-		ItemProgress root = t.progressFor("Tangleroot");
-		assertEquals(1, root.rolls);
-		assertEquals(pet(8000), root.breakdown.get("Belladonna").averageOneIn(), 1e-6);
+		t.handleMessage("You manage to chip off some bone shards.", 1, LEVELS);
+		t.handleMessage("You manage to mine a calcified deposit.", 5, LEVELS);
+		ItemProgress golem = t.progressFor("Rock golem");
+		assertEquals(2, golem.rolls);
+		assertEquals(pet(741600), golem.breakdown.get("Calcified rocks (bone shards)").averageOneIn(), 1e-6);
 	}
 }
