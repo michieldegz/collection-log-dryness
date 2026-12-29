@@ -425,4 +425,42 @@ public class RollModifierTest extends TestSupport
 		assertEquals(1 / (1 / 194.29 + 3.0 / 4000), oneIn(t, "Dust battlestaff", "Choke devil"), 0.2);
 		assertEquals(194.29, oneIn(t, "Mist battlestaff", "Choke devil"), 1e-6);
 	}
+
+	@Test
+	public void eachLevelOfAMonsterRollsAtItsOwnRate() throws Exception
+	{
+		// wiki Araxyte: boots 1/4,000 at level 96 and 1/2,000 at level 146; on task 1/1,600 and 1/800
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.combatLevel = 96;
+		t.handleNpcKill("Araxyte", 96, 1, 0, levels, null);
+		assertEquals(4000, oneIn(t, "Aranea boots", "Araxyte"), 1e-6);
+		DrynessTracker t2 = tracker();
+		levels.combatLevel = 146;
+		t2.handleNpcKill("Araxyte", 146, 1, 0, levels, null);
+		assertEquals(2000, oneIn(t2, "Aranea boots", "Araxyte"), 1e-6);
+		DrynessTracker t3 = tracker();
+		levels.task = "Araxytes|Spiders";
+		t3.handleNpcKill("Araxyte", 146, 1, 0, levels, null);
+		assertEquals(800, oneIn(t3, "Aranea boots", "Araxyte"), 1e-6);
+
+		// wiki Crab 1/16 and 1/8, Mogre (land, level 60) hat 5/128 and Mogre (sea) 2/60
+		levels.combatLevel = 23;
+		t.handleNpcKill("Crab", 23, 2, 0, levels, null);
+		assertEquals(8, oneIn(t, "Fresh crab claw", "Crab"), 1e-6);
+		levels.combatLevel = 60;
+		t.handleNpcKill("Mogre", 60, 3, 0, levels, null);
+		assertEquals(25.6, oneIn(t, "Mudskipper hat", "Mogre"), 0.01);
+		assertEquals(64, oneIn(t, "Flippers", "Mogre"), 1e-3);
+		levels.combatLevel = 54;
+		t2.handleNpcKill("Mogre", 54, 3, 0, levels, null);
+		assertEquals(30, oneIn(t2, "Mudskipper hat", "Mogre"), 1e-3);
+		assertEquals(60, oneIn(t2, "Flippers", "Mogre"), 1e-3);
+
+		// wiki Dark totem: 1/(500 - hitpoints): 430 for the level 74 dagannoth, 380 for the level 92 one; next piece only
+		levels.combatLevel = 92;
+		t.handleNpcKill("Dagannoth", 92, 4, 6556, levels, null);
+		assertEquals(380, oneIn(t, "Dark totem base", "Dagannoth (Catacombs of Kourend)"), 0.01);
+		assertEquals(253, oneIn(t, "Ancient shard", "Dagannoth (Catacombs of Kourend)"), 1);
+	}
 }

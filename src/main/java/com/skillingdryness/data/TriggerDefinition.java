@@ -169,6 +169,11 @@ public class TriggerDefinition
 	 * armour); null for every level.
 	 */
 	public java.util.List<Integer> combatLevels;
+	/**
+	 * Monsters whose levels have different rates: combat level -> item -> factor on its 1-in-N ({"146": {"Aranea boots":
+	 * 0.5}}: twice as common from the level 146 Araxyte). {@link #rolls} hold the rate of the other levels.
+	 */
+	public Map<String, Map<String, Double>> combatLevelFactor;
 	public java.util.List<Integer> excludeRegions;
 	public Map<String, RollDefinition> rolls = new LinkedHashMap<>();
 	public Integer rollsGroup;

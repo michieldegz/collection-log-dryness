@@ -114,6 +114,12 @@ public class DrynessTracker
 			return false;
 		}
 
+		/** The combat level of the monster whose kill is being rolled; -1 when not known. */
+		default int combatLevel()
+		{
+			return -1;
+		}
+
 		/** The level of the port task just finished, or 0 when not known. */
 		default int portTaskLevel()
 		{

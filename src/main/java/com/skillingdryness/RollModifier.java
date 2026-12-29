@@ -322,16 +322,25 @@ enum RollModifier
 				{
 					return rolls;
 				}
-				Map<String, RollDefinition> skulled = new LinkedHashMap<>(rolls);
-				for (Map.Entry<String, Double> e : d.skulledFactor.entrySet())
-				{
-					RollDefinition r = rolls.get(e.getKey());
-					if (r != null && r.oneIn != null && e.getValue() > 0)
-					{
-						skulled.put(e.getKey(), oneIn(r.oneIn * e.getValue()));
-					}
-				}
-				return skulled;
+				return scaled(rolls, d.skulledFactor);
+			}
+		},
+
+	/** A level of the monster with its own rates (the level 146 Araxyte's boots are twice as common). */
+	COMBAT_LEVEL
+		{
+			@Override
+			boolean appliesTo(TriggerDefinition d)
+			{
+				return d.combatLevelFactor != null && d.npc != null;
+			}
+
+			@Override
+			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
+				DrynessTracker.Levels levels, Predicate<String> owned)
+			{
+				Map<String, Double> factors = d.combatLevelFactor.get(String.valueOf(levels.combatLevel()));
+				return factors == null ? rolls : scaled(rolls, factors);
 			}
 		},
 
@@ -639,6 +648,21 @@ enum RollModifier
 	{
 		int l = Math.max(1, Math.min(99, level));
 		return range.atLevel1 - (range.atLevel1 - range.atLevel99) / 98 * (l - 1);
+	}
+
+	/** The rolls with each listed item's 1-in-N multiplied by its factor. */
+	private static Map<String, RollDefinition> scaled(Map<String, RollDefinition> rolls, Map<String, Double> factors)
+	{
+		Map<String, RollDefinition> scaled = new LinkedHashMap<>(rolls);
+		for (Map.Entry<String, Double> e : factors.entrySet())
+		{
+			RollDefinition r = rolls.get(e.getKey());
+			if (r != null && r.oneIn != null && e.getValue() > 0)
+			{
+				scaled.put(e.getKey(), oneIn(r.oneIn * e.getValue()));
+			}
+		}
+		return scaled;
 	}
 
 	private static RollDefinition oneIn(double n)

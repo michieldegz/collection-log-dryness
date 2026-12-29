@@ -303,6 +303,8 @@ public class SkillingDrynessPlugin extends Plugin
 	private final Map<Integer, PortTasks.Task> portTaskTable = new HashMap<>();
 	/** While a finished port task's message is rolled: the task's level (0 when not known). */
 	private int finishedPortTaskLevel;
+	/** While a kill is rolled: the monster's combat level (-1 otherwise). */
+	private int killLevel = -1;
 	/** Deep sea trawling shoals in view (their clickable objects) and their names, to tell mixed shoals apart. */
 	private final Map<GameObject, String> shoals = new HashMap<>();
 	/** The mixed shoal of the catch being handled, or null (a regular shoal). */
@@ -326,7 +328,9 @@ public class SkillingDrynessPlugin extends Plugin
 		@Override
 		public void kill(String npc, int combatLevel, int tick, int region, Set<String> lootOnly)
 		{
+			killLevel = combatLevel;
 			onRolled(tracker.handleNpcKill(npc, combatLevel, tick, region, levels, lootOnly));
+			killLevel = -1;
 		}
 
 		@Override
@@ -449,6 +453,12 @@ public class SkillingDrynessPlugin extends Plugin
 		public int portTaskLevel()
 		{
 			return finishedPortTaskLevel;
+		}
+
+		@Override
+		public int combatLevel()
+		{
+			return killLevel;
 		}
 
 		@Override
