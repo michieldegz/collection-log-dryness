@@ -457,7 +457,8 @@
 {"npc":"Duke Sucellus","rolls":{"Awakener's orb":{"oneIn":48.5},"Baron":{"oneIn":2500.0},"Chromium ingot":{"oneIn":240.0},"Eye of the Duke":{"oneIn":720.0},"Frozen tablet":{"oneIn":25.8},"Ice quartz":{"oneIn":206.6},"Magus vestige":{"oneIn":720.0},"Virtus mask":{"oneIn":2160.0},"Virtus robe bottom":{"oneIn":2160.0},"Virtus robe top":{"oneIn":2160.0}},"badLuckProtection":{"Ice quartz":{"bestOneIn":51.65,"killCount":300}},"awakenedItems":["Magus vestige","Eye of the Duke","Chromium ingot","Virtus mask","Virtus robe top","Virtus robe bottom"],"hitsPerDrop":{"Magus vestige":3}}
 ]},
 {"id":"the_fight_caves","name":"The Fight Caves","items":["TzRek-Jad"],"category":"Boss","triggers":[
-{"pattern":"^Your TzTok-Jad kill count is","label":"Fight Caves","rolls":{"TzRek-Jad":{"oneIn":200.0}},"slayerTask":"TzTok-Jad","onTaskRolls":{"TzRek-Jad":{"oneIn":100}},"importOffTask":true}
+{"pattern":"^Your TzTok-Jad kill count is","label":"Fight Caves","rolls":{"TzRek-Jad":{"oneIn":200.0}},"slayerTask":"TzTok-Jad","onTaskRolls":{"TzRek-Jad":{"oneIn":100}},"importOffTask":true},
+{"pattern":"^TzHaar-Mej-Jal\\|You (?:not )?lucky\\.","dialogue":true,"label":"Fire cape gamble","rolls":{"TzRek-Jad":{"oneIn":200}}}
 ]},
 {"id":"the_gauntlet","name":"The Gauntlet","items":["Youngllef","Crystal armour seed","Crystal weapon seed","Enhanced crystal weapon seed"],"category":"Boss","triggers":[
 {"pattern":"^Your Corrupted Gauntlet completion count is","label":"Corrupted Gauntlet","rolls":{"Crystal armour seed":{"oneIn":50.0},"Crystal weapon seed":{"oneIn":50.0},"Enhanced crystal weapon seed":{"oneIn":400.0},"Youngllef":{"oneIn":800.0}}},
@@ -488,7 +489,8 @@
 {"npc":"The Hueycoatl","rolls":{"Dragon hunter wand":{"oneIn":105.0},"Huasca seed":{"oneIn":34.0},"Huberte":{"oneIn":400.0},"Hueycoatl hide":{"oneIn":28.64},"Soiled page":{"oneIn":13.6},"Tome of Earth (empty)":{"oneIn":90.0}},"contributionItems":["Dragon hunter wand","Tome of Earth (empty)","Hueycoatl hide","Huberte"]}
 ]},
 {"id":"the_inferno","name":"The Inferno","items":["Jal-Nib-Rek"],"category":"Boss","triggers":[
-{"pattern":"^Your TzKal-Zuk kill count is","label":"Inferno","rolls":{"Jal-Nib-Rek":{"oneIn":100.0}},"slayerTask":"TzKal-Zuk","onTaskRolls":{"Jal-Nib-Rek":{"oneIn":75}},"importOffTask":true}
+{"pattern":"^Your TzKal-Zuk kill count is","label":"Inferno","rolls":{"Jal-Nib-Rek":{"oneIn":100.0}},"slayerTask":"TzKal-Zuk","onTaskRolls":{"Jal-Nib-Rek":{"oneIn":75}},"importOffTask":true},
+{"pattern":"^TzHaar-Ket-Keh\\|(?:No Jal-Nib-Rek for you|Luck be a TzHaar tonight)","dialogue":true,"label":"Infernal cape gamble","rolls":{"Jal-Nib-Rek":{"oneIn":100}}}
 ]},
 {"id":"kalphite_queen","name":"Kalphite Queen","items":["Kalphite Princess","Kq head","Jar of Sand","Dragon 2h sword","Dragon chainbody","Dragon pickaxe"],"category":"Boss","triggers":[
 {"npc":"Choke devil","rolls":{"Dragon chainbody":{"oneIn":10923.0}}},

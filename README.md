@@ -103,6 +103,8 @@ settings).
   (no kill credit), otherwise when they did at least as much damage (the drop is theirs).
 - **Chests, crates, reward pools and caskets:** RuneLite's Loot Tracker events.
 - **Obor's and Bryophyta's chests:** opening the chest with a key.
+- **Pet gambles:** a fire cape, infernal cape or Dizana's quiver given up for a chance at the pet, from what the NPC
+  says.
 - **Runs:** the chance is worked out when the reward arrives, from the wiki's reward mechanics:
   - Barrows: brothers killed and reward potential.
   - Chambers of Xeric: your points and the team's (Challenge Mode dust and kit within the time limit).

@@ -340,4 +340,33 @@ public class RealDataSourcesTest extends TestSupport
 		t.handleXpDrop("THIEVING", 12, 0, 10916, levels);
 		assertEquals("another chest", 1, t.progressFor("Fremennik sail fabric").rolls);
 	}
+
+	@Test
+	public void petGamblesRollOnWhatTheNpcSays() throws Exception
+	{
+		// Wiki transcripts of TzHaar-Mej-Jal, TzHaar-Ket-Keh and Minimus; the dialogue event reads "Name|text"
+		DrynessTracker t = real();
+		TestLevels levels = new TestLevels();
+		String lost = "TzHaar-Mej-Jal|You not lucky. Maybe next time, JalYt.";
+		t.handleMessage(lost, 1, levels);
+		assertEquals("not a game message", 0, t.progressFor("TzRek-Jad").rolls);
+		t.handleMessage(lost, true, 2, levels);
+		t.handleMessage("TzHaar-Mej-Jal|You lucky. Better train him good else TzTok-Jad find you, JalYt.", true, 3, levels);
+		t.handleMessage("TzHaar-Mej-Jal|Wise choice, JalYt.", true, 4, levels);
+		assertEquals(2, t.progressFor("TzRek-Jad").rolls);
+		assertEquals(200, oneIn(t, "TzRek-Jad", "Fire cape gamble"), 1e-6);
+
+		t.handleMessage("TzHaar-Ket-Keh|No Jal-Nib-Rek for you.", true, 5, levels);
+		t.handleMessage("TzHaar-Ket-Keh|Luck be a TzHaar tonight. Jal-Nib-Rek is yours.", true, 6, levels);
+		assertEquals(2, t.progressFor("Jal-Nib-Rek").rolls);
+		assertEquals(100, oneIn(t, "Jal-Nib-Rek", "Infernal cape gamble"), 1e-6);
+
+		t.handleMessage("Minimus|He doesn't want to go with you. Sorry.", true, 7, levels);
+		t.handleMessage("Minimus|He seems to like you. Smol heredit is yours.", true, 8, levels);
+		assertEquals(2, t.progressFor("Smol Heredit").rolls);
+		assertEquals(200, oneIn(t, "Smol Heredit", "Dizana's quiver gamble"), 1e-6);
+
+		t.handleMessage("Friendly Forester|Well done, you've saved the fox from the poachers!", true, 9, levels);
+		assertEquals("game message triggers ignore dialogue", 0, t.progressFor("Fox whistle").rolls);
+	}
 }

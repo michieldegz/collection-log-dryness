@@ -1082,6 +1082,12 @@ public class DrynessTracker
 
 	public List<SourceDefinition> handleMessage(String message, int tick, Levels levels)
 	{
+		return handleMessage(message, false, tick, levels);
+	}
+
+	/** @param dialogue what an NPC says ("Name|text"): only the triggers for dialogue match, and only those */
+	public List<SourceDefinition> handleMessage(String message, boolean dialogue, int tick, Levels levels)
+	{
 		List<SourceDefinition> rolled = new ArrayList<>();
 		startEvent();
 		// Of the triggers that need a recent item (e.g. one per allotment crop), only the one whose item came in last
@@ -1093,7 +1099,7 @@ public class DrynessTracker
 		for (CompiledTrigger trigger : triggers)
 		{
 			Matcher m = trigger.pattern.matcher(message);
-			if (!m.find())
+			if (trigger.definition.dialogue != dialogue || !m.find())
 			{
 				continue;
 			}

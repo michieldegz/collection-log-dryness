@@ -23,6 +23,8 @@ public class TriggerDefinition
 	/** Activity name shown in the per-activity breakdown, e.g. "Pay-dirt". Derived when missing. */
 	public String label;
 	public String pattern;
+	/** The pattern is matched against NPC dialogue ("TzHaar-Mej-Jal|You not lucky. ..."), not game messages. */
+	public boolean dialogue;
 	public String npc;
 	public String loot;
 	/**

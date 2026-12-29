@@ -1340,6 +1340,12 @@ public class SkillingDrynessPlugin extends Plugin
 			runTracker.onChat(Text.removeTags(event.getMessage()));
 			return;
 		}
+		if (type == ChatMessageType.DIALOG)
+		{
+			// What an NPC says, as "Name|text": only the pet gambles' outcomes roll from it
+			onRolled(tracker.handleMessage(Text.removeTags(event.getMessage()), true, client.getTickCount(), levels));
+			return;
+		}
 		if (type != ChatMessageType.GAMEMESSAGE && type != ChatMessageType.SPAM && type != ChatMessageType.MESBOX)
 		{
 			return;
