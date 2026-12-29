@@ -396,4 +396,33 @@ public class RollModifierTest extends TestSupport
 		// wiki: the quartz roll reaches 1/50, after the unique and orb rolls miss: 1/51.65 per kill at Duke Sucellus
 		assertEquals(1.0 / 51.65, t.progressFor("Ice quartz").expected, 1e-12);
 	}
+
+	@Test
+	public void mortimersModifierRaisesSuperiorUniques() throws Exception
+	{
+		// The game shows "+150% Superior unique chance" for modifier 4 with value 150
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		levels.varbits.put(net.runelite.api.gameval.VarbitID.SLAYER_MODIFIER_ID, 5);
+		levels.varbits.put(net.runelite.api.gameval.VarbitID.SLAYER_MODIFIER_VALUE, 150);
+		t.handleNpcKill("Nechryarch", 1, 0, levels);
+		assertEquals("another modifier (Slayer XP)", 440, oneIn(t, "Imbued heart", "Nechryarch"), 1e-6);
+		DrynessTracker t2 = tracker();
+		levels.varbits.put(net.runelite.api.gameval.VarbitID.SLAYER_MODIFIER_ID, 4);
+		t2.handleNpcKill("Nechryarch", 1, 0, levels);
+		assertEquals(440 / 2.5, oneIn(t2, "Imbued heart", "Nechryarch"), 1e-6);
+		assertEquals("not on the superior tables", 39, oneIn(t2, "Rune boots", "Nechryarch"), 1e-6);
+		// The three rolls on the dust devil's own table keep their 1/4,000
+		t2.handleNpcKill("Choke devil", 2, 0, levels);
+		assertEquals(1 / (2.5 / 194.29 + 3.0 / 4000), oneIn(t2, "Dust battlestaff", "Choke devil"), 0.1);
+	}
+
+	@Test
+	public void chokeDevilRollsTheDustDevilTableThreeTimes() throws Exception
+	{
+		DrynessTracker t = tracker();
+		t.handleNpcKill("Choke devil", 1, 0, new TestLevels());
+		assertEquals(1 / (1 / 194.29 + 3.0 / 4000), oneIn(t, "Dust battlestaff", "Choke devil"), 0.2);
+		assertEquals(194.29, oneIn(t, "Mist battlestaff", "Choke devil"), 1e-6);
+	}
 }

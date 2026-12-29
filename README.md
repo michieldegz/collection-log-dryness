@@ -121,7 +121,8 @@ settings).
   damager: more than half the damage counts as top, in a duo less than half doesn't, and in bigger teams your share
   is the estimate.
 - **Slayer:** on a Drakes, Wyrms, Hydras, Aquanites, Araxytes, Gryphons or Basilisks task, those monsters' on-task
-  rates are used (read from the current task, like RuneLite's Slayer plugin).
+  rates are used (read from the current task, like RuneLite's Slayer plugin). A Mortimer task with a "Superior unique
+  chance" modifier raises the superior uniques by that much.
 - **Ring of wealth:** worn, the Shield left half and Dragon spear (rare drop table) use the wiki's ring rates. A
   TzTok-Jad or TzKal-Zuk Slayer task makes their pets more likely (1/100 and 1/75).
 - **Awakened Desert Treasure II bosses:** the unique table is 3 times as likely, when the kill count message names the

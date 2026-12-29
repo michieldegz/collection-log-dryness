@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import net.runelite.api.gameval.VarbitID;
 
 /**
  * The steps that turn a trigger's rates into the rates of one roll right now, applied in declaration order by
@@ -66,6 +67,37 @@ enum RollModifier
 				Map<String, RollDefinition> onTask = new LinkedHashMap<>(rolls);
 				onTask.putAll(d.onTaskRolls);
 				return onTask;
+			}
+		},
+
+	/** A Slayer task from Mortimer with more superior uniques: their tables are hit that much more often. */
+	SUPERIOR_UNIQUES
+		{
+			@Override
+			boolean appliesTo(TriggerDefinition d)
+			{
+				return d.superiorUniques != null;
+			}
+
+			@Override
+			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
+				DrynessTracker.Levels levels, Predicate<String> owned)
+			{
+				if (levels.varbit(VarbitID.SLAYER_MODIFIER_ID) != SUPERIOR_CHANCE_MODIFIER)
+				{
+					return rolls;
+				}
+				double bonus = levels.varbit(VarbitID.SLAYER_MODIFIER_VALUE) / 100.0;
+				Map<String, RollDefinition> boosted = new LinkedHashMap<>(rolls);
+				for (Map.Entry<String, Double> e : d.superiorUniques.entrySet())
+				{
+					RollDefinition r = rolls.get(e.getKey());
+					if (r != null && r.oneIn != null)
+					{
+						boosted.put(e.getKey(), oneIn(1 / (1 / r.oneIn + bonus / e.getValue())));
+					}
+				}
+				return boosted;
 			}
 		},
 
@@ -455,6 +487,8 @@ enum RollModifier
 
 	/** Wiki Vardorvis: "Roll 1/136 for the tradeable unique drop table (3/136 for awakened variant)". */
 	static final double AWAKENED_FACTOR = 3;
+	/** The game's slayer_modifiers table: id 4, shown as "+N% Superior unique chance" with N the value varbit. */
+	static final int SUPERIOR_CHANCE_MODIFIER = 4;
 
 	/** Whether the trigger has this step's fields at all. */
 	abstract boolean appliesTo(TriggerDefinition d);

@@ -69,6 +69,11 @@ public class TriggerDefinition
 	public java.util.List<String> awakenedItems;
 	/** While skulled: item -> factor on its 1-in-N (revenants: 0.55 for uniques and artefacts, 3.3 for the emblem). */
 	public java.util.Map<String, Double> skulledFactor;
+	/**
+	 * Superior Slayer monsters: item -> 1 in this from the superior unique tables, the part of {@link #rolls} that
+	 * Mortimer's "Superior unique chance" task modifier raises.
+	 */
+	public java.util.Map<String, Double> superiorUniques;
 	public String slayerTask;
 	public java.util.Map<String, RollDefinition> onTaskRolls;
 	/** Rates while this varbit is set (an achievement diary reward) */
