@@ -311,8 +311,8 @@ public class SkillingDrynessPlugin extends Plugin
 	private int finishedPortTaskLevel;
 	/** While a kill is rolled: the monster's combat level (-1 otherwise). */
 	private int killLevel = -1;
-	/** Deep sea trawling shoals in view (their clickable objects) and their names, to tell mixed shoals apart. */
-	private final Map<GameObject, String> shoals = new HashMap<>();
+	/** Deep sea trawling shoals in view (their clickable objects), to tell mixed shoals apart. */
+	private final ShoalsInView<GameObject> shoals = new ShoalsInView<>();
 	/** The mixed shoal of the catch being handled, or null (a regular shoal). */
 	private String trawlShoal;
 	private final DropAttribution drops = new DropAttribution(() -> tracker, new DropAttribution.Listener()
@@ -678,27 +678,30 @@ public class SkillingDrynessPlugin extends Plugin
 		panelView.destroy();
 		// Tracker state belongs to the client thread: save and tear down there
 		DrynessTracker stopping = tracker;
-		clientThread.invoke(() ->
+		clientThread.invoke(() -> tearDown(stopping));
+	}
+
+	/** The end of {@link #shutDown}, on the client thread. */
+	private void tearDown(DrynessTracker stopping)
+	{
+		// Always save what this instance had, even if the plugin was started again meanwhile: the new instance's
+		// load is queued after this task
+		if (tracker == stopping && stopping != null)
 		{
-			// Always save what this instance had, even if the plugin was started again meanwhile: the new instance's
-			// load is queued after this task
-			if (tracker == stopping && stopping != null)
-			{
-				// Kills still waiting for loot, then drops waiting for their roll
-				flushPendingDeaths();
-			}
-			saveProgress(stopping);
-			store.forget(stopping);
-			if (tracker != stopping)
-			{
-				// Started again before this ran: the new instance's state is not ours to clear
-				return;
-			}
-			infoBoxes.removeAll();
-			clearSessionState();
-			shoals.clear();
-			tracker = null;
-		});
+			// Kills still waiting for loot, then drops waiting for their roll
+			flushPendingDeaths();
+		}
+		saveProgress(stopping);
+		store.forget(stopping);
+		if (tracker != stopping)
+		{
+			// Started again before this ran: the new instance's state is not ours to clear
+			return;
+		}
+		infoBoxes.removeAll();
+		clearSessionState();
+		shoals.clear();
+		tracker = null;
 	}
 
 	/** State that belongs to one login session and one account. */
@@ -1067,7 +1070,7 @@ public class SkillingDrynessPlugin extends Plugin
 		if (event.getGameState() == GameState.LOADING)
 		{
 			// The main scene is rebuilt and its objects spawn again
-			shoals.keySet().removeIf(o -> o.getWorldView() == null || o.getWorldView().isTopLevel());
+			shoals.mainMapLoading();
 		}
 		if (event.getGameState() == GameState.LOGIN_SCREEN || event.getGameState() == GameState.HOPPING)
 		{
@@ -1095,42 +1098,37 @@ public class SkillingDrynessPlugin extends Plugin
 		String shoal = TrawlAttempts.SHOAL_OBJECTS.get(event.getGameObject().getId());
 		if (shoal != null)
 		{
-			shoals.put(event.getGameObject(), shoal);
+			WorldView view = event.getGameObject().getWorldView();
+			shoals.spawned(event.getGameObject(), shoal, view, view != null && view.isTopLevel());
 		}
 	}
 
 	@Subscribe
 	public void onGameObjectDespawned(GameObjectDespawned event)
 	{
-		shoals.remove(event.getGameObject());
+		shoals.despawned(event.getGameObject());
 	}
 
 	@Subscribe
 	public void onWorldViewUnloaded(WorldViewUnloaded event)
 	{
-		// A shoal is an object in a world view of its own
-		shoals.keySet().removeIf(o -> o.getWorldView() == event.getWorldView());
+		shoals.worldViewUnloaded(event.getWorldView());
 	}
 
 	/** Each kind of shoal in view and its distance from the player's boat, on the main map. */
 	private Map<String, Integer> shoalDistances()
 	{
-		Map<String, Integer> distances = new HashMap<>();
 		Player player = client.getLocalPlayer();
 		LocalPoint boat = player == null ? null : toMainWorld(player.getLocalLocation());
 		if (boat == null)
 		{
-			return distances;
+			return new HashMap<>();
 		}
-		shoals.forEach((object, shoal) ->
+		return shoals.distances(object ->
 		{
 			LocalPoint at = toMainWorld(object.getLocalLocation());
-			if (at != null)
-			{
-				distances.merge(shoal, boat.distanceTo(at), Math::min);
-			}
+			return at == null ? -1 : boat.distanceTo(at);
 		});
-		return distances;
 	}
 
 	/** A point inside a boat's own world view, moved onto the main map so it can be compared with others. */
@@ -2260,18 +2258,10 @@ public class SkillingDrynessPlugin extends Plugin
 				// A second click while the first import is being prepared or shown
 				return;
 			}
-			if (store.getLoadedProfile() == null)
+			String refusal = Dialogs.importRefusal(store.getLoadedProfile() != null, store.isLoadFailed());
+			if (refusal != null)
 			{
-				// Counts are imported into an account's progress
-				JOptionPane.showMessageDialog(panelView.panel(), "Log in first: progress is saved per account.");
-				return;
-			}
-			if (store.isLoadFailed())
-			{
-				// What was already counted isn't known: an import would offer all of it again
-				JOptionPane.showMessageDialog(panelView.panel(), "<html><body style='width:300px'>Some of your saved kill "
-					+ "counts couldn't be read, so an import would count kills twice. Right-click an item and use Add "
-					+ "earlier rolls… instead.</body></html>");
+				JOptionPane.showMessageDialog(panelView.panel(), refusal);
 				return;
 			}
 			importOpen = true;

@@ -289,4 +289,30 @@ public class PanelActionsTest extends TestSupport
 		assertEquals(Collections.singletonList("hide steps"), done);
 		assertFalse(done.contains("import"));
 	}
+
+	@Test
+	public void aDropThatWasntSeenSaysWithin() throws Exception
+	{
+		t.updateOwned("Vorki", false);
+		kill("Vorkath", 205);
+		// Got on mobile: only the log page shows it
+		t.updateOwned("Vorki", true);
+		t.updateOwned("Vorki", false);
+		kill("Vorkath", 10);
+		t.recordObtained("Vorki", tick, 0);
+		kill("Vorkath", 5);
+		t.updateOwned("Vorki", false);
+		render("group:Bosses", "vorkath");
+		String tip = find("Vorki", 0).getToolTipText();
+		assertTrue(tip, tip.contains("<br>within 205 kills"));
+		assertTrue("a drop it saw", tip.contains("<br>10 kills") || tip.contains("<br>11 kills"));
+	}
+
+	@Test
+	public void importIsRefusedWhenItWouldCountTwice()
+	{
+		assertNull(Dialogs.importRefusal(true, false));
+		assertTrue(Dialogs.importRefusal(false, false).contains("Log in first"));
+		assertTrue(Dialogs.importRefusal(true, true).contains("count kills twice"));
+	}
 }

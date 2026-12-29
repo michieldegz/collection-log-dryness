@@ -187,7 +187,7 @@ public class PanelRenderTest
 		return max;
 	}
 
-	private static final class NoActions implements DrynessPanel.Actions
+	static final class NoActions implements DrynessPanel.Actions
 	{
 		@Override
 		public void setExpanded(String id, boolean expanded)

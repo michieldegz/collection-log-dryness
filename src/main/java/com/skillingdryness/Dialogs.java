@@ -182,6 +182,22 @@ final class Dialogs
 		}
 	}
 
+	/** Why Import... can't be used now, or null when it can. */
+	static String importRefusal(boolean loggedIn, boolean countsUnreadable)
+	{
+		if (!loggedIn)
+		{
+			return "Log in first: progress is saved per account.";
+		}
+		if (countsUnreadable)
+		{
+			// What was already counted isn't known: an import would offer all of it again
+			return "<html><body style='width:300px'>Some of your saved kill counts couldn't be read, so an import would count "
+				+ "kills twice. Right-click an item and use Add earlier rolls… instead.</body></html>";
+		}
+		return null;
+	}
+
 	/**
 	 * Shows what an import would add, grouped by what the player needs to do about it. Only the "Ready to add"
 	 * lines are ticked; items the player already has are hidden unless asked for.
