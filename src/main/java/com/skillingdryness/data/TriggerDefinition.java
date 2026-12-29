@@ -54,6 +54,19 @@ public class TriggerDefinition
 	 * {@link #rolls} are the rates for doing all the damage.
 	 */
 	public java.util.List<String> contributionItems;
+	/**
+	 * With more players than this at the start, each player over it adds 1% chance (at most 75%) that the unique tables are
+	 * rolled a second time (The Nightmare: 5): {@link #contributionItems} get that second chance.
+	 */
+	public Integer secondRollAbove;
+	/** Items only rolled when the share-scaled rolls before them missed: likelier with a smaller share (a Yama duo). */
+	public AfterContribution afterContribution;
+	public static final class AfterContribution
+	{
+		public java.util.List<String> items;
+		/** 1 in this, doing all the damage, for each roll that comes before them; {@link #rolls} include them missing. */
+		public java.util.List<Double> before;
+	}
 	/** For {@link #contributionItems}: the rarest the share-scaled rate gets (Little Nightmare: 1/4,000). */
 	public java.util.Map<String, Double> contributionMaxOneIn;
 	/**

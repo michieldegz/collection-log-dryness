@@ -457,6 +457,67 @@ enum RollModifier
 			}
 		},
 
+	/** The Nightmare with more than 5 players: a chance at a second roll of the unique tables. */
+	SECOND_ROLL
+		{
+			@Override
+			boolean appliesTo(TriggerDefinition d)
+			{
+				return d.secondRollAbove != null && d.contributionItems != null && d.npc != null;
+			}
+
+			@Override
+			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
+				DrynessTracker.Levels levels, Predicate<String> owned)
+			{
+				// wiki The Nightmare: "(partySize - 5)%, clamped between 0 and 75 percent"
+				double second = Math.min(levels.teamSize(d.npc) - d.secondRollAbove, 75) / 100.0;
+				if (second <= 0)
+				{
+					return rolls;
+				}
+				Map<String, RollDefinition> twice = new LinkedHashMap<>(rolls);
+				for (String item : d.contributionItems)
+				{
+					RollDefinition r = rolls.get(item);
+					if (r != null && r.oneIn != null && !Double.isInfinite(r.oneIn))
+					{
+						double p = 1 / r.oneIn;
+						twice.put(item, oneIn(1 / (1 - (1 - p) * (1 - second * p))));
+					}
+				}
+				return twice;
+			}
+		},
+
+	/** Yama in a duo: with a smaller share the unique and dossier rolls miss more often, so the later ones come up more. */
+	AFTER_CONTRIBUTION
+		{
+			@Override
+			boolean appliesTo(TriggerDefinition d)
+			{
+				return d.afterContribution != null && d.npc != null;
+			}
+
+			@Override
+			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
+				DrynessTracker.Levels levels, Predicate<String> owned)
+			{
+				double share = Math.max(0, Math.min(1, levels.contribution(d.npc)));
+				double factor = 1;
+				for (Double n : d.afterContribution.before)
+				{
+					factor *= (1 - 1 / n) / (1 - share / n);
+				}
+				Map<String, Double> factors = new LinkedHashMap<>();
+				for (String item : d.afterContribution.items)
+				{
+					factors.put(item, factor);
+				}
+				return factor == 1 ? rolls : scaled(rolls, factors);
+			}
+		},
+
 	/** Rates per player in the fight (1 in rate × team size), never rarer than {@code contributionMaxOneIn}. */
 	TEAM_SIZE
 		{

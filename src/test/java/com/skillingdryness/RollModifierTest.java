@@ -502,4 +502,49 @@ public class RollModifierTest extends TestSupport
 		assertEquals("another master's task", 75, oneIn(t2, "Mossy key", "Moss giant"), 1e-6);
 		assertEquals(8, oneIn(t2, "Mossy key", "Bryophyta"), 1e-6);
 	}
+
+	/** A group fight: this team size and share of the damage. */
+	private static TestLevels fight(int team, double share)
+	{
+		TestLevels levels = new TestLevels()
+		{
+			@Override
+			public double contribution(String npc)
+			{
+				return share;
+			}
+		};
+		levels.team = team;
+		return levels;
+	}
+
+	@Test
+	public void massNightmaresCanRollTheUniquesTwice() throws Exception
+	{
+		// wiki The Nightmare: a second roll of both unique tables, (party size - 5)%, at most 75%
+		DrynessTracker t = tracker();
+		t.handleNpcKill("The Nightmare", 1, 0, fight(5, 0.2));
+		assertEquals("not up to 5 players", 750 / 0.2, oneIn(t, "Inquisitor's mace", "The Nightmare"), 1e-6);
+		DrynessTracker t2 = tracker();
+		t2.handleNpcKill("The Nightmare", 1, 0, fight(45, 0.02));
+		assertEquals(750 / 0.02 / 1.4, oneIn(t2, "Inquisitor's mace", "The Nightmare"), 1);
+		assertEquals("the pet isn't on those tables", 4000, oneIn(t2, "Little Nightmare", "The Nightmare"), 1e-6);
+		DrynessTracker t3 = tracker();
+		t3.handleNpcKill("The Nightmare", 1, 0, fight(100, 0.02));
+		assertEquals("capped", 750 / 0.02 / 1.75, oneIn(t3, "Inquisitor's mace", "The Nightmare"), 1);
+	}
+
+	@Test
+	public void yamaDuoRollsTheLaterTablesMoreOften() throws Exception
+	{
+		// wiki Yama: unique 1/120 and dossier 1/12 by share, then the lockbox 1/30, the shards 1/15, the standard table
+		DrynessTracker solo = tracker();
+		solo.handleNpcKill("Yama", 1, 0, fight(1, 1));
+		assertEquals(33, oneIn(solo, "Forgotten lockbox", "Yama"), 1e-6);
+		DrynessTracker duo = tracker();
+		duo.handleNpcKill("Yama", 1, 0, fight(2, 0.5));
+		assertEquals(30 / ((1 - 0.5 / 120) * (1 - 0.5 / 12)), oneIn(duo, "Forgotten lockbox", "Yama"), 0.05);
+		assertEquals("rarer than solo", 600, oneIn(duo, "Soulflame horn", "Yama"), 1e-6);
+		assertEquals("fixed", 2500, oneIn(duo, "Yami", "Yama"), 1e-6);
+	}
 }
