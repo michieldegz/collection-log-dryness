@@ -98,6 +98,9 @@
 {"pattern":"^Your Prifddinas Agility Course lap count is","label":"Prifddinas Agility","rolls":{"Giant Squirrel":{"base":25146,"skill":"AGILITY"}}},
 {"pattern":"^Your Rellekka Rooftop lap count is","label":"Rellekka Rooftop","rolls":{"Giant Squirrel":{"base":31063,"skill":"AGILITY"}}},
 {"pattern":"^Your Ardougne Rooftop lap count is","label":"Ardougne Rooftop","rolls":{"Giant Squirrel":{"base":34440,"skill":"AGILITY"}}},
+{"pattern":"^Your Colossal Wyrm Agility Course \\(Basic\\) lap count is","label":"Colossal Wyrm Basic","rolls":{"Giant Squirrel":{"base":21377,"skill":"AGILITY"}},"pastRateUnknown":true},
+{"pattern":"^Your Colossal Wyrm Agility Course \\(Advanced\\) lap count is","label":"Colossal Wyrm Advanced","rolls":{"Giant Squirrel":{"base":15250,"skill":"AGILITY"}},"pastRateUnknown":true},
+{"pattern":"^Your Prison of Ræun lap count is","label":"Prison of Ræun","rolls":{"Giant Squirrel":{"base":7650,"skill":"AGILITY"}}},
 {"pattern":"^Your Agility Arena Total Ticket count is","label":"Brimhaven Agility Arena","rolls":{"Giant Squirrel":{"base":26404,"skill":"AGILITY"}}}
 ]},
 {"id":"thieving","name":"Thieving","category":"Skilling","items":["Rocky"],"triggers":[
@@ -1432,5 +1435,8 @@
 {"id":"random_events","name":"Random Events","items":["Stale baguette"],"category":"Other","triggers":[
 {"menuOption":"Open","menuTarget":"Mystery box","consumes":"Mystery box","rolls":{"Stale baguette":{"oneIn":256.0}}},
 {"menuOption":"Talk-to","menuTarget":"Sandwich lady","gainsAny":["Baguette","Triangle sandwich","Square sandwich","Chocolate bar","Kebab","Roll","Meat pie","Stale baguette"],"rolls":{"Stale baguette":{"oneIn":448}}}
+]},
+{"id":"prison_of_raeun","name":"Prison of Ræun","category":"Other","items":["Fremennik graceful ornament kit","Fremennik sail fabric"],"triggers":[
+{"menuOption":"Open","menuTarget":"Chest","objectIds":[63481,63482],"xp":"THIEVING","label":"Prison of Ræun chest","rolls":{"Fremennik graceful ornament kit":{"oneIn":36},"Fremennik sail fabric":{"oneIn":200}}}
 ]}
 ]}

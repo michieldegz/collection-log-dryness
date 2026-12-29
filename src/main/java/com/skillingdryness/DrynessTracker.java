@@ -2205,7 +2205,8 @@ public class DrynessTracker
 					String item = roll.getKey();
 					RollDefinition rate = usual.getOrDefault(item, roll.getValue());
 					// A key chest reached through its boss's kill count: opening it after a kill is optional
-					boolean unsure = d.consumes != null && !key(trigger.label).equals(key(count.getKey()));
+					boolean unsure = d.pastRateUnknown
+						|| (d.consumes != null && !key(trigger.label).equals(key(count.getKey())));
 					if (setItems.contains(item))
 					{
 						rate = setRates.get(item);

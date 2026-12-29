@@ -295,4 +295,49 @@ public class RealDataSourcesTest extends TestSupport
 		assertTrue(!SkillingDrynessPlugin.entranaCasketItem("Ranger boots"));
 		assertTrue(!SkillingDrynessPlugin.entranaCasketItem("Black pickaxe"));
 	}
+
+	@Test
+	public void newestAgilityCoursesRollTheSquirrel() throws Exception
+	{
+		// Game updates of 9 and 16 December 2026: base 7,650, 21,377 and 15,250; at level 80, 25 x 80 off
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		t.handleMessage("Your Colossal Wyrm Agility Course (Basic) lap count is: 12.", 1, levels);
+		t.handleMessage("Your Colossal Wyrm Agility Course (Advanced) lap count is: 1,234.", 2, levels);
+		t.handleMessage("Your Prison of R\u00e6un lap count is: 100.", 3, levels);
+		assertEquals(19377, oneIn(t, "Giant Squirrel", "Colossal Wyrm Basic"), 1e-6);
+		assertEquals(13250, oneIn(t, "Giant Squirrel", "Colossal Wyrm Advanced"), 1e-6);
+		assertEquals(5650, oneIn(t, "Giant Squirrel", "Prison of R\u00e6un"), 1e-6);
+		assertEquals(3, t.progressFor("Giant Squirrel").rolls);
+	}
+
+	@Test
+	public void oldColossalWyrmLapsAreNotFilledInAutomatically() throws Exception
+	{
+		// The rate was raised on 19 August 2026 from one that was never published
+		DrynessTracker t = tracker();
+		t.updateOwned("Giant Squirrel", false);
+		assertTrue(t.catchUp("Colossal Wyrm Agility Course (Advanced)", 1000, 0, new TestLevels()).isEmpty());
+		assertEquals(0, t.progressFor("Giant Squirrel").rolls);
+		DrynessTracker.ImportCandidate c = line(importOf(t, "Colossal Wyrm Agility Course (Advanced)", 1000),
+			"Giant Squirrel");
+		assertTrue("still offered in Import...", c != null && c.isTypicalRate());
+		assertEquals("the new course has had one rate", 1,
+			t.catchUp("Prison of R\u00e6un", 50, 0, new TestLevels()).size());
+	}
+
+	@Test
+	public void prisonOfRaeunChestRollsOnItsThievingXp() throws Exception
+	{
+		DrynessTracker t = tracker();
+		TestLevels levels = new TestLevels();
+		t.handleMenuClick("Open", "Chest", 63481, 1, levels);
+		assertEquals("only once it gave XP", 0, t.progressFor("Fremennik sail fabric").rolls);
+		t.handleXpDrop("THIEVING", 4, 0, 10916, levels);
+		assertEquals(36, oneIn(t, "Fremennik graceful ornament kit", "Prison of R\u00e6un chest"), 1e-6);
+		assertEquals(200, oneIn(t, "Fremennik sail fabric", "Prison of R\u00e6un chest"), 1e-6);
+		t.handleMenuClick("Open", "Chest", 12345, 10, levels);
+		t.handleXpDrop("THIEVING", 12, 0, 10916, levels);
+		assertEquals("another chest", 1, t.progressFor("Fremennik sail fabric").rolls);
+	}
 }

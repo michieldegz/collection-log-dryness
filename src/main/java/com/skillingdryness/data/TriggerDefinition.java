@@ -95,6 +95,11 @@ public class TriggerDefinition
 	public java.util.Map<String, RollDefinition> ringOfWealthRolls;
 	/** Imported and caught-up kills use the base rates, not the on-task ones (most kills are done off task) */
 	public boolean importOffTask;
+	/**
+	 * The chance was changed and the earlier one isn't known (Colossal Wyrm laps before 19 August 2026): a count of past
+	 * rolls isn't filled in automatically, only offered in Import... as a typical rate.
+	 */
+	public boolean pastRateUnknown;
 
 	public static class BadLuck
 	{
