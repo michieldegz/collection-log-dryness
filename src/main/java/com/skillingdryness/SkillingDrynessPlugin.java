@@ -170,6 +170,8 @@ public class SkillingDrynessPlugin extends Plugin
 
 	/** Entrana (RuneLite's Discord plugin regions): caskets opened there give no tier uniques or equipment. */
 	private static final Set<Integer> ENTRANA_REGIONS = new HashSet<>(Arrays.asList(11060, 11316));
+	/** RuneLite's Discord plugin regions. */
+	private static final Set<Integer> LLETYA_REGIONS = new HashSet<>(Arrays.asList(9265, 11103));
 	private static final Pattern GOD_PAGE = Pattern.compile("(?i)(Saradomin|Zamorak|Guthix|Bandos|Armadyl|Ancient) page \\d");
 
 	/**
@@ -301,6 +303,7 @@ public class SkillingDrynessPlugin extends Plugin
 		VarbitID.BOUNTY_TASK_ITEM_COUNTER_2, VarbitID.BOUNTY_TASK_ITEM_COUNTER_3, VarbitID.BOUNTY_TASK_ITEM_COUNTER_4,
 		VarbitID.BOUNTY_TASK_ITEM_COUNTER_5};
 	private final PortTasks portTasks = new PortTasks();
+	private final SeedPacks seedPacks = new SeedPacks();
 	/** Port task id -> the task from the game's table (null: not a task the table has). */
 	private final Map<Integer, PortTasks.Task> portTaskTable = new HashMap<>();
 	/** While a finished port task's message is rolled: the task's level (0 when not known). */
@@ -367,6 +370,12 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 	});
 	private int lastStomachTick = -100;
+	/** The last Sacrifice click on a defeated Royal Titan whose result isn't known yet. */
+	private int titanSacrificeTick = -100;
+	/** The pet comes with the sacrifice: allow for walking up to the Titan. */
+	private static final int SACRIFICE_WINDOW = 10;
+	/** wiki Royal Titans: this message comes when the sacrifice doesn't give Bran; its trigger is the sacrifice's roll. */
+	private static final String SACRIFICE_MISSED = "You don't feel lucky during your sacrifice";
 	/** In a Fractured Archive raid (any party slot varbit set). */
 	private boolean inFractured;
 	private int lastGloryTick = -1;
@@ -445,6 +454,12 @@ public class SkillingDrynessPlugin extends Plugin
 		public boolean onBountyTask(String npc)
 		{
 			return portTasks.boosted(npc);
+		}
+
+		@Override
+		public String bossContract(String npc)
+		{
+			return runTracker.bossContract(npc);
 		}
 
 		@Override
@@ -681,6 +696,8 @@ public class SkillingDrynessPlugin extends Plugin
 		pendingClueEvents.clear();
 		poppingEgg = -1;
 		portTasks.clear();
+		seedPacks.clear();
+		titanSacrificeTick = -100;
 	}
 
 	/** Each tick: the port tasks in the slots, for bounty boosts and the level of a task just finished. */
@@ -1271,6 +1288,11 @@ public class SkillingDrynessPlugin extends Plugin
 		{
 			kills.onAraxxorDestroy(client.getTickCount());
 		}
+		if (npc && "Sacrifice".equals(event.getMenuOption())
+			&& KillMatcher.ROYAL_TITANS.contains(Text.removeTags(event.getMenuTarget())))
+		{
+			titanSacrificeTick = tick;
+		}
 		// For NPC options getId() is the NPC's index and for item options the op number: not an object id
 		onRolled(tracker.handleMenuClick(event.getMenuOption(), Text.removeTags(event.getMenuTarget()),
 			gameObject ? event.getId() : -1, client.getTickCount(), levels));
@@ -1472,6 +1494,12 @@ public class SkillingDrynessPlugin extends Plugin
 
 		if (PET_MESSAGE.matcher(message).find())
 		{
+			if (tick - titanSacrificeTick <= SACRIFICE_WINDOW)
+			{
+				// Bran came from the sacrifice, which then has no message of its own: roll it here
+				titanSacrificeTick = -100;
+				onRolled(tracker.handleMessage(SACRIFICE_MISSED, tick, levels));
+			}
 			// A pet you already have: the log gets no new item
 			drops.onPetMessage(tick, message.contains("would have been followed"));
 			return;
@@ -1488,6 +1516,10 @@ public class SkillingDrynessPlugin extends Plugin
 			return;
 		}
 
+		if (message.startsWith(SACRIFICE_MISSED))
+		{
+			titanSacrificeTick = -100;
+		}
 		onRolled(tracker.handleMessage(message, tick, levels));
 		// After this message's own roll (lap counts roll on the count message itself)
 		// One roll of slack for the event that follows the message, unless it was rolled from the message itself
@@ -1713,6 +1745,17 @@ public class SkillingDrynessPlugin extends Plugin
 			}
 			rewardMessages = 0;
 		}
+		if (SeedPacks.EVENT.equals(event.getName()) && !seedPacks.onTake(tick))
+		{
+			// Another reward of a pack that rolled already: only its drops count
+			obtainedFromLoot(event.getItems(), tick);
+			return;
+		}
+		if ("Elf".equals(event.getName()) && LLETYA_REGIONS.contains(currentRegion()))
+		{
+			// wiki Elf (Thieving): only the elves of Prifddinas have the enhanced crystal teleport seed
+			return;
+		}
 		String model = RUN_EVENTS.get(event.getName());
 		if (model != null && (runTracker.alreadyRolled(model) || runTracker.isEntryRun(model)))
 		{
@@ -1822,6 +1865,10 @@ public class SkillingDrynessPlugin extends Plugin
 			{
 				continue;
 			}
+			if (entry.getKey() == ItemID.SEEDBOX)
+			{
+				seedPacks.onPackGone(client.getTickCount());
+			}
 			String removedName = itemName(entry.getKey());
 			removedNames.add(removedName);
 			if (ESSENCE.contains(removedName.toLowerCase(Locale.ROOT)))
@@ -1869,6 +1916,11 @@ public class SkillingDrynessPlugin extends Plugin
 			{
 				drops.onInventoryGain(name);
 			}
+		}
+		String squid = RunTracker.squidCut(removedNames, gainedNames);
+		if (squid != null)
+		{
+			onRolled(tracker.handleComputed(squid, tick, levels));
 		}
 		tracker.noteItemsGained(gainedNames, tick);
 

@@ -45,7 +45,7 @@ class KillMatcher
 	private static final int KILL_MATCH_WINDOW = 15;
 	/** Late loot for a kill counted without loot within this many ticks doesn't count the kill again. */
 	private static final int COUNTED_WITHOUT_LOOT_WINDOW = 100;
-	private static final Set<String> ROYAL_TITANS = new HashSet<>(Arrays.asList("Branda the Fire Queen",
+	static final Set<String> ROYAL_TITANS = new HashSet<>(Arrays.asList("Branda the Fire Queen",
 		"Eldric the Ice King"));
 
 	/** What the matcher's decisions do. */

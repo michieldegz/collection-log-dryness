@@ -46,6 +46,45 @@ enum RollModifier
 			}
 		},
 
+	/** Fought under a contract (Yama): its own rates, and usually no standard table. */
+	BOSS_CONTRACT
+		{
+			@Override
+			boolean appliesTo(TriggerDefinition d)
+			{
+				return d.bossContracts != null && d.npc != null;
+			}
+
+			@Override
+			Map<String, RollDefinition> apply(TriggerDefinition d, Map<String, RollDefinition> rolls,
+				DrynessTracker.Levels levels, Predicate<String> owned)
+			{
+				String contract = levels.bossContract(d.npc);
+				if (contract == null)
+				{
+					return rolls;
+				}
+				TriggerDefinition.BossContracts c = d.bossContracts;
+				Map<String, RollDefinition> changed = new LinkedHashMap<>(rolls);
+				if (c.standardTable != null && (c.keepsStandardTable == null
+					|| c.keepsStandardTable.stream().noneMatch(contract::equalsIgnoreCase)))
+				{
+					changed.keySet().removeAll(c.standardTable);
+				}
+				if (c.rolls != null)
+				{
+					c.rolls.forEach((name, own) ->
+					{
+						if (name.equalsIgnoreCase(contract))
+						{
+							changed.putAll(own);
+						}
+					});
+				}
+				return changed;
+			}
+		},
+
 	/** On the trigger's Slayer task: the on-task rates replace the others. */
 	SLAYER_TASK
 		{

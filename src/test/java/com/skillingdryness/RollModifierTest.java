@@ -213,10 +213,10 @@ public class RollModifierTest extends TestSupport
 	{
 		DrynessTracker t = tracker();
 		TestLevels levels = new TestLevels();
-		t.handleNpcKill("Chompy bird", 1, 0, levels);
+		t.handleMessage("You scratch a notch on your bow for the chompy bird kill.", 1, levels);
 		assertEquals(0, t.progressFor("Chompy chick").rolls);
 		levels.varbits.put(4474, 1);
-		t.handleNpcKill("Chompy bird", 2, 0, levels);
+		t.handleMessage("You scratch a notch on your bow for the chompy bird kill.", 2, levels);
 		assertEquals(1, t.progressFor("Chompy chick").rolls);
 		t.handleNpcKill("Ankou", 3, 6556, new TestLevels());
 		assertEquals(0, t.progressFor("Left skull half").rolls);

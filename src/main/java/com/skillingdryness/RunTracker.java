@@ -45,6 +45,9 @@ class RunTracker
 	static final String FOUNTAIN_OF_RUNE = "fountain_of_rune";
 	/** One of the player's own deep sea trawling attempts, picked out of the Sailing XP drops ({@link TrawlAttempts}). */
 	static final String TRAWL_ATTEMPT = "trawl_attempt";
+	/** One cutting action on raw squid: 1 with a knife, 2 to 4 on one tick at a boat's chum facility. */
+	static final String CUT_SWORDTIP_SQUID = "cut_swordtip_squid";
+	static final String CUT_JUMBO_SQUID = "cut_jumbo_squid";
 
 	/** Barracuda Trials completion count varps: Tempor Tantrum, Jubbly Jive, Gwenith Glide. */
 	private static final int[] BT_COUNT_VARPS = {VarPlayerID.SAILING_BT_TRIAL_TEMPOR_TANTRUM_COMPLETED,
@@ -109,6 +112,19 @@ class RunTracker
 	private static final int FIGHT_END_DELAY = 10;
 	/** The Fractured Archive: own and all damage on NPCs during the raid. */
 	private final long[] tfaDamage = new long[2];
+
+	private static final String YAMA = "yama";
+	/**
+	 * "The @mes_hl_red@Contract of Forfeit Breath burns up and Yama breathes a contented sigh..." as the fight starts and
+	 * "@mes_hl_blu@Contract of Forfeit Breath, fulfilled." on the kill (radiant-blorva-tracker plugin, from a client log).
+	 */
+	private static final Pattern YAMA_CONTRACT_USED = Pattern.compile(
+		"^The (?:@[a-z_]+@)?(Contract of [^@]+?)(?:@[a-z_]+@)? burns up");
+	private static final Pattern YAMA_CONTRACT_FULFILLED = Pattern.compile(
+		"^(?:@[a-z_]+@)?(Contract of [^@]+?), fulfilled");
+	/** The contract of the current (or just finished) Yama fight, and the map region it was started in. */
+	private String yamaContract;
+	private int yamaContractRegion;
 
 	/** "Wave 'The Maiden of Sugadinti' (Hard Mode) complete!" (tob-point-tracker plugin). */
 	private static final Pattern TOB_WAVE = Pattern.compile("^Wave '.+' \\((\\w+) Mode\\) complete!");
@@ -296,6 +312,20 @@ class RunTracker
 	/** A game message, tags removed. */
 	void onChat(String message)
 	{
+		Matcher contractUsed = YAMA_CONTRACT_USED.matcher(message);
+		Matcher contractFulfilled = YAMA_CONTRACT_FULFILLED.matcher(message);
+		if (contractUsed.find())
+		{
+			// A new fight: the last one's damage and end are over
+			clearFight(YAMA);
+			yamaContract = contractUsed.group(1);
+			yamaContractRegion = lastRegion;
+		}
+		else if (contractFulfilled.find())
+		{
+			yamaContract = contractFulfilled.group(1);
+			yamaContractRegion = lastRegion;
+		}
 		Matcher floorDone = SEPULCHRE_FLOOR_DONE.matcher(message);
 		if (floorDone.find())
 		{
@@ -415,6 +445,11 @@ class RunTracker
 	/** The player's map region, every tick. A new Theatre of Blood run starts in the Maiden's room. */
 	void onRegion(int region)
 	{
+		if (yamaContract != null && !sameOrNextRegion(region, yamaContractRegion))
+		{
+			// Left Yama's domain: the contract is used up
+			yamaContract = null;
+		}
 		if (region == SEPULCHRE_LOBBY_REGION)
 		{
 			// Every run starts at floor 1 from the lobby
@@ -433,6 +468,17 @@ class RunTracker
 			tobRewardRolled = false;
 		}
 		lastRegion = region;
+	}
+
+	private static boolean sameOrNextRegion(int a, int b)
+	{
+		return Math.abs((a >> 8) - (b >> 8)) <= 1 && Math.abs((a & 0xFF) - (b & 0xFF)) <= 1;
+	}
+
+	/** The contract the fight with this boss was started with, or null. */
+	String bossContract(String npcName)
+	{
+		return YAMA.equalsIgnoreCase(npcName) ? yamaContract : null;
 	}
 
 	void onLocalPlayerDeath()
@@ -472,6 +518,10 @@ class RunTracker
 			{
 				// A new fight
 				clearFight(fight);
+				if (YAMA.equals(fight))
+				{
+					yamaContract = null;
+				}
 			}
 			long[] d = fightDamage.computeIfAbsent(fight, k -> new long[2]);
 			int start = fightStart.computeIfAbsent(fight, k -> tick);
@@ -549,6 +599,7 @@ class RunTracker
 		fightEnded.clear();
 		fightTeam.clear();
 		fightStart.clear();
+		yamaContract = null;
 	}
 
 	private void clearFight(String fight)
@@ -829,6 +880,11 @@ class RunTracker
 			case TRAWL_ATTEMPT:
 				// wiki Soup: 1/360,000 per "fishing attempt", i.e. per Sailing experience drop
 				return Collections.singletonMap("Soup", 1.0 / 360_000);
+			case CUT_SWORDTIP_SQUID:
+				// wiki Squid beak: "at a rate of 1/1,024 and 1/512 respectively per cutting action"
+				return Collections.singletonMap("Squid beak", 1.0 / 1024);
+			case CUT_JUMBO_SQUID:
+				return Collections.singletonMap("Squid beak", 1.0 / 512);
 			case HOUSE_ON_THE_HILL:
 				return RunRewards.houseOnTheHill(owned);
 			case TFA:
@@ -850,6 +906,19 @@ class RunTracker
 			default:
 				return Collections.emptyMap();
 		}
+	}
+
+	/**
+	 * The squid cut in one inventory change: raw squid out and offcuts in (not cooked, banked or dropped), or null. All
+	 * squid a chum facility cuts in one action leave on one tick, and roll once (wiki Squid beak).
+	 */
+	static String squidCut(java.util.Collection<String> removed, java.util.Collection<String> gained)
+	{
+		if (removed.contains("Raw swordtip squid") && gained.contains("Fish offcuts"))
+		{
+			return CUT_SWORDTIP_SQUID;
+		}
+		return removed.contains("Raw jumbo squid") && gained.contains("Fine fish offcuts") ? CUT_JUMBO_SQUID : null;
 	}
 
 	static int seconds(String duration)

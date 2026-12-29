@@ -267,7 +267,9 @@ class CountCatchUp
 					log.debug("Unreadable kill count {}={}", entry, saved);
 				}
 			}
-			if (!SkillingDrynessPlugin.REWARD_SEARCH_EVENTS.contains(record.name) && kills > 0)
+			// Seed packs: the Loot Tracker counts every Take, up to 10 per pack
+			if (!SkillingDrynessPlugin.REWARD_SEARCH_EVENTS.contains(record.name)
+				&& !SeedPacks.EVENT.equals(record.name) && kills > 0)
 			{
 				// A Big-search is one Loot Tracker event for 5 rewards: those counts come from the collection log
 				// headers ("Rewards claimed", "Reward permits claimed", "Rifts searches") instead

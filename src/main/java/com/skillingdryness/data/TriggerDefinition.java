@@ -198,6 +198,17 @@ public class TriggerDefinition
 	 * (wiki Bounty tasks, and each monster's "increased while on a ... bounty task"). They replace {@link #rolls}.
 	 */
 	public Map<String, RollDefinition> bountyRolls;
+	/** Yama's contracts, which change what a fight rolls (wiki Yama, Contracts). */
+	public BossContracts bossContracts;
+	public static final class BossContracts
+	{
+		/** Contract -> the rates that replace {@link #rolls} (Yami from the Contract of Familiar Acquisition). */
+		public Map<String, Map<String, RollDefinition>> rolls;
+		/** Items of the standard table, which contract fights don't roll... */
+		public java.util.List<String> standardTable;
+		/** ...except under these contracts. */
+		public java.util.List<String> keepsStandardTable;
+	}
 	/**
 	 * Rates that scale with the finished port task's level (wiki Soup: 1 in 6000 - 2850/98 x (level - 1)): item ->
 	 * the rate at level 1 and at level 99. {@link #rolls} hold the rate assumed when the level isn't known.

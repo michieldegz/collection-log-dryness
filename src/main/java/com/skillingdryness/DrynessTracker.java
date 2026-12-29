@@ -78,6 +78,12 @@ public class DrynessTracker
 			return false;
 		}
 
+		/** The contract this boss was fought under ("Contract of Familiar Acquisition"), or null for none. */
+		default String bossContract(String npc)
+		{
+			return null;
+		}
+
 		/** The mixed shoal being trawled ("shimmering", "glistening", "vibrant"), or null for a regular shoal. */
 		default String trawlShoal()
 		{
