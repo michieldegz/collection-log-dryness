@@ -166,4 +166,49 @@ public class PageFinishTest
 		String withDate = DrynessPanel.dropDetails(0.14, now);
 		assertTrue(withDate, withDate.startsWith(" · at 14.0% · "));
 	}
+
+	private static PageFinish finish(DrynessTracker t, String page)
+	{
+		SourceDefinition s = t.getSources().stream().filter(x -> x.name.equals(page)).findFirst().get();
+		return t.finishEstimate(s, t.getOwned(), t.getProgress());
+	}
+
+	@Test
+	public void setsGivenAPieceAtATimeAreOneRoll() throws Exception
+	{
+		// wiki Lunar Chest: "approximately 320 openings in order to receive all uniques"
+		assertEquals(320, finish(TestSupport.tracker(), "Moons of Peril").getExpected(), 6);
+		// wiki Angler's outfit: "about a 50% chance of acquiring the full angler's outfit within 44 trips"
+		PageFinish angler = finish(TestSupport.tracker(), "Fishing Trawler");
+		assertEquals(48, angler.getExpected(), 1);
+		assertEquals(44, angler.getMedian(), 1);
+	}
+
+	@Test
+	public void theLastPieceRollsAtTheSetsRateWhateverItWasBefore() throws Exception
+	{
+		DrynessTracker t = TestSupport.tracker();
+		for (int i = 0; i < 150; i++)
+		{
+			t.handleLoot("Lunar Chest", 1, i * 10, new TestSupport.TestLevels());
+		}
+		SourceDefinition moons = t.getSources().stream().filter(x -> x.name.equals("Moons of Peril")).findFirst().get();
+		t.itemsOf(moons).forEach(i -> t.updateOwned(i, !i.equals("Blood Moon helm")));
+		assertEquals(56, finish(t, "Moons of Peril").getExpected(), 1);
+	}
+
+	@Test
+	public void hiddenSuccessesSoFarCount()
+	{
+		double[] p = {3.0 / 1088};
+		int[] hits = {3};
+		double fresh = PageFinish.estimate(p, hits, new double[]{0})[0];
+		assertEquals(1088, fresh, 3);
+		// 1,088 rolls without it: exact, (3 e0 + 2 e1 + 1 e2) / (e0 + e1 + e2) successes to go, with Poisson weights at 3
+		double w0 = 1;
+		double w1 = 3;
+		double w2 = 4.5;
+		double toGo = (3 * w0 + 2 * w1 + w2) / (w0 + w1 + w2) * 1088 / 3;
+		assertEquals(toGo, PageFinish.estimate(p, hits, new double[]{3})[0], 3);
+	}
 }

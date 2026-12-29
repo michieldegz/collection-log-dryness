@@ -24,8 +24,15 @@ class PageFinish
 	 */
 	static double[] estimate(double[] perRoll, int[] hits)
 	{
+		return estimate(perRoll, hits, new double[perRoll.length]);
+	}
+
+	/** @param had successes expected from the rolls so far that didn't give the item yet (0 when there were none) */
+	static double[] estimate(double[] perRoll, int[] hits, double[] had)
+	{
 		// The panel asks again on every refresh, mostly for the same chances
-		String key = java.util.Arrays.toString(perRoll) + java.util.Arrays.toString(hits);
+		String key = java.util.Arrays.toString(perRoll) + java.util.Arrays.toString(hits)
+			+ java.util.Arrays.toString(had);
 		synchronized (CACHE)
 		{
 			if (CACHE.containsKey(key))
@@ -33,7 +40,7 @@ class PageFinish
 				return CACHE.get(key);
 			}
 		}
-		double[] result = compute(perRoll, hits);
+		double[] result = compute(perRoll, hits, had);
 		synchronized (CACHE)
 		{
 			CACHE.put(key, result);
@@ -50,7 +57,7 @@ class PageFinish
 		}
 	};
 
-	private static double[] compute(double[] perRoll, int[] hits)
+	private static double[] compute(double[] perRoll, int[] hits, double[] had)
 	{
 		int n = perRoll.length;
 		if (n == 0)
@@ -67,7 +74,8 @@ class PageFinish
 				return null;
 			}
 			// Rolls are discrete: with this rate the continuous chance of none after t rolls is exactly (1 - p)^t
-			rate[i] = p >= 1 ? 50 : -Math.log1p(-p);
+			// (several successes: at most one per roll, so p itself, which keeps the average of hits / p)
+			rate[i] = hits[i] > 1 ? p : p >= 1 ? 50 : -Math.log1p(-p);
 			slowest = Math.max(slowest, Math.max(1, hits[i]) / rate[i]);
 		}
 		// Far enough out that everything has dropped for all but a negligible share of players
@@ -75,10 +83,10 @@ class PageFinish
 		int steps = 2000;
 		double dt = end / steps;
 		double sum = 0;
-		double previous = notDone(rate, hits, 0);
+		double previous = notDone(rate, hits, had, 0);
 		for (int s = 1; s <= steps; s++)
 		{
-			double now = notDone(rate, hits, s * dt);
+			double now = notDone(rate, hits, had, s * dt);
 			sum += (previous + now) / 2 * dt;
 			previous = now;
 		}
@@ -87,7 +95,7 @@ class PageFinish
 		for (int i = 0; i < 100; i++)
 		{
 			double mid = (low + high) / 2;
-			if (notDone(rate, hits, mid) > 0.5)
+			if (notDone(rate, hits, had, mid) > 0.5)
 			{
 				low = mid;
 			}
@@ -100,23 +108,22 @@ class PageFinish
 	}
 
 	/** The chance that at least one item still hasn't dropped after t rolls. */
-	private static double notDone(double[] rate, int[] hits, double t)
+	private static double notDone(double[] rate, int[] hits, double[] had, double t)
 	{
 		double allDone = 1;
 		for (int i = 0; i < rate.length; i++)
 		{
-			allDone *= dropped(rate[i] * t, Math.max(1, hits[i]));
+			int k = Math.max(1, hits[i]);
+			double before = missing(had[i], k);
+			// Given that it hasn't dropped yet; so far out that this is 0, one more success does it
+			allDone *= before > 0 ? 1 - missing(had[i] + rate[i] * t, k) / before : -Math.expm1(-rate[i] * t);
 		}
 		return 1 - allDone;
 	}
 
-	/** P(at least k successes), successes being Poisson with mean lambda. */
-	private static double dropped(double lambda, int k)
+	/** P(fewer than k successes), successes being Poisson with mean lambda. */
+	private static double missing(double lambda, int k)
 	{
-		if (k == 1)
-		{
-			return -Math.expm1(-lambda);
-		}
 		double term = 1;
 		double fewer = 1;
 		for (int j = 1; j < k; j++)
@@ -124,6 +131,6 @@ class PageFinish
 			term *= lambda / j;
 			fewer += term;
 		}
-		return Math.max(0, 1 - Math.exp(-lambda) * fewer);
+		return Math.exp(-lambda) * fewer;
 	}
 }

@@ -2,6 +2,7 @@ package com.skillingdryness;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
+import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.util.Locale;
 
@@ -103,9 +104,13 @@ final class Format
 		return significant(pct) + "%";
 	}
 
-	/** Exact chance per roll, e.g. "1 in 244,950". */
+	/** Exact chance per roll, e.g. "1 in 244,950"; two decimals below 10, where whole numbers are far off (1/1.59). */
 	static String oneIn(double n)
 	{
+		if (n > 0 && n < 9.995)
+		{
+			return "1 in " + new BigDecimal(n).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
+		}
 		return "1 in " + rolls(Math.round(n));
 	}
 

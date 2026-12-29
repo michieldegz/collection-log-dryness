@@ -64,6 +64,7 @@ import net.runelite.api.events.NpcSpawned;
 import net.runelite.api.events.ScriptPostFired;
 import net.runelite.api.events.ScriptPreFired;
 import net.runelite.api.events.WidgetLoaded;
+import net.runelite.api.events.WorldViewUnloaded;
 import net.runelite.api.ScriptID;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.EquipmentInventorySlot;
@@ -85,6 +86,7 @@ import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.NpcLootReceived;
 import net.runelite.client.events.ServerNpcLoot;
+import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.Plugin;
@@ -656,6 +658,7 @@ public class SkillingDrynessPlugin extends Plugin
 			}
 			infoBoxes.removeAll();
 			clearSessionState();
+			shoals.clear();
 			tracker = null;
 		});
 	}
@@ -953,6 +956,12 @@ public class SkillingDrynessPlugin extends Plugin
 	}
 
 	@Subscribe
+	public void onProfileChanged(ProfileChanged event)
+	{
+		panelView.reloadExpanded();
+	}
+
+	@Subscribe
 	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
 	{
 		clientThread.invoke(() ->
@@ -1053,6 +1062,13 @@ public class SkillingDrynessPlugin extends Plugin
 	public void onGameObjectDespawned(GameObjectDespawned event)
 	{
 		shoals.remove(event.getGameObject());
+	}
+
+	@Subscribe
+	public void onWorldViewUnloaded(WorldViewUnloaded event)
+	{
+		// A shoal is an object in a world view of its own
+		shoals.keySet().removeIf(o -> o.getWorldView() == event.getWorldView());
 	}
 
 	/** Each kind of shoal in view and its distance from the player's boat, on the main map. */
@@ -1285,7 +1301,7 @@ public class SkillingDrynessPlugin extends Plugin
 		}
 		xpGainedThisTick.clear();
 		essenceUsedThisTick = 0;
-		if (trawl.endTick(tick, config.trawlingNet()))
+		if (trawl.endTick(tick, config.trawlingNet(), config.trawlingKeg()))
 		{
 			// Soup rolls per trawling attempt, not per catch
 			onRolled(tracker.handleComputed(RunTracker.TRAWL_ATTEMPT, tick, levels));
@@ -1753,13 +1769,10 @@ public class SkillingDrynessPlugin extends Plugin
 		dirty = true;
 		Set<String> sources = new HashSet<>();
 		rolled.forEach(source -> sources.add(source.id));
-		infoBoxes.show(tracker.getEventItems(), sources, tracker, this, this::itemId, navIcon());
-		for (SourceDefinition source : rolled)
+		infoBoxes.show(tracker.getEventItems(), InfoBoxes.activityKeys(sources, tracker.getEventActivities()), tracker, this, this::itemId, navIcon());
+		if (config.autoExpand())
 		{
-			if (config.autoExpand())
-			{
-				panelView.autoExpand(source);
-			}
+			panelView.autoExpand(rolled);
 		}
 		panelDirty = true;
 	}
@@ -1914,11 +1927,16 @@ public class SkillingDrynessPlugin extends Plugin
 	public void onScriptPostFired(ScriptPostFired event)
 	{
 		// The id first: scripts fire constantly
-		if (event.getScriptId() != ScriptID.COLLECTION_DRAW_LIST || tracker == null || !tracksThisWorld())
+		if (event.getScriptId() != ScriptID.COLLECTION_DRAW_LIST)
 		{
 			return;
 		}
+		// The previous page's line, also where the new page gets none (an untracked world)
 		logHeader.setLine(null, null);
+		if (tracker == null || !tracksThisWorld())
+		{
+			return;
+		}
 		if (!logReader.showsOwnLog())
 		{
 			// Another player's collection log, opened through their Adventure Log
@@ -2065,7 +2083,7 @@ public class SkillingDrynessPlugin extends Plugin
 				{
 					return;
 				}
-				tracker.progressFor(item).resetStreak();
+				tracker.reset(item);
 				changed();
 			});
 		}
@@ -2157,6 +2175,14 @@ public class SkillingDrynessPlugin extends Plugin
 			{
 				// Counts are imported into an account's progress
 				JOptionPane.showMessageDialog(panelView.panel(), "Log in first: progress is saved per account.");
+				return;
+			}
+			if (store.isLoadFailed())
+			{
+				// What was already counted isn't known: an import would offer all of it again
+				JOptionPane.showMessageDialog(panelView.panel(), "<html><body style='width:300px'>Some of your saved kill "
+					+ "counts couldn't be read, so an import would count kills twice. Right-click an item and use Add "
+					+ "earlier rolls… instead.</body></html>");
 				return;
 			}
 			importOpen = true;

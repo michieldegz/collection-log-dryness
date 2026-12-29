@@ -218,4 +218,15 @@ public class KillMatcherTest
 		ticks(102, 130);
 		assertEquals(2, kills.size());
 	}
+
+	@Test
+	public void gameReportKeepsItsItemsAfterRuneLiteClearsTheList()
+	{
+		// LootManager.processScriptLoot clears its own list right after posting the event
+		List<ItemStack> live = new ArrayList<>(items(1));
+		matcher.onServerLoot("Araxxor", 1, live, 100, REGION);
+		live.clear();
+		ticks(100, 115);
+		assertEquals(Collections.singletonList("1@115/" + KillMatcher.SERVER_LOOT), loot);
+	}
 }

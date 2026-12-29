@@ -199,10 +199,11 @@ class DrynessPanel extends PluginPanel
 
 	void render(List<PanelModel.GroupNode> groups, Set<String> expanded)
 	{
-		list.removeAll();
 		nextRowCache = new HashMap<>();
+		List<Component> wanted = new ArrayList<>();
 		if (loggedOut)
 		{
+			list.removeAll();
 			list.add(wrapped("Log in to see your progress: it is saved per account.", Color.LIGHT_GRAY, null,
 				CONTENT_WIDTH));
 			rowCache = nextRowCache;
@@ -212,18 +213,19 @@ class DrynessPanel extends PluginPanel
 		}
 		if (gettingStarted != null)
 		{
-			list.add(gettingStartedBox(gettingStarted[0], gettingStarted[1]));
+			wanted.add(gettingStartedBox(gettingStarted[0], gettingStarted[1]));
 		}
 		for (PanelModel.GroupNode group : groups)
 		{
-			list.add(groupBox(group, expanded));
+			wanted.add(groupBox(group, expanded));
 		}
 		if (groups.isEmpty())
 		{
-			list.add(wrapped(anyHidden ? "Everything with rolls is already in your collection log. Turn off \"Hide items you "
+			wanted.add(wrapped(anyHidden ? "Everything with rolls is already in your collection log. Turn off \"Hide items you "
 				+ "have\" in the settings to see it." : "Nothing tracked yet. Go skill, kill, open some caskets, or use "
 				+ "Import… to bring in counts you already have.", Color.LIGHT_GRAY, null, CONTENT_WIDTH));
 		}
+		sync(list, wanted);
 		// Rows not shown this time are dropped
 		rowCache = nextRowCache;
 		list.revalidate();
@@ -264,69 +266,129 @@ class DrynessPanel extends PluginPanel
 
 	// ---- levels -------------------------------------------------------------------------------------------------
 
+	/**
+	 * Makes these the container's children, leaving components that stay attached: taking a label out and putting it
+	 * back makes Swing parse its HTML again (BasicLabelUI, on the graphicsConfiguration change).
+	 */
+	private static void sync(Container parent, List<Component> wanted)
+	{
+		if (java.util.Arrays.asList(parent.getComponents()).equals(wanted))
+		{
+			return;
+		}
+		Set<Component> keep = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+		keep.addAll(wanted);
+		for (Component c : parent.getComponents())
+		{
+			if (!keep.contains(c))
+			{
+				parent.remove(c);
+			}
+		}
+		for (int i = 0; i < wanted.size(); i++)
+		{
+			Component c = wanted.get(i);
+			if (c.getParent() != parent)
+			{
+				parent.add(c, i);
+			}
+			else if (parent.getComponent(i) != c)
+			{
+				parent.setComponentZOrder(c, i);
+			}
+		}
+		parent.revalidate();
+	}
+
+	private JPanel kept(String key, java.util.function.Supplier<JPanel> build)
+	{
+		JPanel p = rowCache.get(key);
+		if (p == null)
+		{
+			p = build.get();
+		}
+		nextRowCache.put(key, p);
+		return p;
+	}
+
 	private JPanel groupBox(PanelModel.GroupNode group, Set<String> expanded)
 	{
 		boolean open = expanded.contains(group.getId());
-		JPanel box = column();
-		box.setBorder(new EmptyBorder(0, 0, 6, 0));
-
-		JPanel header = header(0, PanelModel.groupIcon(group.getName()),
-			(open ? ARROW_EXPANDED : ARROW_COLLAPSED) + group.getName(), Color.WHITE,
-			subtitle(group.getCompletion(), group.itemCount()), group.getHighestChance());
-		header.setOpaque(true);
-		header.setBackground(ColorScheme.DARKER_GRAY_HOVER_COLOR);
-		header.setBorder(new EmptyBorder(4, 4, 4, 4));
-		clickable(header, () -> actions.setExpanded(group.getId(), !open));
-		box.add(header);
-
+		JPanel box = kept("box:" + group.getId(), () ->
+		{
+			JPanel b = column();
+			b.setBorder(new EmptyBorder(0, 0, 6, 0));
+			return b;
+		});
+		String sub = subtitle(group.getCompletion(), group.itemCount());
+		List<Component> wanted = new ArrayList<>();
+		wanted.add(kept("head:" + group.getId() + "|" + open + compact + sub + Format.percent(group.getHighestChance()), () ->
+		{
+			JPanel header = header(0, PanelModel.groupIcon(group.getName()),
+				(open ? ARROW_EXPANDED : ARROW_COLLAPSED) + group.getName(), Color.WHITE, sub, group.getHighestChance());
+			header.setOpaque(true);
+			header.setBackground(ColorScheme.DARKER_GRAY_HOVER_COLOR);
+			header.setBorder(new EmptyBorder(4, 4, 4, 4));
+			clickable(header, () -> actions.setExpanded(group.getId(), !open));
+			return header;
+		}));
 		if (open)
 		{
 			for (PanelModel.SourceNode source : group.getSources())
 			{
-				box.add(sourceBox(source, expanded));
+				wanted.add(sourceBox(source, expanded));
 			}
 		}
+		sync(box, wanted);
 		return box;
 	}
 
 	private JPanel sourceBox(PanelModel.SourceNode source, Set<String> expanded)
 	{
 		boolean open = expanded.contains(source.getId());
-		JPanel box = column();
-		box.setOpaque(true);
-		box.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-		box.setBorder(BorderFactory.createCompoundBorder(
-			BorderFactory.createMatteBorder(2, 0, 0, 0, ColorScheme.DARK_GRAY_COLOR),
-			new EmptyBorder(3, 0, 3, 4)));
-
-		String icon = source.getItems().isEmpty() ? null : source.getItems().get(0).getName();
-		JPanel header = header(SOURCE_INDENT, icon, (open ? ARROW_EXPANDED : ARROW_COLLAPSED) + source.getName(),
-			Color.WHITE, subtitle(source.getCompletion(), source.getItems().size()) + finishText(source.getFinish()),
-			source.getHighestChance());
-		if (source.getFinish() != null)
+		JPanel box = kept("box:" + source.getId(), () ->
 		{
-			// On the name and the line under it; the % keeps its own tooltip
-			Component percent = ((BorderLayout) header.getLayout()).getLayoutComponent(BorderLayout.EAST);
-			String tip = finishTooltip(source.getFinish());
-			for (Component child : header.getComponents())
+			JPanel b = column();
+			b.setOpaque(true);
+			b.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+			b.setBorder(BorderFactory.createCompoundBorder(
+				BorderFactory.createMatteBorder(2, 0, 0, 0, ColorScheme.DARK_GRAY_COLOR),
+				new EmptyBorder(3, 0, 3, 4)));
+			return b;
+		});
+		String icon = source.getItems().isEmpty() ? null : source.getItems().get(0).getName();
+		String sub = subtitle(source.getCompletion(), source.getItems().size()) + finishText(source.getFinish());
+		String tip = source.getFinish() == null ? "" : finishTooltip(source.getFinish());
+		List<Component> wanted = new ArrayList<>();
+		wanted.add(kept("head:" + source.getId() + "|" + open + compact + icon + sub + tip
+			+ Format.percent(source.getHighestChance()), () ->
+		{
+			JPanel header = header(SOURCE_INDENT, icon, (open ? ARROW_EXPANDED : ARROW_COLLAPSED) + source.getName(),
+				Color.WHITE, sub, source.getHighestChance());
+			if (source.getFinish() != null)
 			{
-				if (child != percent && child instanceof JComponent)
+				// On the name and the line under it; the % keeps its own tooltip
+				Component percent = ((BorderLayout) header.getLayout()).getLayoutComponent(BorderLayout.EAST);
+				for (Component child : header.getComponents())
 				{
-					((JComponent) child).setToolTipText(tip);
-					inherit((JComponent) child);
+					if (child != percent && child instanceof JComponent)
+					{
+						((JComponent) child).setToolTipText(tip);
+						inherit((JComponent) child);
+					}
 				}
 			}
-		}
-		clickable(header, () -> actions.setExpanded(source.getId(), !open));
-		box.add(header);
-
+			clickable(header, () -> actions.setExpanded(source.getId(), !open));
+			return header;
+		}));
 		if (open)
 		{
 			for (PanelModel.ItemNode item : source.getItems())
 			{
-				box.add(itemBox(item, expanded));
+				wanted.add(itemBox(item, expanded));
 			}
 		}
+		sync(box, wanted);
 		return box;
 	}
 
@@ -556,7 +618,7 @@ class DrynessPanel extends PluginPanel
 		percent.setPreferredSize(new Dimension(PERCENT_COLUMN, percent.getPreferredSize().height));
 		// Said once on hover rather than under every header
 		percent.setToolTipText("<html>Your driest item in here: " + escape(Format.percent(driest))
-			+ " of players would have it by now.<br>The higher, the unluckier you are.</html>");
+			+ " of players would have it by now.<br>With many items in here, one of them is often this dry.</html>");
 		row.add(percent, BorderLayout.EAST);
 		return row;
 	}
@@ -807,6 +869,11 @@ class DrynessPanel extends PluginPanel
 			for (int i = 0; i < p.history.size(); i++)
 			{
 				String line = Format.count(p.history.get(i), kills ? "kill" : "roll");
+				if (i >= offset && p.dropChance.get(i - offset) < 0 && p.dropTime.get(i - offset) == 0)
+				{
+					// Not seen when it dropped (e.g. on mobile): somewhere within these
+					line = "within " + line;
+				}
 				if (i >= offset)
 				{
 					line += dropDetails(p.dropChance.get(i - offset), p.dropTime.get(i - offset));

@@ -326,7 +326,8 @@ class KillMatcher
 			serverOnlyKills.add(new KillNote(name, tick));
 			return;
 		}
-		pendingServerLoot.add(new ServerLoot(name, combatLevel, items, tick, region));
+		// A copy: RuneLite's LootManager clears its list right after the event, and this is read ticks later
+		pendingServerLoot.add(new ServerLoot(name, combatLevel, new ArrayList<>(items), tick, region));
 	}
 
 	/** Once per tick: deaths and game reports that waited long enough are counted, old notes expire. */

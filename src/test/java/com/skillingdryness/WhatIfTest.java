@@ -92,4 +92,21 @@ public class WhatIfTest
 		}
 		return c;
 	}
+
+	@Test
+	public void decimalCommas()
+	{
+		assertEquals(0.002, WhatIf.parseRate("0,2%"), 1e-15);
+		assertEquals(1 / 10.25, WhatIf.parseRate("1/10,25"), 1e-15);
+		assertEquals(0.125, WhatIf.parseRate("0,125"), 1e-15);
+		assertEquals(1.0 / 1625000, WhatIf.parseRate("1/1,625,000"), 1e-15);
+		assertEquals(1 / 1234.5, WhatIf.parseRate("1/1,234.5"), 1e-15);
+		assertNull(WhatIf.parseRate("1/1,2,3"));
+	}
+
+	@Test
+	public void nothingDroppedBeforeTheFirstKill()
+	{
+		assertEquals(0, WhatIf.calculate(1, 0, 0).getAtLeastOne(), 0);
+	}
 }

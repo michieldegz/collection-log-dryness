@@ -118,46 +118,56 @@ final class TrawlAttempts
 	}
 
 	/** At the end of a tick: whether its Sailing XP held one of the player's own trawling attempts. */
-	boolean endTick(int tick, TrawlNet net)
+	boolean endTick(int tick, TrawlNet net, boolean keg)
 	{
 		int xp = xpThisTick;
 		boolean other = otherSailingThisTick;
 		xpThisTick = 0;
 		otherSailingThisTick = false;
-		return xp > 0 && !other && tick - lastCatchTick <= WINDOW_TICKS && hasOwnAttempt(xp, net);
+		return xp > 0 && !other && tick - lastCatchTick <= WINDOW_TICKS && hasOwnAttempt(xp, net, keg);
 	}
 
 	/**
 	 * Whether a drop holds the player's own attempt: it matches the player's roll (either depth), alone or with one
 	 * crewmate's (either depth). On a sloop with two nets and the player on one, at most one crewmate is on a net. A
-	 * size one crewmate alone could also give doesn't count: it can't be told apart.
+	 * size one crewmate alone could also give doesn't count, nor one that two crewmates at the same depth give while
+	 * the player steers (cotton: 10.5 twice is 21): it can't be told apart.
+	 *
+	 * @param keg a Keg of horizon's lure is aboard: 2.5% more Sailing XP
 	 */
-	static boolean hasOwnAttempt(int xp, TrawlNet net)
+	static boolean hasOwnAttempt(int xp, TrawlNet net, boolean keg)
 	{
 		boolean[] depths = {true, false};
 		for (boolean depth : depths)
 		{
-			if (arrivesAs(net.crewTenths(depth), xp))
+			int crew = boosted(net.crewTenths(depth), keg);
+			if (arrivesAs(crew, xp) || arrivesAs(2 * crew, xp))
 			{
 				return false;
 			}
 		}
 		for (boolean playerDepth : depths)
 		{
-			int player = net.playerTenths(playerDepth);
+			int player = boosted(net.playerTenths(playerDepth), keg);
 			if (arrivesAs(player, xp))
 			{
 				return true;
 			}
 			for (boolean crewDepth : depths)
 			{
-				if (arrivesAs(player + net.crewTenths(crewDepth), xp))
+				if (arrivesAs(player + boosted(net.crewTenths(crewDepth), keg), xp))
 				{
 					return true;
 				}
 			}
 		}
 		return false;
+	}
+
+	/** wiki Keg of horizon's lure: +2.5%, awards are in whole tenths (15 becomes 15.3). */
+	private static int boosted(int tenths, boolean keg)
+	{
+		return keg ? tenths * 1025 / 1000 : tenths;
 	}
 
 	/**

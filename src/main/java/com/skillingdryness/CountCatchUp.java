@@ -75,8 +75,8 @@ class CountCatchUp
 		{
 			// Without the saved counts, catching up would count everything again
 			console("Collection Log Dryness: some saved kill counts couldn't be read and were kept as a backup. "
-				+ "Missed rolls aren't filled in from game counts, so nothing is counted twice; use Add earlier "
-				+ "rolls... or Import... instead.");
+				+ "Missed rolls aren't filled in from game counts and Import... is off, so nothing is counted twice; "
+				+ "right-click an item and use Add earlier rolls... instead.");
 			return false;
 		}
 		if (!tracksThisWorld)

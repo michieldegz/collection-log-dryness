@@ -1183,6 +1183,40 @@ public class DrynessTracker
 		return handleNpcKill(npcName, -1, tick, region, levels, null);
 	}
 
+	/** The Nightmare Zone's dream (RuneLite's Nightmare Zone plugin). */
+	private static final int NIGHTMARE_ZONE_REGION = 9033;
+	/** The Chambers of Xeric (RuneLite's Discord plugin). */
+	private static final Set<Integer> CHAMBERS_REGIONS = new HashSet<>(Arrays.asList(12889, 13136, 13137, 13138, 13139,
+		13140, 13141, 13145, 13393, 13394, 13395, 13396, 13397, 13401));
+	private static final Set<String> BONES = new HashSet<>(Arrays.asList("Long bone", "Curved bone"));
+
+	/**
+	 * Monsters that share their name with a surface one but not its drops: Nightmare Zone bosses and the Chambers'
+	 * lizardman shamans drop at most the long and curved bone (wiki "... (Nightmare Zone)" pages, "Lizardman shaman
+	 * (Chambers of Xeric)").
+	 *
+	 * @return the items that can roll here, null for all of them
+	 */
+	private static Set<String> onlyDropsHere(String npcName, int region, Set<String> onlyItems)
+	{
+		boolean dream = region == NIGHTMARE_ZONE_REGION;
+		if (!dream && !(CHAMBERS_REGIONS.contains(region) && "Lizardman shaman".equalsIgnoreCase(npcName)))
+		{
+			return onlyItems;
+		}
+		if (dream && "Headless Beast".equalsIgnoreCase(npcName))
+		{
+			// The one with bones on the surface but not in the dream
+			return Collections.emptySet();
+		}
+		Set<String> bones = new HashSet<>(BONES);
+		if (onlyItems != null)
+		{
+			bones.retainAll(onlyItems);
+		}
+		return bones;
+	}
+
 	/**
 	 * @param combatLevel the NPC's combat level, for tables of one level only; -1 if unknown (every table rolls)
 	 * @param onlyItems when not null, only these items roll (e.g. a Royal Titans kill that only gave pages)
@@ -1196,6 +1230,7 @@ public class DrynessTracker
 			return rolled;
 		}
 		startEvent();
+		onlyItems = onlyDropsHere(npcName, region, onlyItems);
 		List<CompiledTrigger> candidates = new ArrayList<>();
 		for (CompiledTrigger trigger : npcTriggers.getOrDefault(key(npcName), Collections.emptyList()))
 		{
@@ -1574,6 +1609,12 @@ public class DrynessTracker
 		return new ArrayList<>(eventItems);
 	}
 
+	/** The activities the last handled event counted, e.g. "Abyssal demon". */
+	Set<String> getEventActivities()
+	{
+		return new HashSet<>(countedThisEvent);
+	}
+
 	/** The activities with collection log items on free-to-play worlds; nothing else rolls there. */
 	static final Set<String> F2P_ACTIVITIES = new HashSet<>(Arrays.asList("Obor", "Obor's chest", "Bryophyta",
 		"Bryophyta's chest", "Hill Giant", "Moss giant", "Clue Scroll (Beginner)", "Scurrius",
@@ -1755,6 +1796,12 @@ public class DrynessTracker
 		COUNT_ALIASES.put("barrows chests", "barrows chest");
 		COUNT_ALIASES.put("nightmare", "the nightmare");
 		COUNT_ALIASES.put("hallowed sepulchre", "grand hallowed coffin");
+		// The chat commands plugin's names for running totals
+		COUNT_ALIASES.put("bird's egg offerings", "bird's egg offering");
+		for (int floor = 1; floor <= 5; floor++)
+		{
+			COUNT_ALIASES.put("hallowed sepulchre floor " + floor, "floor " + floor);
+		}
 		// The Loot Tracker's names for the run rewards
 		COUNT_ALIASES.put("fortis colosseum", "colosseum claim");
 		COUNT_ALIASES.put("doom of mokhaiotl", "delve claim");
@@ -2015,6 +2062,17 @@ public class DrynessTracker
 				options.putIfAbsent(trigger.label, new ActivityOption(trigger.label, pieceRate(trigger.definition, item,
 					roll)));
 			}
+			if (trigger.definition.shoalRolls != null)
+			{
+				trigger.definition.shoalRolls.forEach((shoal, rolls) ->
+				{
+					if (rolls.get(item) != null)
+					{
+						String label = shoalLabel(shoal, trigger.label);
+						options.putIfAbsent(label, new ActivityOption(label, rolls.get(item)));
+					}
+				});
+			}
 		}
 		return new ArrayList<>(options.values());
 	}
@@ -2054,8 +2112,29 @@ public class DrynessTracker
 		}
 		progressFor(item).addImported(label, count, p);
 		importedCounts.merge(item + "|" + label, count, Long::sum);
-		// Entered by hand: they now count instead of the ones removed before
-		importedCounts.remove(item + "|" + label + DISMISSED);
+		// Entered by hand: they count instead of as many removed before; the rest stays removed
+		importedCounts.computeIfPresent(item + "|" + label + DISMISSED, (k, n) -> n > count ? n - count : null);
+	}
+
+	/**
+	 * Starts an item's streak over. Its earlier rolls count as removed: the catch-up doesn't add them again, and
+	 * rolls entered by hand afterwards take their place.
+	 */
+	public void reset(String itemName)
+	{
+		String item = canonicalName(itemName);
+		if (item == null)
+		{
+			return;
+		}
+		progressFor(item).resetStreak();
+		for (String key : new ArrayList<>(importedCounts.keySet()))
+		{
+			if (key.startsWith(item + "|") && !key.endsWith(DISMISSED))
+			{
+				importedCounts.merge(key + DISMISSED, importedCounts.remove(key), Long::sum);
+			}
+		}
 	}
 
 	public boolean removeEarlierRolls(String itemName, String label)
@@ -2230,7 +2309,8 @@ public class DrynessTracker
 					}
 					// Per item: earlier rolls entered by hand for one item don't cover the others
 					long missing = tracked - importedCounts.getOrDefault(item + "|" + trigger.label, 0L);
-					if (missing <= 0 || !seen.add(item + "|" + trigger.label) || !offeredForCount.add(item))
+					// Before the others: an item this count already filled in isn't offered under its next activity
+					if (!offeredForCount.add(item) || missing <= 0 || !seen.add(item + "|" + trigger.label))
 					{
 						continue;
 					}
@@ -2486,10 +2566,30 @@ public class DrynessTracker
 			}
 			double[] perRoll = new double[missing.size()];
 			int[] hits = new int[missing.size()];
+			// Successes of its hidden roll an item has had on average (Desert Treasure II vestiges)
+			double[] had = new double[missing.size()];
 			boolean usable = true;
-			for (int i = 0; i < missing.size() && usable; i++)
+			// A set given a piece at a time is one roll that has to succeed once per missing piece
+			List<String> single = new ArrayList<>(missing);
+			int n = 0;
+			if (t.definition.pieceSets != null)
 			{
-				String item = missing.get(i);
+				for (TriggerDefinition.PieceSet set : t.definition.pieceSets)
+				{
+					double setOneIn = set.items == null ? 0 : RollModifier.setOneIn(set, t.definition.rolls);
+					if (setOneIn > 0 && !Collections.disjoint(single, set.items))
+					{
+						int before = single.size();
+						single.removeAll(set.items);
+						hits[n] = before - single.size();
+						perRoll[n++] = Math.min(1, 1 / setOneIn);
+					}
+				}
+			}
+			for (int j = 0; j < single.size() && usable; j++)
+			{
+				int i = n++;
+				String item = single.get(j);
 				hits[i] = hitsPerDrop.getOrDefault(item, 1);
 				ItemProgress p = progress.get(item);
 				ActivityProgress a = p == null ? null : p.breakdown().get(t.label);
@@ -2511,13 +2611,14 @@ public class DrynessTracker
 				}
 				// An item made of several hidden successes: its expected drops are per drop, the hidden roll is more likely
 				perRoll[i] = Math.min(1, chance * hits[i]);
+				had[i] = hits[i] > 1 && p != null ? p.expected * hits[i] : 0;
 			}
 			long done = activityCounts.getOrDefault(t.label, 0L);
 			if (!usable || done <= bestDone)
 			{
 				continue;
 			}
-			double[] estimate = PageFinish.estimate(perRoll, hits);
+			double[] estimate = PageFinish.estimate(Arrays.copyOf(perRoll, n), Arrays.copyOf(hits, n), Arrays.copyOf(had, n));
 			if (estimate != null)
 			{
 				best = new PageFinish(t.label, isKillActivity(t.label), estimate[0], estimate[1]);

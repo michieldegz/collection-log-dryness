@@ -95,4 +95,13 @@ public class FormatTest
 		assertEquals("9.9k", Format.compact(9999));
 		assertEquals("1 in 0", Format.oneIn(Double.NaN));
 	}
+
+	@Test
+	public void commonRatesKeepTheirDecimals()
+	{
+		assertEquals("1 in 1.59", Format.oneInRounded(1.587));
+		assertEquals("1 in 4.45", Format.oneInRounded(4.45));
+		assertEquals("1 in 5", Format.oneInRounded(5));
+		assertEquals("1 in 10", Format.oneInRounded(9.999));
+	}
 }

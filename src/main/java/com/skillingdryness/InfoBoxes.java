@@ -27,8 +27,11 @@ class InfoBoxes
 	private final SkillingDrynessConfig config;
 	/** Shown boxes, in the order they were added (the order they appear in). */
 	private final Map<String, DrynessInfoBox> boxes = new java.util.LinkedHashMap<>();
-	/** Sources of the rolls behind the shown boxes: a roll from one of these is the same activity. */
-	private final Set<String> activitySources = new HashSet<>();
+	/** Log pages that unrelated monsters or caskets share: they don't make two kills the same activity. */
+	private static final Set<String> SHARED_PAGES = new HashSet<>(java.util.Arrays.asList("miscellaneous", "slayer",
+		"champions_challenge", "superiors", "skotizo", "revenants", "king_black_dragon", "shared_treasure_trail_rewards"));
+	/** What the shown boxes belong to ({@link #activityKeys}): a roll with one of these is the same activity. */
+	private final Set<String> currentActivity = new HashSet<>();
 	/** When each item last rolled, for the timeout. */
 	private final Map<String, Instant> lastRolled = new HashMap<>();
 
@@ -50,7 +53,7 @@ class InfoBoxes
 		boxes.values().forEach(infoBoxManager::removeInfoBox);
 		boxes.clear();
 		lastRolled.clear();
-		activitySources.clear();
+		currentActivity.clear();
 	}
 
 	/**
@@ -58,9 +61,10 @@ class InfoBoxes
 	 * so they don't swap or flicker: new items of the same activity only take free slots, a different activity takes
 	 * the slots of the items that rolled longest ago. Each box goes the timeout after its item's own last roll.
 	 *
-	 * @param sources ids of the sources this roll belongs to: the same source as the shown boxes is the same activity
+	 * @param activity what this roll belongs to ({@link #activityKeys}): one in common with the shown boxes is the same
+	 *                 activity
 	 */
-	void show(List<String> items, Set<String> sources, DrynessTracker tracker, Plugin plugin,
+	void show(List<String> items, Set<String> activity, DrynessTracker tracker, Plugin plugin,
 		Function<String, Integer> itemId, BufferedImage fallbackIcon)
 	{
 		if (!config.showInfoBox() || items.isEmpty())
@@ -72,9 +76,25 @@ class InfoBoxes
 		{
 			lastRolled.put(item, now);
 		}
-		boolean sameActivity = !java.util.Collections.disjoint(activitySources, sources);
+		boolean sameActivity = !java.util.Collections.disjoint(currentActivity, activity);
 		refresh(now, items, sameActivity, tracker, plugin, itemId, fallbackIcon);
-		activitySources.addAll(sources);
+		if (!sameActivity)
+		{
+			currentActivity.clear();
+		}
+		currentActivity.addAll(activity);
+	}
+
+	/**
+	 * What tells one activity from another: its log pages (all fishing is one activity), but not the pages many
+	 * unrelated monsters or caskets share, plus the names of what was killed or done.
+	 */
+	static Set<String> activityKeys(Set<String> sources, Set<String> activities)
+	{
+		Set<String> keys = new HashSet<>(sources);
+		keys.removeAll(SHARED_PAGES);
+		activities.forEach(a -> keys.add("activity:" + a));
+		return keys;
 	}
 
 	/** Each tick: an item's box goes once it hasn't rolled for the timeout; a free slot goes to a recent item. */
@@ -175,7 +195,7 @@ class InfoBoxes
 		});
 		if (boxes.isEmpty())
 		{
-			activitySources.clear();
+			currentActivity.clear();
 		}
 		for (String item : shown)
 		{

@@ -125,20 +125,45 @@ class PanelView
 		});
 	}
 
-	/** A source just rolled: it and its group open, unless the player collapsed them by hand. */
-	void autoExpand(SourceDefinition source)
+	/** These sources just rolled: they and their groups open, unless the player collapsed them by hand. */
+	void autoExpand(List<SourceDefinition> sources)
 	{
-		String id = source.id;
-		String groupId = "group:" + PanelModel.groupName(source.category);
+		Set<String> ids = new HashSet<>();
+		for (SourceDefinition source : sources)
+		{
+			ids.add(source.id);
+			ids.add("group:" + PanelModel.groupName(source.category));
+		}
 		SwingUtilities.invokeLater(() ->
 		{
-			boolean opened = !userCollapsed.contains(groupId) && expanded.add(groupId);
-			opened |= !userCollapsed.contains(id) && expanded.add(id);
-			if (opened)
+			ids.removeAll(userCollapsed);
+			if (expanded.addAll(ids))
 			{
 				saveExpanded();
-				rerender();
+				DrynessPanel p = panel;
+				if (p != null && p.isActive())
+				{
+					rerender();
+				}
+				else
+				{
+					// Drawn when the panel is opened
+					stale = true;
+				}
 			}
+		});
+	}
+
+	/** Another RuneLite profile: it has its own expanded and collapsed nodes. */
+	void reloadExpanded()
+	{
+		Set<String> open = store.loadExpanded();
+		Set<String> closed = store.loadCollapsed();
+		SwingUtilities.invokeLater(() ->
+		{
+			expanded = open;
+			userCollapsed = closed;
+			rerender();
 		});
 	}
 

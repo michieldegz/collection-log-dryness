@@ -49,6 +49,19 @@ public interface SkillingDrynessConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "trawlingKeg",
+		name = "Keg of horizon's lure aboard",
+		description = "Turn on when your boat has a Keg of horizon's lure: it gives 2.5% more Sailing XP, which changes "
+			+ "the XP your own attempts are recognised by",
+		position = 2,
+		section = trawlingSection
+	)
+	default boolean trawlingKeg()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 		keyName = "showInfoBox",
 		name = "Show info boxes",
 		description = "Show info boxes for the items your current kill or action rolls for",

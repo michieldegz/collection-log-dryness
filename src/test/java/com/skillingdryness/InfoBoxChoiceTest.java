@@ -8,6 +8,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
 import org.junit.Test;
 
 /**
@@ -85,5 +87,23 @@ public class InfoBoxChoiceTest
 		boxes = InfoBoxes.next(boxes, rolled, Collections.emptyList(), true, 4, T0.plus(FIVE_MIN).plusSeconds(1),
 			FIVE_MIN, i -> true, i -> chance.getOrDefault(i, 0.0));
 		assertEquals(Arrays.asList("Kill", "C", "D"), boxes);
+	}
+
+	@Test
+	public void aSharedPageDoesntMakeTwoMonstersOneActivity()
+	{
+		java.util.Set<String> zulrah = keys("Zulrah", "zulrah", "miscellaneous");
+		assertTrue(java.util.Collections.disjoint(zulrah, keys("Cerberus", "cerberus", "slayer", "miscellaneous")));
+		java.util.Set<String> demon = keys("Abyssal demon", "slayer", "miscellaneous");
+		assertTrue(java.util.Collections.disjoint(demon, keys("Gargoyle", "slayer", "miscellaneous")));
+		assertFalse(java.util.Collections.disjoint(demon, keys("Abyssal demon", "slayer")));
+		// All fishing is one activity
+		assertFalse(java.util.Collections.disjoint(keys("Shark", "fishing"), keys("Lobster", "fishing")));
+	}
+
+	private static java.util.Set<String> keys(String activity, String... sources)
+	{
+		return InfoBoxes.activityKeys(new java.util.HashSet<>(java.util.Arrays.asList(sources)),
+			java.util.Collections.singleton(activity));
 	}
 }

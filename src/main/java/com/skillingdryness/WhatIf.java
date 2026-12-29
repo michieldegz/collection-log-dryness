@@ -1,6 +1,8 @@
 package com.skillingdryness;
 
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import lombok.Value;
 
 /**
@@ -47,7 +49,7 @@ final class WhatIf
 		{
 			return null;
 		}
-		String s = text.trim().toLowerCase(Locale.ROOT).replace(",", "").replace(" ", "");
+		String s = decimalPoints(text.trim().toLowerCase(Locale.ROOT).replace(" ", ""));
 		if (s.isEmpty())
 		{
 			return null;
@@ -77,6 +79,21 @@ final class WhatIf
 		{
 			return null;
 		}
+	}
+
+	private static final Pattern NUMBER = Pattern.compile("[\\d.,]+");
+
+	/** Commas as in "1,024" are dropped; any other is a decimal comma ("0,2%", "1/10,25"). */
+	private static String decimalPoints(String s)
+	{
+		Matcher m = NUMBER.matcher(s);
+		StringBuffer result = new StringBuffer();
+		while (m.find())
+		{
+			String n = m.group();
+			m.appendReplacement(result, n.matches("[1-9]\\d{0,2}(,\\d{3})+(\\.\\d*)?") ? n.replace(",", "") : n.replace(',', '.'));
+		}
+		return m.appendTail(result).toString();
 	}
 
 	/** A whole number as players type it ("1,250"); null when it isn't one. */
@@ -109,7 +126,7 @@ final class WhatIf
 		{
 			return null;
 		}
-		double logNone = p >= 1 ? Double.NEGATIVE_INFINITY : kills * Math.log1p(-p);
+		double logNone = kills == 0 ? 0 : p >= 1 ? Double.NEGATIVE_INFINITY : kills * Math.log1p(-p);
 		double atLeastOne = -Math.expm1(logNone);
 		// P(X <= k) by summing the pmf from 0 up, each term from the last in log space
 		double atMost = 0;

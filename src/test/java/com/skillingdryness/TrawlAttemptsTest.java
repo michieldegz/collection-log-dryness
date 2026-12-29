@@ -15,7 +15,7 @@ public class TrawlAttemptsTest extends TestSupport
 	{
 		for (int xp : drops)
 		{
-			assertTrue(net + " " + xp, TrawlAttempts.hasOwnAttempt(xp, net));
+			assertTrue(net + " " + xp, TrawlAttempts.hasOwnAttempt(xp, net, false));
 		}
 	}
 
@@ -23,7 +23,7 @@ public class TrawlAttemptsTest extends TestSupport
 	{
 		for (int xp : drops)
 		{
-			assertFalse(net + " " + xp, TrawlAttempts.hasOwnAttempt(xp, net));
+			assertFalse(net + " " + xp, TrawlAttempts.hasOwnAttempt(xp, net, false));
 		}
 	}
 
@@ -74,25 +74,25 @@ public class TrawlAttemptsTest extends TestSupport
 	{
 		TrawlAttempts trawl = new TrawlAttempts();
 		trawl.onSailingXp(11);
-		assertFalse("no catch yet: not trawling", trawl.endTick(10, TrawlNet.HEMP));
+		assertFalse("no catch yet: not trawling", trawl.endTick(10, TrawlNet.HEMP, false));
 
 		assertTrue(TrawlAttempts.CATCH.matcher("You catch three haddock!").find());
 		assertTrue(TrawlAttempts.CATCH.matcher("Jolly Jim catches a golden haddock!").find());
 		assertFalse(TrawlAttempts.CATCH.matcher("You catch a shark.").find());
 		trawl.onCatch(20);
 		trawl.onSailingXp(11);
-		assertTrue(trawl.endTick(21, TrawlNet.HEMP));
+		assertTrue(trawl.endTick(21, TrawlNet.HEMP, false));
 		trawl.onSailingXp(8);
-		assertFalse("a crewmate's attempt", trawl.endTick(22, TrawlNet.HEMP));
+		assertFalse("a crewmate's attempt", trawl.endTick(22, TrawlNet.HEMP, false));
 		trawl.onSailingXp(4);
 		trawl.onSailingXp(15);
-		assertTrue("one tick's drops add up: 4 + 15 is the player and a crewmate", trawl.endTick(23, TrawlNet.HEMP));
+		assertTrue("one tick's drops add up: 4 + 15 is the player and a crewmate", trawl.endTick(23, TrawlNet.HEMP, false));
 		trawl.onSailingXp(11);
 		trawl.onOtherSailingXp();
-		assertFalse("a sail trim's XP on the same tick", trawl.endTick(24, TrawlNet.HEMP));
+		assertFalse("a sail trim's XP on the same tick", trawl.endTick(24, TrawlNet.HEMP, false));
 		trawl.onSailingXp(11);
 		assertFalse("a minute after the last catch: sailing on",
-			trawl.endTick(20 + TrawlAttempts.WINDOW_TICKS + 1, TrawlNet.HEMP));
+			trawl.endTick(20 + TrawlAttempts.WINDOW_TICKS + 1, TrawlNet.HEMP, false));
 	}
 
 	@Test
@@ -121,7 +121,7 @@ public class TrawlAttemptsTest extends TestSupport
 		trawl.onCatch(1);
 		trawl.onSailingXp(11);
 		trawl.onOtherSailingXp();
-		assertFalse(trawl.endTick(2, TrawlNet.HEMP));
+		assertFalse(trawl.endTick(2, TrawlNet.HEMP, false));
 	}
 
 	@Test
@@ -176,5 +176,22 @@ public class TrawlAttemptsTest extends TestSupport
 		t.handleComputed(RunTracker.TRAWL_ATTEMPT, 3, with(chances, 1, -1));
 		assertEquals(2, t.progressFor("Soup").breakdown.get("Trawling attempt").rolls);
 		assertEquals(360_000, oneIn(t, "Soup", "Trawling attempt"), 1e-6);
+	}
+
+	@Test
+	public void twoCrewmatesWhileThePlayerSteersDontCount()
+	{
+		// wiki Sailing experience: 10.5 each on a cotton net, 21 on one tick
+		doesNotCount(TrawlNet.COTTON, 21);
+	}
+
+	@Test
+	public void kegOfHorizonsLure()
+	{
+		// wiki: +2.5%, so cotton's 15 is 15.3 and arrives as 15 or 16; hemp's 11 is 11.2
+		assertTrue(TrawlAttempts.hasOwnAttempt(15, TrawlNet.COTTON, true));
+		assertTrue(TrawlAttempts.hasOwnAttempt(16, TrawlNet.COTTON, true));
+		assertTrue(TrawlAttempts.hasOwnAttempt(12, TrawlNet.HEMP, true));
+		assertFalse(TrawlAttempts.hasOwnAttempt(16, TrawlNet.COTTON, false));
 	}
 }

@@ -36,8 +36,8 @@ A collapsible tree in the sidebar, like the collection log's tabs:
   collection log (setting "Kills to finish on log pages").
 - **Drop history:** hover an item to see your earlier drops: after how many kills, how dry you were then
   ("at 61%"), and the date.
-- **The % on a group or source** is its driest item's: the share of players who would have that item by now. The
-  higher it is, the unluckier you are there.
+- **The % on a group or source** is its driest item's: the share of players who would have that item by now. With
+  many items on a page, one of them is often dry.
 - **Order:** the groups and sources your last kill or action rolled for are on top (specific pages such as Slayer
   or a boss before Miscellaneous), then the driest; items within a source are driest first. "Open what you're working on" opens
   the current group and source, but never reopens what you collapsed yourself.
@@ -174,4 +174,5 @@ Use Java 11 to 21; the Gradle version from RuneLite's plugin template doesn't ru
 
 ## License
 
-BSD 2-Clause, see `LICENSE`.
+The code is BSD 2-Clause, see `LICENSE`. The drop rates in `src/main/resources` come from the Old School RuneScape Wiki
+and stay under its CC BY-NC-SA 3.0 licence.

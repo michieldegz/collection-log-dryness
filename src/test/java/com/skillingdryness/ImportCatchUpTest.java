@@ -214,4 +214,53 @@ public class ImportCatchUpTest extends TestSupport
 		}
 		assertEquals(1.0 / 10000, tbow.p, 1e-12);
 	}
+
+	@Test
+	public void aSmallerNumberByHandReplacesTheCaughtUpRolls()
+	{
+		DrynessTracker t = synth();
+		t.updateOwned("Hand", false);
+		t.catchUp("Demon", 1000, 0, L);
+		t.removeEarlierRolls("Hand", "Demon");
+		t.addEarlierRolls("Hand", "Demon", 300, 0.01);
+		t.catchUp("Demon", 1000, 0, L);
+		assertEquals(300, t.progressFor("Hand").rolls);
+		// Later kills on mobile still fill in
+		t.catchUp("Demon", 1050, 0, L);
+		assertEquals(350, t.progressFor("Hand").rolls);
+	}
+
+	@Test
+	public void afterAResetANumberByHandTakesThePlaceOfTheOldRolls()
+	{
+		DrynessTracker t = synth();
+		t.updateOwned("Hand", false);
+		t.catchUp("Demon", 500, 0, L);
+		t.reset("Hand");
+		t.catchUp("Demon", 500, 0, L);
+		assertEquals(0, t.progressFor("Hand").rolls);
+		t.addEarlierRolls("Hand", "Demon", 300, 0.01);
+		t.catchUp("Demon", 900, 0, L);
+		assertEquals(700, t.progressFor("Hand").rolls);
+	}
+
+	@Test
+	public void aSecondImportDoesntOfferTheKeysUnderTheChest() throws Exception
+	{
+		for (String boss : new String[]{"Obor", "Bryophyta"})
+		{
+			DrynessTracker t = tracker();
+			t.applyImports(importOf(t, boss, 1000));
+			assertEquals(boss, 0, importOf(t, boss, 1000).size());
+		}
+	}
+
+	@Test
+	public void runningTotalsSavedByTheChatCommandsPluginAreKnown() throws Exception
+	{
+		DrynessTracker t = tracker();
+		assertTrue(t.hasActivity("bird's egg offerings"));
+		assertTrue(t.hasActivity("hallowed sepulchre floor 5"));
+		assertEquals(40, line(importOf(t, "hallowed sepulchre floor 5", 40), "Giant Squirrel").getCount());
+	}
 }
