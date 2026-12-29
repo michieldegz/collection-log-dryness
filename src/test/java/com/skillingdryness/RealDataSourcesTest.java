@@ -369,4 +369,20 @@ public class RealDataSourcesTest extends TestSupport
 		t.handleMessage("Friendly Forester|Well done, you've saved the fox from the poachers!", true, 9, levels);
 		assertEquals("game message triggers ignore dialogue", 0, t.progressFor("Fox whistle").rolls);
 	}
+
+	@Test
+	public void nechryarchRollsTheGreaterNechryaelTableWhereThoseAre() throws Exception
+	{
+		// wiki Nechryarch: Rune boots 1/116 or, in the Catacombs and the Wilderness Slayer Cave, 1/128, three rolls each
+		DrynessTracker t = tracker();
+		t.handleNpcKill("Nechryarch", 1, 13623, new TestLevels());
+		assertEquals(39, oneIn(t, "Rune boots", "Nechryarch"), 1e-6);
+		t.handleNpcKill("Nechryarch", 2, 6557, new TestLevels());
+		t.handleNpcKill("Nechryarch", 3, 13469, new TestLevels());
+		String greater = "Nechryarch (Catacombs, Wilderness Slayer Cave)";
+		assertEquals(43, oneIn(t, "Rune boots", greater), 1e-6);
+		assertEquals("one roll per kill", 3, t.progressFor("Rune boots").rolls);
+		assertEquals(77672.6, oneIn(t, "Dragon spear", greater), 1);
+		assertEquals(3, t.progressFor("Imbued heart").rolls);
+	}
 }
